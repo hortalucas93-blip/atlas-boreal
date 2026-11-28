@@ -600,9 +600,9 @@ function paintClock(){
  clock.hidden=!mode||state.winner!==null;
  if(clock.hidden)return;
  const now=networkGame()?Date.now()+serverOffset:(pausedAt??Date.now());
- const left=Math.min(turnDuration,Math.max(0,state.turnEndsAt-now));
+ const left=Math.min(state.turnMs||turnDuration,Math.max(0,state.turnEndsAt-now));
  el('clock-value').textContent=Math.ceil(left/1000)+' s';
- el('clock-fill').style.transform='scaleX('+left/turnDuration+')';
+ el('clock-fill').style.transform='scaleX('+left/(state.turnMs||turnDuration)+')';
 }
 function checkLocalTimeout(){
  if(!mode||networkGame()||setup.open||!expireTurn(state))return false;
@@ -761,16 +761,16 @@ function paintSetup(){
  el('room-controls').hidden=!network;
  const tab=form.elements['net-tab'].value,inRoom=network&&hosted&&Boolean(roomCode),joinTab=network&&!roomCode&&tab==='join';
  el('net-tabs').hidden=!network||inRoom;
- el('join-pane').hidden=!joinTab;
+ el('join-pane').hidden=!joinTab;el('create-pane').hidden=!(network&&!roomCode&&tab==='create');
  el('room-pane').hidden=!inRoom;
  el('join-room').disabled=!hosted||pending;
  el('size-field').hidden=joinTab||inRoom;
  el('start-game').hidden=joinTab;
  el('lineup').hidden=joinTab||inRoom;
  if(inRoom){
-   el('room-short').textContent='#'+roomCode.slice(0,8);
+   el('room-short').textContent='#'+roomCode.slice(0,8);el('room-title').textContent=lobby?.name||'Sala sem nome';el('room-clock').textContent=lobby?.turnSeconds?'⏱ '+lobby.turnSeconds+'s por turno':'';
    const total=lobby?.players||0,taken=lobby?.joined||0;
-   el('room-seats').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i<taken?'on':'')+'"></i>').join('');
+   el('room-seats').innerHTML=Array.from({length:total},(_,i)=>{const c=lobby?.slots?.[i],on=c!=null||(!lobby?.slots&&i<taken);return '<i class="'+(on?'on':'')+'"'+(c!=null?' style="--c:'+armyPalette[c]+'"':'')+'>'+(i+1)+'</i>'}).join('');
    el('room-seats-note').textContent=loadingLobby&&!lobby?'Consultando a sala…':lobby?.started?'A partida já começou.':total?taken+' de '+total+' lugares ocupados. Envie o link para quem falta.':'Sala não encontrada.';
  }
  el('six-seats').hidden=!network;
@@ -904,7 +904,7 @@ form.onsubmit=async e=>{
  const choice=form.elements['play-mode'].value,count=Number(form.elements.size.value);
  if(choice==='network'&&!roomCode){
    pending=true;paintSetup();
-   try{openRoom((await api('create',{players:count})).code)}
+   try{openRoom((await api('create',{players:count,name:el('room-name').value.trim(),turnSeconds:Number(form.elements['turn-time'].value)})).code)}
    catch(error){setupError(error.message)}
    finally{pending=false;paintSetup()}
    return;
@@ -954,18 +954,25 @@ function paintColorLobby(){
  el('lobby-summary').textContent=network?(started?'Partida em andamento.':(room?.joined||0)+' de '+draft.count+' cores confirmadas. A partida começa quando todos confirmarem.'):
    draft.choice==='solo'?'Escolha a sua cor e as dos computadores.':'Escolha uma cor para cada jogador.';
  el('lobby-roster').innerHTML=slots.map((color,i)=>{
-   const person=network?'Jogador '+(i+1)+(i===mine?' · você':''):draft.choice==='solo'?(i===0?'Você':'Computador '+i):'Jogador '+(i+1);
+   const person=network?(room?.names?.[i]||'Jogador '+(i+1))+(i===mine?' · você':''):draft.choice==='solo'?(i===0?'Você':'Computador '+i):'Jogador '+(i+1);
    let field=color===null?'Vaga livre':swatch(color)+armyNames[color];
    if(!network){
      field=swatch(color)+'<select data-slot="'+i+'" aria-label="Cor de '+person+'">'+armyNames.map((name,c)=>'<option value="'+c+'"'+(c===color?' selected':'')+'>'+name+'</option>').join('')+'</select>';
    }
-   return '<div class="lobby-row"><strong>'+person+'</strong><span class="lobby-army">'+field+'</span></div>';
+   const state=color===null?'free':(network&&i!==mine?'ready':'me'),tag=!network?'':color===null?'Vaga livre':i===mine?'Você':'Pronto';
+   return '<div class="lobby-row" data-state="'+state+'"><i class="seat-shield"'+(color!==null?' style="--c:'+armyPalette[color]+'"':'')+'>'+(i+1)+'</i><span class="seat-who"><strong>'+person+'</strong><span class="lobby-army">'+field+'</span></span>'+(tag?'<em class="seat-tag">'+tag+'</em>':'')+'</div>';
  }).join('');
+ el('lobby-roster').style.setProperty('--filled',network&&draft.count?((room?.joined||0)/draft.count):1);
+ el('lobby-title').textContent=network&&room?.name?room.name:'Lobby de cores';
+ el('lobby-chat').hidden=!(network&&mine>=0&&!started);
+ {const log=el('chat-log'),msgs=network&&room?.chat||[],stick=log.scrollTop+log.clientHeight>=log.scrollHeight-30,safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+ log.innerHTML=msgs.length?msgs.map(m=>'<p><i style="background:'+armyPalette[m.c]+'"></i><b>'+safe(m.who)+'</b> '+safe(m.text)+'</p>').join(''):'<p class="chat-empty">Diga oi para o pessoal…</p>';
+ if(stick||!msgs.length)log.scrollTop=log.scrollHeight}
  el('lobby-palette').hidden=!network||started;
  if(network&&!started){
    el('lobby-options').innerHTML=armyNames.map((name,c)=>{
      const occupied=slots.includes(c)&&confirmed!==c;
-     return '<button type="button" data-color="'+c+'" aria-pressed="'+(draft.draft===c)+'" '+(occupied||pending?'disabled':'')+'>'+swatch(c)+name+'</button>';
+     return '<button type="button" data-color="'+c+'" aria-pressed="'+(draft.draft===c)+'" '+(occupied||pending?'disabled':'')+'>'+swatch(c)+'<b>'+name+'</b>'+(occupied?'<small>em uso</small>':'')+'</button>';
    }).join('');
  }
  const waiting=network&&mine>=0&&draft.draft===confirmed;
@@ -1034,6 +1041,8 @@ async function leaveColorLobby(){
  }
  closeColorLobby();paintSetup();el('start-game').focus();
 }
+el('chat-form').onsubmit=async e=>{e.preventDefault();const input=el('chat-input'),text=input.value.trim();if(!text)return;input.value='';try{lobby=await api('chat',{text});paintColorLobby()}catch(err){lobbyError(err.message)}};
+el('share-room').onclick=async()=>{const text='Entra na minha sala de WAR 2'+(lobby?.name?' — '+lobby.name:'')+': '+location.href;if(navigator.share){try{await navigator.share({title:'WAR 2',text,url:location.href});return}catch{}}window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')};
 el('confirm-colors').onclick=confirmColors;el('leave-lobby').onclick=leaveColorLobby;
 const continentalNames=Object.keys(continentBonuses);
 el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalette[continentalNames.indexOf(regions[i].continent)]+'" stroke="#192035" stroke-width="1.5"/>').join('')

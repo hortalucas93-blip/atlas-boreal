@@ -79,6 +79,7 @@ tr[aria-current=step] .score-status{color:#ffdc91}
         <label><input type="radio" name="net-tab" value="create" checked><span>Criar sala</span></label>
         <label><input type="radio" name="net-tab" value="join"><span>Entrar com código</span></label>
       </div>
+      <div id="create-pane" class="create-pane"><label for="room-name" class="field-label">Nome da sala</label><input id="room-name" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Noite de guerra"><span class="field-label">Tempo por turno</span><div class="seg seg3" role="radiogroup" aria-label="Tempo por turno"><label><input type="radio" name="turn-time" value="60"><span>1 min</span></label><label><input type="radio" name="turn-time" value="120" checked><span>2 min</span></label><label><input type="radio" name="turn-time" value="180"><span>3 min</span></label></div></div>
       <div id="join-pane" hidden>
         <label for="room-code" class="field-label">Código ou link do convite</label>
         <div class="join-row">
@@ -87,10 +88,11 @@ tr[aria-current=step] .score-status{color:#ffdc91}
         </div>
       </div>
       <div id="room-pane" hidden>
+        <div class="room-meta"><strong id="room-title"></strong><span id="room-clock"></span></div>
         <div class="room-head"><span class="eyebrow">Sala online</span><strong id="room-short"></strong></div>
         <div id="room-seats" class="seat-pips" aria-hidden="true"></div>
         <p id="room-seats-note" aria-live="polite">Consultando a sala…</p>
-        <div class="room-actions"><button type="button" id="copy-room">Copiar link do convite</button><a id="new-room-link" href="/">Criar outra sala</a></div>
+        <div class="room-actions"><button type="button" id="copy-room">Copiar link do convite</button><button type="button" id="share-room">Enviar pelo WhatsApp</button><a id="new-room-link" href="/">Criar outra sala</a></div>
       </div>
     </div>
     <fieldset id="size-field"><legend>Quantos jogadores?</legend><div class="size-list">
@@ -110,6 +112,7 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <h1 id="lobby-title" tabindex="-1">Lobby de cores</h1>
     <p id="lobby-summary" aria-live="polite"></p>
     <div id="lobby-roster"></div>
+    <section id="lobby-chat" hidden aria-label="Conversa da sala"><div id="chat-log" aria-live="polite"></div><form id="chat-form" autocomplete="off"><input id="chat-input" maxlength="200" placeholder="Mensagem para a sala"><button>Enviar</button></form></section>
     <div id="player-names"></div>
     <fieldset id="lobby-palette" hidden><legend>Sua cor</legend><div id="lobby-options"></div></fieldset>
     <p id="lobby-error" role="alert" hidden></p>

@@ -10,7 +10,7 @@ setInterval(()=>{
 },200).unref();
 function lobbyInfo(room,seat){
   const {state,seats}=room;
-  return {players:seats.length,joined:seats.filter(Boolean).length,seat,slots:seats.map(s=>s?.color??null),started:Boolean(state)};
+  return {players:seats.length,joined:seats.filter(Boolean).length,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),started:Boolean(state),name:room.name||'',turnSeconds:(room.turnMs||120000)/1000,chat:room.chat||[]};
 }
 const server=http.createServer(async(req,res)=>{function json(code,o){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
 try{if(req.method==='GET'){
@@ -26,7 +26,7 @@ if(req.url==='/create'){
   if(![3,4,5,6].includes(d.players))return json(400,{error:'Escolha entre 3 e 6 jogadores.'});
   if(rooms.size>=500)return json(503,{error:'Limite de salas atingido. Tente mais tarde.'});
   const code=randomUUID().replaceAll('-','').toUpperCase();
-  rooms.set(code,{state:null,seats:Array(d.players).fill(null),lastSeen:Date.now()});
+  rooms.set(code,{state:null,seats:Array(d.players).fill(null),lastSeen:Date.now(),name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
   return json(201,{code});
 }
 const room=rooms.get(d.room);
@@ -37,6 +37,12 @@ room.lastSeen=Date.now();
 if(state)expireTurn(state);
 let seat=seats.findIndex(s=>s&&s.token===d.token);
 if(req.url==='/lobby')return json(200,lobbyInfo(room,seat));
+if(req.url==='/chat'){
+  if(seat<0)return json(403,{error:'Entre na sala para conversar.'});
+  const text=typeof d.text==='string'?d.text.trim().slice(0,200):'';
+  if(text){room.chat.push({who:seats[seat].name||'Jogador '+(seat+1),c:seats[seat].color,text});room.chat=room.chat.slice(-50)}
+  return json(200,lobbyInfo(room,seat));
+}
 if(req.url==='/leave'){
   if(state)return json(409,{error:'A partida já começou.'});
   if(seat>=0)seats[seat]=null;
@@ -58,7 +64,7 @@ if(req.url==='/join'){
     if(typeof d.name==='string')seats[seat].name=d.name.trim().slice(0,32);
     if(seats.every(Boolean)){
       state=initial(seats.length,seats.map(s=>s.color));
-      room.state=state;
+      room.state=state;state.turnMs=room.turnMs||120000;state.turnEndsAt=Date.now()+state.turnMs;
       state.playerNames=seats.map((s,i)=>s.name||'Jogador '+(i+1));
     }
   }

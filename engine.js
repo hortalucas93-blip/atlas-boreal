@@ -117,7 +117,7 @@ function initial(count=5,chosenColors){
   const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,airTarget:null,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
   s.hands=players.map(()=>[]);s.deck=shuffle([...territories.map((_,i)=>i),...Array.from({length:jokerCount},(_,k)=>firstJoker+k)]);s.discard=[];s.trades=0;s.conquered=false;
   s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;
-  s.occupation=null;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);return s;
+  s.occupation=null;s.turnEndsAt=Date.now()+(s.turnMs||turnDuration);refreshReserve(s);return s;
 }
 function visibleState(s,seat){
   const {hands,deck,discard,missions,pendingCards,...publicState}=s;
@@ -139,7 +139,7 @@ function nextTurn(s){
     if(index===0)s.round++;
     s.turn=s.order[index];
   }while(!s.owner.includes(s.turn));
-  s.phase='reforço';s.movable=null;s.airTarget=null;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);
+  s.phase='reforço';s.movable=null;s.airTarget=null;s.turnEndsAt=Date.now()+(s.turnMs||turnDuration);refreshReserve(s);
   if(s.savedCardBonus){s.reserve+=s.savedCardBonus[s.turn]||0;s.savedCardBonus[s.turn]=0}
 }
 function expireTurn(s){
