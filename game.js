@@ -88,18 +88,49 @@ const background='<defs><pattern id="grid" width="48" height="40" patternUnits="
 const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#688b8d" stroke-width="1.6" stroke-dasharray="4 4"/>').join('');
 const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
  +'<defs><path id="raised-territory"/></defs>'
- +'<use href="#raised-territory" transform="translate(1 2)" fill="#122d32" stroke="#122d32" stroke-width="2" opacity=".36"/>'
- +'<use href="#raised-territory" fill="#375052" stroke="#263f42" stroke-width="2"/>'
- +'<use id="relief-face" href="#raised-territory" transform="translate(0 -3)" stroke="#fff0bf" stroke-width="2"/></g>';
+ +'<use href="#raised-territory" transform="translate(2 4)" fill="#10272b" stroke="#10272b" stroke-width="3" opacity=".48"/>'
+ +'<g class="relief-piece"><use href="#raised-territory" fill="#31494b" stroke="#1c3438" stroke-width="2.6"/>'
+ +'<use href="#raised-territory" transform="translate(0 -4)" fill="#68756a" stroke="#415857" stroke-width="2"/>'
+ +'<use id="relief-face" href="#raised-territory" transform="translate(0 -9)" stroke="#ffe19a" stroke-width="3"/></g>'
+ +'<g id="relief-compass"><path d="M0 -19l-3 -5h6z M19 0l5 -3v6z M0 19l3 5h-6z M-19 0l-5 3v-6z" fill="#ffe19a" stroke="#263d3f" stroke-width="1.4"/></g></g>';
+let lastRaised=null;
 function paintRelief(){
  let territory=null;
  if(state.winner===null&&state.phase==='ataque')territory=origin;
  if(state.phase==='reforço'&&mayPlay())territory=destination;
  const layer=el('territory-relief');
- if(territory===null){layer.setAttribute('display','none');return}
+ if(territory===null){lastRaised=null;layer.setAttribute('display','none');return}
  el('raised-territory').setAttribute('d',outlines[territory]);
  el('relief-face').setAttribute('fill',colors[state.owner[territory]]);
+ const [x,y]=regions[territory].center;
+ el('relief-compass').setAttribute('transform','translate('+x+' '+y+')');
  layer.removeAttribute('display');
+ if(territory!==lastRaised&&!reduce.matches){
+   const piece=layer.querySelector('.relief-piece');
+   for(const animation of piece.getAnimations())animation.cancel();
+   piece.animate([
+     {transform:'translateY(8px)'},
+     {transform:'translateY(-3px)',offset:.65},
+     {transform:'translateY(0)'}
+   ],{duration:340,easing:'ease-out'});
+ }
+ lastRaised=territory;
+}
+let shownDeployment=0;
+function showDeployment(){
+ const event=state.lastDeployment;
+ if(!event||event.id<=shownDeployment)return;
+ shownDeployment=event.id;
+ const [x,y]=regions[event.territory].center;
+ const badgeY=y<52?28:-32;
+ const badgeWidth=Math.max(34,18+String(event.amount).length*10);
+ overlay.querySelector('.reinforcement-arrival')?.remove();
+ overlay.insertAdjacentHTML('beforeend','<g class="reinforcement-arrival" transform="translate('+x+' '+y+')" aria-hidden="true" pointer-events="none">'
+   +'<circle class="arrival-ring" r="18" fill="none" stroke="#fff1b8" stroke-width="3"/>'
+   +'<g transform="translate(0 '+badgeY+')"><g class="arrival-badge"><rect x="'+(-badgeWidth/2)+'" y="-11" width="'+badgeWidth+'" height="22" rx="7" fill="#193b42" stroke="#ffe19a" stroke-width="2"/>'
+   +'<text text-anchor="middle" y="5" fill="#fff1c8" font-family="Arial,sans-serif" font-weight="bold" font-size="16">+'+event.amount+'</text></g></g></g>');
+ const arrival=overlay.lastElementChild;
+ setTimeout(()=>arrival.remove(),1100);
 }
 function drawMap(){
  const labels=[],targets=[];
@@ -380,7 +411,7 @@ function render(){
    el('phase-help').textContent=turboRun?'Ataque em andamento. Clique em Parar turbo para interromper.':origin===null?'Turbo ligado. Escolha a origem e depois um alvo vizinho.':'Turbo ligado. Clique no alvo vizinho para repetir o ataque.';
    if(turboRun)for(const button of el('actions').querySelectorAll('button:not(#turbo)'))button.disabled=true;
  }
- drawMap();paintPicker();updateBattles();scheduleComputer();celebrateVictory();paintClock();
+ drawMap();paintPicker();showDeployment();updateBattles();scheduleComputer();celebrateVictory();paintClock();
 }
 let serverOffset=0,pausedAt=null;
 function paintClock(){
@@ -604,6 +635,8 @@ function startMatch(choice,data,count,chosenColors){
  lastTurn=null;origin=null;destination=null;quantity=1;selectedCards=[];selectedContinent=null;weapon='terra';notice='';
  el('border-hint').textContent='Clique no nome de um continente para destacar sua fronteira.';
  shownBattle=state.battleNumber;
+ shownDeployment=state.lastDeployment?.id||0;
+ lastRaised=null;
  if(shownBattle)paintBattle(state.battles.at(-1),false);
  magnify(1);mapViewport.scrollTo(0,0);setup.close();render();el('open-menu').focus();
 }

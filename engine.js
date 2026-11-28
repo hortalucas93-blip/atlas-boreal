@@ -180,6 +180,7 @@ function applyMove(s,p,m,a,b,count){
     const continent=territories[a].continent;
     if(s.continentReserve?.[continent])s.continentReserve[continent]-=Math.min(amount,s.continentReserve[continent]);
     s.troops[a]+=amount;s.reserve-=amount;
+    s.lastDeployment={id:(s.lastDeployment?.id||0)+1,territory:a,amount};
     s.log=territories[a].name+' recebeu '+amount+(amount===1?' tropa.':' tropas.');
     if(!s.reserve){
       if(s.round===1){
