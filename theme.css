@@ -1,0 +1,95 @@
+/* WAR 2 · Tema "Noite de cartógrafo" — carregado por último */
+:root{
+  --m-bg:#070b14;--m-bar:#0a1019;--m-panel:#0e1524;--m-raise:#161f35;--m-line:#243049;--m-line2:#3b4c72;
+  --m-ink:#f3ecd8;--m-dim:#93a0bc;--m-gold:#e6bb68;--m-gold-bg:#231d10;--m-gold-line:#6e5a2b;--m-teal:#6fd3c2;--m-bad:#ff9a86;
+  --menu-surface:var(--m-panel);--ink:#10172a;--cream:var(--m-ink);--gold:var(--m-gold);--line:var(--m-line);
+  --brass:linear-gradient(180deg,#f7dc98,#dfa94a);
+  --f-display:"Fraunces",Georgia,serif;--f-ui:"Manrope","Segoe UI",system-ui,sans-serif;--f-mono:"JetBrains Mono",Consolas,monospace;
+  --r:12px;--glass:#0e1524e6;
+}
+html,body,main{background:#070b14}
+body{font-family:var(--f-ui);background:radial-gradient(1200px 600px at 20% -10%,#14213a,transparent 60%),#070b14;-webkit-font-smoothing:antialiased}
+h1,h2,h3,.brand,.atlas-label,#setup-title,#lobby-title,.phasehead h2,.drawer-head h2,.army-id strong,.picker-head h3,#mission-text,.armies-title,#armies-title,#victory-name{font-family:var(--f-display)!important;font-optical-sizing:auto}
+.kicker,small,.eyebrow,.score,#round,.cover-key dt,#clock-value,.battle-kind{font-family:var(--f-mono)}
+::selection{background:#e6bb6847}
+*{scrollbar-width:thin;scrollbar-color:#2c3a58 transparent}
+
+/* botões */
+button{font-family:var(--f-ui);font-weight:600;border-radius:10px;transition:background .15s,border-color .15s,transform .12s,box-shadow .15s}
+button:not(:disabled):active{transform:translateY(1px) scale(.98)}
+button.primary,#advance-phase,.armies-ok,#dismiss-victory,#picker-apply,#turbo{background:var(--brass)!important;color:#241906!important;border:0!important;box-shadow:0 1px 0 #fff6 inset,0 6px 18px #e6bb6833}
+#advance-phase{border-radius:12px;animation:nudge 2.4s ease-in-out infinite}
+@keyframes nudge{50%{box-shadow:0 1px 0 #fff6 inset,0 0 0 6px #e6bb6822,0 8px 24px #e6bb684d}}
+#setup #start-game{background:var(--brass);color:#241906;border:0;border-radius:12px;font-weight:800;letter-spacing:.01em;box-shadow:0 10px 30px #e6bb6830}
+#setup #start-game:hover:enabled{filter:brightness(1.07);background:var(--brass)}
+
+/* barra superior */
+.appbar{background:#0a1019cc;backdrop-filter:blur(10px);border-bottom:1px solid var(--m-line)}
+.brand{font-size:24px;font-weight:600;letter-spacing:-.03em}
+.brand b{background:var(--brass);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 8px #e6bb6855)}
+.appbar #round{padding:3px 10px;border:1px solid var(--m-line);border-radius:99px;background:#ffffff06}
+.appbar #mode:before{background:var(--m-teal);box-shadow:0 0 0 3px #6fd3c22b}
+
+/* mapa */
+.chart{background:#070b14}
+.viewport{background-color:#08101c;background-image:radial-gradient(ellipse at 50% 40%,#10203a 0,#08101c 70%)}
+#map .land{transition:filter .15s,stroke .15s}
+#map .zone:hover .land,#map .zone:focus-visible .land{filter:brightness(1.18)}
+#map .sea{fill:#6f86ad;font:italic 400 15px var(--f-display);letter-spacing:.35em;opacity:.55;text-transform:uppercase}
+svg .mapname{font:700 10.5px var(--f-ui);letter-spacing:.03em;fill:#fffaf0;stroke:#060a14;stroke-width:3.2px}
+svg .troop-count{font-family:var(--f-mono);font-weight:700}
+.continent-caption rect{fill:#0e1524ee;stroke:var(--m-gold-line);rx:9}
+.continent-caption text{fill:#f3ecd8;font-family:var(--f-display)}
+.continent-caption tspan{fill:var(--m-gold);font-family:var(--f-mono)}
+.continent-caption:hover rect,.continent-caption:focus rect{stroke:var(--m-gold)}
+.continent-caption[aria-pressed=true] rect{fill:var(--m-gold);stroke:#fff1c0}
+.continent-caption[aria-pressed=true] text,.continent-caption[aria-pressed=true] tspan{fill:#241906}
+
+/* painel da vez */
+.turn-panel{background:linear-gradient(180deg,#101a2c,#0a1019);border-top:1px solid var(--m-line2);box-shadow:0 -12px 30px #0007}
+.army-id strong{font-size:20px;font-weight:600}
+#phase-track{gap:6px}
+#phase-track li{background:#ffffff07;border:1px solid var(--m-line);border-radius:99px;color:var(--m-dim);padding:6px 13px;transition:all .2s}
+#phase-track li[aria-current=step]{background:color-mix(in srgb,var(--accent) 18%,#0e1524);border-color:var(--accent);color:#fff;box-shadow:0 0 18px color-mix(in srgb,var(--accent) 35%,transparent)}
+#phase-help{color:var(--m-dim)}
+#actions button{border-radius:99px}
+
+/* dock e gavetas */
+.dock{background:#0a1019;border-top:1px solid var(--m-line)}
+.dock nav button{border-radius:99px;color:var(--m-dim)}
+.dock nav button:hover{background:#ffffff0a;color:var(--m-ink)}
+.dock nav button[aria-expanded=true]{background:var(--m-gold-bg);border-color:var(--m-gold-line);color:var(--m-gold)}
+#scoreboard-button{border-radius:99px;background:var(--m-gold-bg);border-color:var(--m-gold-line)}
+.drawer{background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--m-line2);border-radius:16px;box-shadow:0 24px 70px #000c;animation:rise .22s ease-out}
+@keyframes rise{from{opacity:0;transform:translateY(10px) scale(.98)}}
+.drawer-head{border-bottom:1px solid var(--m-line)}
+.dock-note{background:var(--glass);backdrop-filter:blur(8px);border:1px solid var(--m-line);border-radius:99px;padding:6px 14px}
+#scoreboard-table tr[aria-current=step]{background:var(--m-gold-bg)}
+.army-dot{box-shadow:0 0 0 2px #0e1524,0 0 8px currentColor}
+
+/* cartas, dados, roleta */
+.card{border-radius:12px;border:1px solid #d4c79d;background:linear-gradient(160deg,#f6efd9,#e2d6b2);box-shadow:0 6px 14px #0006;transition:transform .15s}
+.card:hover:not(:disabled){transform:translateY(-4px) rotate(-1.5deg)}
+.card[aria-pressed=true]{background:linear-gradient(160deg,#ffe9ab,#f0c25e);border-color:#fff1c0;transform:translateY(-6px)}
+.die{border-radius:8px;box-shadow:0 2px 0 #0005,0 1px 0 #fff8 inset}
+.battle .used,.popup-rolls .used{box-shadow:0 0 12px #ffd77a99}
+.troop-picker,#occupation,#dice-popup{background:var(--glass);backdrop-filter:blur(12px);border-radius:18px}
+.dial{box-shadow:0 0 0 2px var(--m-line),0 0 22px #e6bb6826}
+.picker-buttons #picker-close{background:#2a1316;border-color:#7a3a3d}
+#turbo{border-radius:99px;font-weight:800}
+
+/* menu inicial */
+#setup,#setup.menu2{border-radius:22px;border:1px solid var(--m-line2);box-shadow:0 40px 120px #000d,0 0 0 1px #ffffff08 inset}
+#setup::backdrop{background:radial-gradient(circle at 30% 20%,#12203acc,#04070dee);backdrop-filter:blur(6px)}
+#setup.menu2 .atlas-label{font-weight:600}
+#setup.menu2 .mode-card .mc{border-radius:14px}
+#setup.menu2 .mode-card:hover .mc{border-color:var(--m-line2);transform:translateX(3px)}
+#cover-map path{filter:saturate(.9)}
+
+/* vitória e novos exércitos */
+#new-armies{border-radius:22px;background:linear-gradient(180deg,#131d33,#0b111d)}
+#victory-name{font-size:clamp(40px,7vw,84px);font-weight:600;letter-spacing:-.04em;text-shadow:0 0 40px color-mix(in srgb,var(--winner-color) 70%,transparent)}
+.victory-seal{animation:spin 18s linear infinite;filter:drop-shadow(0 0 16px #e6bb68aa)}
+@keyframes spin{to{transform:rotate(360deg)}}
+:focus-visible{outline:3px solid var(--m-gold)!important;outline-offset:2px}
+@media(prefers-reduced-motion:reduce){.victory-seal,#advance-phase,.drawer{animation:none!important}}

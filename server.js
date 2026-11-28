@@ -15,7 +15,7 @@ function lobbyInfo(room,seat){
 const server=http.createServer(async(req,res)=>{function json(code,o){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
 try{if(req.method==='GET'){
   const pathname=new URL(req.url,'http://localhost').pathname;
-  const file={'/':'index.html','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css'}[pathname];
+  const file={'/':'index.html','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css','/theme.css':'theme.css'}[pathname];
   if(typeof file!=='string')return json(404,{});
   res.writeHead(200,{'Content-Type':file.endsWith('js')?'text/javascript':file.endsWith('css')?'text/css':'text/html; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(fs.readFileSync(path.join(__dirname,file)));

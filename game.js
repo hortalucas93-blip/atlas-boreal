@@ -1,5 +1,5 @@
 const el=id=>document.getElementById(id);
-const armyPalette=['#e0120b','#252629','#00adc7','#9034e4','#efc600','#ed6808'];
+const armyPalette=['#e5101a','#262b36','#00b4d8','#8a35f0','#f7c400','#f46a0c'];
 let colors=armyPalette,names=armyNames;
 const hosted=location.protocol.startsWith('http');
 const roomCode=new URLSearchParams(location.search).get('sala')?.trim().toUpperCase()||'';
@@ -104,8 +104,8 @@ function pathBetween(a,b){
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-const background='<defs><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#2c5a80" stroke-width="1.1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#2c5a80" stroke-width="1.1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#2c5a80" stroke-width="1.1"/></pattern></defs><rect width="1200" height="525" fill="#102c4c"/><rect width="1200" height="525" fill="url(#grid)"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="#90abc4"><path d="M0 -23L6 6L0 2L-6 6Z"/><text x="0" y="-28" text-anchor="middle" font-size="11">N</text></g>';
-const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#9abbd0" stroke-width="1.6" stroke-dasharray="4 4"/>').join('');
+const background='<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>';
+const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#f0cf8a" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round"/>').join('');
 const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
  +'<defs><path id="raised-territory"/></defs>'
  +'<use href="#raised-territory" transform="translate(2 4)" fill="#10272b" stroke="#10272b" stroke-width="3" opacity=".48"/>'
@@ -201,11 +201,11 @@ function drawMap(){
    if(attackable||destino){
      targets.push('<g class="target-mark" data-target="'+i+'"><path d="'+outlines[i]+'" fill="none" stroke="#182933" stroke-width="5.2"/><path d="'+outlines[i]+'" fill="none" stroke="#fff6ce" stroke-width="2.2" stroke-dasharray="7 3"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#15242c" stroke-width="5"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#fff5bd" stroke-width="2.3"/></g>');
    }
-   const borderColor=colors[owner]===armyPalette[1]?'#626775':'#0b1027';
+   const borderColor=colors[owner]===armyPalette[1]?'#8a93a8':'#070b14';
    const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':borderColor;
    const aria=region.name+', '+names[owner]+', '+state.troops[i]+' tropas'+(attackable?', disponível para ataque':'')+(destino?', pode receber tropas':'');
    const outsideBonus=placingBonus&&!(state.continentReserve[region.continent]>0),outsideMove=moving&&i!==origin&&!target;
-   labels.push('<g opacity="'+(outsideBonus||outsideMove ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="5" fill="#15383a" stroke="'+(target?'#ffe18a':'#f6e8cb')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="11" class="troop-count" data-count="'+i+'">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
+   labels.push('<g opacity="'+(outsideBonus||outsideMove ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="8" fill="#070b14" fill-opacity=".92" stroke="'+(target?'#ffe18a':'#e9d9a6')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="JetBrains Mono,Consolas,monospace" font-weight="700" font-size="11" class="troop-count" data-count="'+i+'">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
    const dim=!aiming&&selectedContinent&&region.continent!==selectedContinent;
    return '<g class="zone" opacity="'+(outsideBonus||outsideMove ? 0.18 : (!placingBonus && dim ? 0.46 : 1))+'" data-i="'+i+'" role="button" tabindex="0" aria-label="'+aria+'"><title>'+aria+'</title><path class="land" d="'+outlines[i]+'" fill="'+colors[owner]+'" stroke="'+stroke+'" stroke-width="'+(target||origin===i?3:1.1)+'" stroke-linejoin="round"/></g>';
  }).join('');
@@ -758,13 +758,28 @@ function paintSetup(){
  const choice=form.elements['play-mode'].value;
  const network=choice==='network',locked=network&&Boolean(lobby?.players);
  el('offline-room-note').hidden=hosted;
- el('room-controls').hidden=!network||!hosted;
+ el('room-controls').hidden=!network;
+ const tab=form.elements['net-tab'].value,inRoom=network&&hosted&&Boolean(roomCode),joinTab=network&&!roomCode&&tab==='join';
+ el('net-tabs').hidden=!network||inRoom;
+ el('join-pane').hidden=!joinTab;
+ el('room-pane').hidden=!inRoom;
+ el('join-room').disabled=!hosted||pending;
+ el('size-field').hidden=joinTab||inRoom;
+ el('start-game').hidden=joinTab;
+ el('lineup').hidden=joinTab||inRoom;
+ if(inRoom){
+   el('room-short').textContent='#'+roomCode.slice(0,8);
+   const total=lobby?.players||0,taken=lobby?.joined||0;
+   el('room-seats').innerHTML=Array.from({length:total},(_,i)=>'<i class="'+(i<taken?'on':'')+'"></i>').join('');
+   el('room-seats-note').textContent=loadingLobby&&!lobby?'Consultando a sala…':lobby?.started?'A partida já começou.':total?taken+' de '+total+' lugares ocupados. Envie o link para quem falta.':'Sala não encontrada.';
+ }
  el('six-seats').hidden=!network;
  if(!network&&form.elements.size.value==='6')form.elements.size.value='5';
  if(locked)form.elements.size.value=String(lobby.players);
  const count=Number(form.elements.size.value);
  el('size-field').disabled=locked||network&&loadingLobby;
  el('start-game').disabled=pending||network&&(!hosted||loadingLobby||(roomCode&&!locked));
+ el('start-game').classList.toggle('busy',pending||loadingLobby&&network);
  el('resume-game').hidden=!mode;
  el('exit-game').hidden=!mode;
  el('return-room').hidden=!!mode||!!roomCode||!hosted||!localStorage.getItem(lastRoomKey);
@@ -776,7 +791,7 @@ function paintSetup(){
    else if(locked){
      description=lobby.joined+' de '+count+' lugares ocupados.';
      label=lobby.started?(lobby.seat>=0?'Voltar à partida':'Assistir à partida'):'Abrir lobby de cores';
-   }else{description=roomCode?'Confira o código da sala ou volte à página inicial.':'Escolha o total de jogadores ou entre pelo código de um amigo.';label=roomCode?'Abrir lobby':'Criar sala online'}
+   }else{description=roomCode?'Confira o código da sala ou volte à página inicial.':'Escolha quantas pessoas vão jogar. Depois de criar, você recebe um link para enviar aos amigos.';label=roomCode?'Abrir lobby':'Criar sala online'}
  }
  el('lineup').textContent=description;el('start-game').textContent=label;
 }
@@ -874,13 +889,14 @@ function forgetSeat(){
  sessionStorage.removeItem(roomTokenKey);token=null;
 }
 el('join-room').onclick=()=>{
- const code=el('room-code').value.trim().toUpperCase();
- if(!/^[A-F0-9]{32}$/.test(code)){setupError('Digite o código completo do convite.');return}
+ const code=(el('room-code').value.toUpperCase().match(/[A-F0-9]{32}/)||[''])[0];
+ if(!code){setupError('Não encontrei um convite válido. Cole o link completo enviado pelo seu amigo.');el('room-code').focus();return}
  openRoom(code);
 };
+el('room-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el('join-room').click()}});
 el('copy-room').onclick=async()=>{
- try{await navigator.clipboard.writeText(location.href);el('copy-room').textContent='Link copiado'}
- catch{el('room-code').focus();el('room-code').select()}
+ try{await navigator.clipboard.writeText(location.href);el('copy-room').textContent='Link copiado ✓';setTimeout(()=>{el('copy-room').textContent='Copiar link do convite'},2200)}
+ catch{el('copy-room').textContent='Copie o link na barra de endereço'}
 };
 form.onsubmit=async e=>{
  e.preventDefault();
@@ -1025,9 +1041,6 @@ el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalet
  +[[245,155],[571,102],[876,249]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="13" fill="#214849" stroke="#edce89" stroke-width="2"/><circle r="5" fill="#f4cd7e"/></g>').join('');
 if(hosted&&roomCode){
  form.elements['play-mode'].value='network';
- el('room-code').value=roomCode;
- el('copy-room').hidden=false;
- el('new-room-link').hidden=false;
 }
 magnify(1);openSetup(Boolean(token));render();
 setInterval(()=>{if(!checkLocalTimeout())paintClock()},150);
