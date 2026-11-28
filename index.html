@@ -44,9 +44,9 @@ tr[aria-current=step] .score-status{color:#ffdc91}
 @media(max-width:800px){.dock nav{justify-content:flex-start}.drawer:has([data-pane="scoreboard"]:not([hidden])){left:6px}#scoreboard-button{padding-inline:9px}}
 </style><link rel="stylesheet" href="menu.css"><main><div class="appbar"><div class="brand"><b aria-hidden="true">✥</b>Atlas Boreal</div><span id="round"></span><div class="mode" id="mode"></div><button id="open-menu" type="button">Menu</button><div class="zoom"><button id="less" aria-label="Reduzir mapa">−</button><button id="scale" title="Restaurar escala">100%</button><button id="more" aria-label="Ampliar mapa">+</button><button id="full" title="Alternar tela cheia" aria-label="Alternar tela cheia">⛶</button></div></div>
 <div class="chart"><div id="attack-selector" role="group" aria-label="Tipo de ataque" hidden><button type="button" data-mode="terra">Terra · D6</button><button type="button" data-mode="ar">Avião · D8</button></div><div class="combat-notices"><aside id="dice-popup" aria-label="Dados deste ataque" hidden><div class="popup-heading"><small id="popup-kind"></small><button id="dismiss-dice" aria-label="Fechar dados">×</button></div><strong id="popup-route"></strong><div class="popup-rolls"><div><small>Ataque</small><div class="die-row" id="popup-attack"></div></div><div><small>Defesa</small><div class="die-row" id="popup-defense"></div></div></div><p id="popup-result"></p></aside></div><div class="viewport"><div class="sheet" id="sheet"><svg viewBox="0 0 1200 525" id="map" aria-label="Mapa-múndi de territórios clicáveis"></svg><svg viewBox="0 0 1200 525" aria-hidden="true" id="overlay"></svg></div></div><div class="troop-picker" id="troop-picker" role="dialog" aria-labelledby="picker-title" hidden>
-<div class="picker-head"><div><small id="picker-phase"></small><h3 id="picker-title"></h3></div><button id="picker-close" aria-label="Cancelar seleção">×</button></div>
-<div class="dial-row"><button class="dial-arrow" id="qty-down" aria-label="Diminuir quantidade">◀</button><div class="dial" id="dial" role="spinbutton" tabindex="0" aria-label="Quantidade de tropas" aria-valuemin="1"><div class="dial-inner"><output id="qty">1</output><small id="qty-unit">tropa</small></div></div><button class="dial-arrow" id="qty-up" aria-label="Aumentar quantidade">▶</button></div>
-<div class="picker-totals" id="picker-totals" aria-live="polite"></div><div class="picker-buttons"><button class="primary" id="picker-apply">Posicionar</button><button type="button" id="picker-all">Todas</button></div></div>
+<div class="picker-head"><div><small id="picker-phase"></small><h3 id="picker-title"></h3></div></div>
+<div class="dial-row"><button class="dial-arrow" id="qty-down" aria-label="Diminuir quantidade">−</button><span class="dial-neighbor" id="qty-before" aria-hidden="true"></span><div class="dial" id="dial" role="spinbutton" tabindex="0" aria-label="Quantidade de tropas" aria-valuemin="1"><div class="dial-inner"><output id="qty">1</output><small id="qty-unit">tropa</small></div></div><span class="dial-neighbor" id="qty-after" aria-hidden="true"></span><button class="dial-arrow" id="qty-up" aria-label="Aumentar quantidade">+</button></div>
+<div class="picker-totals" id="picker-totals" aria-live="polite"></div><div class="picker-buttons"><button type="button" id="picker-close" aria-label="Cancelar seleção" title="Cancelar seleção">✕</button><button type="button" id="picker-all">Todas</button><button type="button" id="picker-apply">✓ OK</button></div></div>
 <button id="turbo" type="button" aria-label="Ataque turbo" aria-pressed="false"><span aria-hidden="true">ϟ</span><b id="turbo-label">Turbo</b></button></div>
 <section class="turn-panel" id="turn-panel" aria-label="Painel da vez">
 <div class="army-id"><span class="army-badge" aria-hidden="true">✦</span><div><small id="status-phase"></small><strong id="status-turn"></strong></div></div>
@@ -65,6 +65,7 @@ tr[aria-current=step] .score-status{color:#ffdc91}
   </section>
   <form id="setup-form">
     <h1 id="setup-title">Nova partida</h1>
+    <button type="button" id="return-room" hidden>Retomar minha sala online</button>
     <fieldset class="mode-list"><legend>Modo de jogo</legend>
       <label><input type="radio" name="play-mode" value="solo" checked><span>Contra computadores</span></label>
       <label><input type="radio" name="play-mode" value="local"><span>Amigos no mesmo computador</span></label>
@@ -88,6 +89,7 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <p id="setup-error" role="alert" hidden></p>
     <button type="submit" id="start-game">Iniciar partida</button>
     <button type="button" id="resume-game" hidden>Voltar à partida atual</button>
+    <button type="button" id="exit-game" hidden>Sair da partida</button>
   </form>
   <section id="color-lobby" aria-labelledby="lobby-title" hidden>
     <h1 id="lobby-title" tabindex="-1">Lobby de cores</h1>

@@ -70,7 +70,12 @@
 .viewport{user-select:none;cursor:grab}
 .picker-buttons{display:flex;gap:6px;margin-top:10px}
 .troop-picker.conquest-picker{z-index:6}
-.picker-buttons #picker-apply{flex:1;width:auto;margin:0}
+.troop-picker{width:min(288px,calc(100% - 16px))}
+.dial-row{display:grid;grid-template-columns:44px minmax(0,1fr) auto minmax(0,1fr) 44px;gap:3px}
+.dial-neighbor{text-align:center;color:#cbbf9d;font:18px/1 Georgia,serif;font-variant-numeric:tabular-nums}
+.picker-buttons button{min-height:42px}
+.picker-buttons #picker-close{min-width:44px;background:#442224;border-color:#a95354;color:#ff9c92}
+.picker-buttons #picker-apply{flex:1;background:#21402e;border-color:#628f62;color:#c2f3ad}
 #picker-all{white-space:nowrap;color:#ffe1a1}
 .viewport.dragging,.viewport.dragging *{cursor:grabbing!important}
 @media(max-width:650px){.sheet{min-width:calc(820px * var(--map-zoom,1))}}
@@ -184,7 +189,10 @@ main{grid-template-columns:minmax(0,1fr)}
 #armies-total { margin:20px 0 26px; font-weight:700; }
 .armies-ok { width:min(215px,90%); min-height:44px; background:linear-gradient(#ffce56,#f4ab0a); color:#191b15; border:1px solid #ac791b; }
 #map .mapname { visibility:hidden; pointer-events:none; }
-#map g[data-i]:hover .mapname { visibility:visible; }
+#map g[data-i]:hover .mapname,#map.show-names .mapname { visibility:visible; }
+#return-room,#exit-game { width:100%; min-height:40px; }
+#return-room { margin-bottom:16px; background:#303324; color:#ffda80; border-color:#b08b42; }
+#exit-game { margin-top:6px; background:transparent; color:#ffb49d; border-color:#895f53; }
 .chart,.viewport { background: #080d25; }
 #map > rect:first-of-type { fill:#080d25; }
 #map #grid path { stroke:#263258; opacity:.57; }

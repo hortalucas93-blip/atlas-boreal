@@ -3,7 +3,7 @@ const armyPalette=['#df1842','#252629','#00adc7','#9034e4','#efc600','#ed6808'];
 let colors=armyPalette,names=armyNames;
 const hosted=location.protocol.startsWith('http');
 const roomCode=new URLSearchParams(location.search).get('sala')?.trim().toUpperCase()||'';
-const roomTokenKey='atlasKey:'+roomCode,roomWaitingKey='atlasWaiting:'+roomCode;
+const roomTokenKey='atlasKey:'+roomCode,lastRoomKey='atlasLastRoom';
 let mode=null;
 function networkGame(){return mode==='network'}
 function viewer(){return networkGame()?seat:mode==='solo'?0:state.turn}
@@ -13,7 +13,7 @@ function escapedName(i){
  span.textContent=commander(i);
  return span.innerHTML;
 }
-let state=initial(),seat=-1,token=hosted?sessionStorage.getItem(roomTokenKey):null,joined=0;
+let state=initial(),seat=-1,token=hosted&&roomCode?(sessionStorage.getItem(roomTokenKey)||localStorage.getItem(roomTokenKey)):null,joined=0;
 let origin=null,destination=null,weapon='terra',notice='',pending=false,zoom=1,shownBattle=0;
 const graphics=el('map'),overlay=el('overlay'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let openedPane=null,selectedCards=[],lastTurn=null;
@@ -64,7 +64,12 @@ el('hand').onclick=e=>{
  paintHand();el('hand').querySelector('[data-card="'+id+'"]')?.focus();
 };
 el('trade').onclick=()=>act('trocar',[...selectedCards]);
-const labelOffsets={11:[-40,-6],12:[-36,14],13:[6,19],14:[-5,-19],15:[18,16],29:[27,5],31:[-10,19],32:[15,-16],35:[-17,-15],36:[16,18],37:[20,10],38:[17,-14],39:[19,19],40:[9,20],41:[-5,21]};
+// Offsets around tightly grouped counters and continent captions.
+const labelOffsets={
+ 7:[0,42],11:[-40,-6],12:[-37,14],13:[6,21],14:[-5,-16],15:[18,21],17:[-5,22],
+ 24:[33,23],28:[0,22],29:[33,5],30:[29,23],31:[-10,21],32:[15,-16],
+ 35:[-17,-16],36:[16,21],37:[28,10],38:[17,-16],39:[19,21],40:[9,21],41:[-5,21]
+};
 let selectedContinent=null;
 // Place the captions beside the land so that troop counters remain clickable.
 const continentCaptions={
@@ -147,7 +152,7 @@ function drawMap(){
  const aiming=origin!==null&&state.phase==='ataque'&&state.winner===null;
  const placingBonus=state.phase==='reforço'&&state.winner===null&&Object.values(state.continentReserve||{}).some(n=>n>0);
  const lands=regions.map((region,i)=>{
-   const [x,y]=region.center,[dx,dy]=labelOffsets[i]||[0,19],owner=state.owner[i];
+   const [x,y]=region.center,[dx,dy]=labelOffsets[i]||[0,23],owner=state.owner[i];
    const target=origin!==null&&(state.phase==='ataque'&&owner!==state.turn&&reachable(origin,i,weapon)&&(weapon!=='ar'||canTargetByAir(state,i))||state.phase==='manobra'&&owner===state.turn&&neighbors[origin].has(i));
    const attackable=aiming&&target;
    if(attackable){
@@ -280,16 +285,20 @@ function paintPicker(){
  el('picker-phase').textContent=occupy?'Conquista · tropas extras':deploy?(state.continentReserve?.[regions[destination].continent]>0?'Bônus de '+regions[destination].continent:'Distribuir reforços livres'):'Reposicionar tropas';
  el('picker-title').textContent=deploy?regions[destination].name:regions[origin].name+' → '+regions[destination].name;
  el('qty').textContent=quantity;el('qty-unit').textContent=quantity===1?'tropa':'tropas';
+ el('qty-before').textContent=quantity>min?quantity-1:'';
+ el('qty-after').textContent=quantity<max?quantity+1:'';
  el('dial').setAttribute('aria-valuenow',quantity);el('dial').setAttribute('aria-valuemax',max);
- el('dial').style.setProperty('--progress',100*quantity/max+'%');
+ el('dial').style.setProperty('--progress',(max?100*quantity/max:0)+'%');
  el('dial').setAttribute('aria-valuemin',min);
  el('qty-down').disabled=pending||quantity===min;el('qty-up').disabled=pending||quantity===max;
  el('picker-apply').disabled=pending;
  el('picker-all').disabled=pending;
  el('picker-all').textContent='Todas ('+max+')';
  el('picker-all').title=(deploy?'Posicionar':'Mover')+' todas as tropas disponíveis aqui';
- el('picker-apply').textContent=(deploy?'Posicionar ':'Mover ')+quantity+(quantity===1?' tropa':' tropas');
- if(occupy)el('picker-apply').textContent=quantity?'Enviar mais '+quantity+(quantity===1?' tropa':' tropas'):'Manter 1 tropa';
+ const amount=quantity+(quantity===1?' tropa':' tropas');
+ const action=occupy?(quantity?'Enviar mais '+amount:'Manter 1 tropa'):(deploy?'Posicionar ':'Mover ')+amount;
+ el('picker-apply').title=action;
+ el('picker-apply').setAttribute('aria-label','Confirmar: '+action);
  const src=deploy?max:state.troops[origin],dst=state.troops[destination];
  el('picker-totals').innerHTML='<div><span>'+(deploy?'Disponíveis aqui':regions[origin].name)+'</span><b>'+src+' → '+(src-quantity)+'</b></div><div><span>'+regions[destination].name+'</span><b>'+dst+' → '+(dst+quantity)+'</b></div>';
  placePicker();
@@ -473,7 +482,8 @@ function checkLocalTimeout(){
 }
 async function api(path,body={}){
  const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,room:roomCode,token})});
- const d=await r.json();if(!r.ok)throw Error(d.error);
+ const d=await r.json();
+ if(!r.ok){const error=new Error(d.error);error.status=r.status;throw error}
  if(Number.isFinite(d.serverNow))serverOffset=d.serverNow-Date.now();
  return d;
 }
@@ -554,6 +564,7 @@ function magnify(value,x,y){
  x??=frame.left+frame.width/2;y??=frame.top+frame.height/2;
  const u=(x-before.left)/before.width,v=(y-before.top)/before.height;
  zoom=Math.min(2.5,Math.max(1,Math.round(value*100)/100));
+ graphics.classList.toggle('show-names',zoom>1);
  const sheet=el('sheet');sheet.style.setProperty('--map-zoom',zoom);
  const after=graphics.getBoundingClientRect();
  if(before.width&&before.height)mapViewport.scrollBy(after.left+u*after.width-x,after.top+v*after.height-y);
@@ -625,6 +636,8 @@ function paintSetup(){
  el('size-field').disabled=locked||network&&loadingLobby;
  el('start-game').disabled=pending||network&&(!hosted||loadingLobby||(roomCode&&!locked));
  el('resume-game').hidden=!mode;
+ el('exit-game').hidden=!mode;
+ el('return-room').hidden=!!mode||!!roomCode||!hosted||!localStorage.getItem(lastRoomKey);
  let label='Escolher cores';
  let description=choice==='solo'?'Você enfrenta '+(count-1)+' computadores.':count+' pessoas se revezam neste computador.';
  if(network){
@@ -640,21 +653,35 @@ function paintSetup(){
 function setupError(message){
  el('setup-error').textContent=message;el('setup-error').hidden=!message;
 }
-async function refreshLobby(){
+async function refreshLobby(restoreSeat=false){
  if(!roomCode){paintSetup();return}
  const request=++lobbyRequest;
  loadingLobby=true;paintSetup();
- try{const data=await api('lobby');if(request===lobbyRequest)lobby=data}
- catch(error){if(request===lobbyRequest)setupError(error.message)}
+ try{
+   const data=await api('lobby');
+   if(request!==lobbyRequest)return;
+   lobby=data;
+   loadingLobby=false;
+   if(token&&data.seat<0)forgetSeat();
+   if(restoreSeat&&data.seat>=0&&!colorSetup&&form.elements['play-mode'].value==='network'){
+     rememberSeat(token);openColorLobby('network',data.players);
+   }
+ }
+ catch(error){
+   if(request===lobbyRequest){
+     if(error.status===404)forgetSeat();
+     setupError(error.message);
+   }
+ }
  finally{if(request===lobbyRequest){loadingLobby=false;paintSetup()}}
 }
-function openSetup(){
+function openSetup(restoreSeat=false){
  if(pending)return;
  if(mode&&!networkGame()){checkLocalTimeout();pausedAt=Date.now()}
  stopTurbo();
  clearTimeout(computerTimer);computerTimer=null;
  setupError('');setup.showModal();paintSetup();
- if(hosted&&form.elements['play-mode'].value==='network')refreshLobby();
+ if(hosted&&form.elements['play-mode'].value==='network')refreshLobby(restoreSeat===true);
 }
 function resume(){
  if(!mode||pending)return;
@@ -675,7 +702,6 @@ function startMatch(choice,data,count,chosenColors){
  const palette=state.armyColors??Array.from({length:count},(_,i)=>i);
  colors=palette.map(i=>armyPalette[i]);names=palette.map(i=>armyNames[i]);
  seat=data?data.seat:-1;joined=data?data.joined:count;
- if(data){if(data.token){token=data.token;sessionStorage.setItem(roomTokenKey,token)}sessionStorage.removeItem(roomWaitingKey)}
  closeColorLobby();
  lastTurn=null;origin=null;destination=null;quantity=1;selectedCards=[];selectedContinent=null;weapon='terra';notice='';
  el('border-hint').textContent='Clique no nome de um continente para destacar sua fronteira.';
@@ -686,6 +712,13 @@ function startMatch(choice,data,count,chosenColors){
  magnify(1);mapViewport.scrollTo(0,0);setup.close();render();el('open-menu').focus();
 }
 el('open-menu').onclick=openSetup;el('resume-game').onclick=resume;
+el('exit-game').onclick=()=>{
+ if(!mode||pending)return;
+ if(!networkGame()&&!window.confirm('Sair e encerrar esta partida neste computador?'))return;
+ const home=new URL(location.href);home.searchParams.delete('sala');
+ location.replace(home.href);
+};
+el('return-room').onclick=()=>{const code=localStorage.getItem(lastRoomKey);if(code)openRoom(code)};
 setup.addEventListener('cancel',e=>{e.preventDefault();if(colorSetup){if(!pending&&!(colorSetup.choice==='network'&&lobby?.seat>=0))leaveColorLobby()}else resume()});
 form.onchange=e=>{
  setupError('');
@@ -696,6 +729,19 @@ function openRoom(code){
  const address=new URL(location.href);
  address.searchParams.set('sala',code);
  location.assign(address.href);
+}
+function rememberSeat(key){
+ token=key;
+ sessionStorage.setItem(roomTokenKey,key);
+ localStorage.setItem(roomTokenKey,key);
+ localStorage.setItem(lastRoomKey,roomCode);
+}
+function forgetSeat(){
+ if(localStorage.getItem(roomTokenKey)===token){
+   localStorage.removeItem(roomTokenKey);
+   if(localStorage.getItem(lastRoomKey)===roomCode)localStorage.removeItem(lastRoomKey);
+ }
+ sessionStorage.removeItem(roomTokenKey);token=null;
 }
 el('join-room').onclick=()=>{
  const code=el('room-code').value.trim().toUpperCase();
@@ -812,17 +858,18 @@ async function confirmColors(){
  if(draft.choice!=='network'){startMatch(draft.choice,null,draft.count,draft.colors);return}
  const started=Boolean(lobby?.started);
  if(!started&&draft.draft===null)return;
- if(!token){
+ if(!token&&!started){
    token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
    sessionStorage.setItem(roomTokenKey,token);
+   localStorage.setItem(roomTokenKey,token);
  }
  pending=true;lobbyRequest++;lobbyError('');paintColorLobby();
  try{
    const data=await api('join',started?{}:{players:draft.count,color:draft.draft,name:draft.playerNames[0]});
-   if(data.token){token=data.token;sessionStorage.setItem(roomTokenKey,token)}
+   if(data.seat>=0&&data.token)rememberSeat(data.token);
    if(data.state){pending=false;startMatch('network',data,data.players);return}
    const {state:unusedState,token:unusedToken,...room}=data;
-   lobby=room;sessionStorage.setItem(roomWaitingKey,'1');
+   lobby=room;
  }catch(err){
    lobbyError(err.message);
    try{lobby=await api('lobby')}catch{}
@@ -832,7 +879,10 @@ async function leaveColorLobby(){
  if(!colorSetup||pending)return;
  if(colorSetup.choice==='network'&&lobby?.seat>=0&&!lobby.started){
    pending=true;lobbyRequest++;paintColorLobby();
-   try{lobby=await api('leave');sessionStorage.removeItem(roomWaitingKey)}
+   try{
+     lobby=await api('leave');
+     forgetSeat();
+   }
    catch(err){lobbyError(err.message);return}
    finally{pending=false;paintColorLobby()}
  }
@@ -849,12 +899,8 @@ if(hosted&&roomCode){
  el('copy-room').hidden=false;
  el('new-room-link').hidden=false;
 }
-magnify(1);openSetup();render();
+magnify(1);openSetup(Boolean(token));render();
 setInterval(()=>{if(!checkLocalTimeout())paintClock()},150);
 if(hosted){
  setInterval(sync,650);setInterval(pollColorLobby,900);
- if(sessionStorage.getItem(roomWaitingKey)){
-   form.elements['play-mode'].value='network';
-   refreshLobby().then(()=>{if(!colorSetup&&form.elements['play-mode'].value==='network'&&lobby?.seat>=0)openColorLobby('network',lobby.players)});
- }
 }
