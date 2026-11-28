@@ -190,3 +190,4 @@ main{grid-template-columns:minmax(0,1fr)}
 #setup-error,#lobby-error { color: #ffab98; }
 #setup label > span,#setup .lobby-row select,#player-names input,#lobby-options button { background:#26302b; color:#f7f4df; border-color:#69796c; }
 #setup label input:checked + span,#lobby-options button[aria-pressed=true] { color:#ffda80; background:#393829; border-color:#d9b766; }
+.turn-panel,.dock { background-color: var(--menu-surface); }
