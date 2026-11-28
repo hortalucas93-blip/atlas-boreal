@@ -221,11 +221,11 @@ function applyMove(s,p,m,a,b,count){
   if(m==='ar'&&!canTargetByAir(s,b))throw Error('Neste turno o alvo aéreo é '+territories[s.airTarget].name+'.');
   if(!reachable(a,b,m))throw Error('Este alvo está fora do alcance.');
   if(m==='ar')s.airTarget=b;
-  const sides=m==='ar'?8:7;
+  const sides=m==='ar'?8:6;
   const roll=faces=>1+Math.floor(Math.random()*faces);
-  const rollArmy=(troops,faces)=>Array.from({length:Math.min(troops,3)},()=>roll(faces));
-  const attackDice=rollArmy(s.troops[a],sides);
-  const defenseDice=rollArmy(s.troops[b],6);
+  const rollArmy=(dice,faces)=>Array.from({length:dice},()=>roll(faces)).sort((a,b)=>b-a);
+  const attackDice=rollArmy(Math.min(s.troops[a]-1,3),sides);
+  const defenseDice=rollArmy(Math.min(s.troops[b],3),6);
   const attack=Math.max(...attackDice),defense=Math.max(...defenseDice),defender=s.owner[b];
   const pairs=Math.min(attackDice.length,defenseDice.length);
   let defenseLoss=0;
