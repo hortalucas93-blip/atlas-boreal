@@ -1,0 +1,51 @@
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{randomUUID}=require('node:crypto');
+const {initial,move,visibleState,armyNames,expireTurn}=require('./engine');
+let state=null;
+let seats=[];
+setInterval(()=>{if(state)expireTurn(state)},200).unref();
+function lobbyInfo(seat){
+  return {players:seats.length||null,joined:seats.filter(Boolean).length,seat,slots:seats.map(s=>s?.color??null),started:Boolean(state)};
+}
+const server=http.createServer(async(req,res)=>{function json(code,o){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
+try{if(req.method==='GET'){const file={'/':'index.html','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css'}[req.url];if(typeof file!=='string')return json(404,{});res.writeHead(200,{'Content-Type':file.endsWith('js')?'text/javascript':file.endsWith('css')?'text/css':'text/html; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,file)))}
+if(req.method!=='POST'||req.headers['content-type']!=='application/json')return json(400,{error:'Pedido inválido.'});let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>2048)return json(413,{error:'Pedido muito grande.'})}
+const d=JSON.parse(raw);
+if(state)expireTurn(state);
+let seat=seats.findIndex(s=>s&&s.token===d.token);
+if(req.url==='/lobby')return json(200,lobbyInfo(seat));
+if(req.url==='/leave'){
+  if(state)return json(409,{error:'A partida já começou.'});
+  if(seat>=0)seats[seat]=null;
+  if(!seats.some(Boolean))seats=[];
+  return json(200,lobbyInfo(-1));
+}
+if(req.url==='/join'){
+  if(state){
+    if(seat<0&&d.color!==undefined)return json(409,{error:'A última vaga já foi preenchida. Você pode assistir à partida.'});
+  }else{
+    if(![3,4,5,6].includes(d.players))return json(400,{error:'Escolha entre 3 e 6 jogadores.'});
+    if(seats.length&&d.players!==seats.length)return json(409,{error:'A sala foi criada com '+seats.length+' vagas.'});
+    if(!Number.isInteger(d.color)||d.color<0||d.color>=armyNames.length)return json(400,{error:'Escolha uma cor disponível.'});
+    if(seats.some((s,i)=>i!==seat&&s?.color===d.color))return json(409,{error:'Outra pessoa já escolheu essa cor. Escolha uma das cores livres.'});
+    if(!seats.length)seats=Array(d.players).fill(null);
+    if(seat<0){
+      seat=seats.indexOf(null);
+      const key=typeof d.token==='string'&&/^[a-f0-9]{32}$/i.test(d.token)?d.token:randomUUID();
+      seats[seat]={token:key,color:d.color};
+    }else seats[seat].color=d.color;
+    if(typeof d.name==='string')seats[seat].name=d.name.trim().slice(0,32);
+    if(seats.every(Boolean)){
+      state=initial(seats.length,seats.map(s=>s.color));
+      state.playerNames=seats.map((s,i)=>s.name||'Jogador '+(i+1));
+    }
+  }
+  return json(200,{...lobbyInfo(seat),token:seats[seat]?.token||'',state:state?visibleState(state,seat):null,serverNow:Date.now()});
+}
+if(!state)return json(409,{error:seats.length?'Aguardando todos os jogadores confirmarem as cores.':'Abra o menu para criar a sala.'});
+if(req.url==='/move'){
+  if(seats.length!==state.order.length||seat<0||d.rev!==state.rev)return json(409,{error:'Aguarde a atualização da sala.'});
+  move(state,seat,d.m,d.a,d.b,d.count);state.rev++;
+}else if(req.url!=='/state')return json(404,{});
+json(200,{state:visibleState(state,seat),joined:seats.length,serverNow:Date.now()});
+}catch(e){json(400,{error:e.message})}});
+const port=Number(process.env.ATLAS_PORT||3037);server.listen(port,process.env.ATLAS_BIND||'0.0.0.0',()=>{console.log('Atlas Boreal: http://127.0.0.1:'+port);for(const [name,interfaces] of Object.entries(os.networkInterfaces()))for(const nic of interfaces||[])if(nic.family==='IPv4'&&!nic.internal)console.log(name+'   http://'+nic.address+':'+port);console.log('Mantenha esta janela aberta durante a partida.')});

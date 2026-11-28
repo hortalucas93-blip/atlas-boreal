@@ -1,0 +1,273 @@
+const geography = typeof module === 'undefined' ? {regions, links} : require('./world');
+const territories = geography.regions;
+const replacementGoal = 24;
+const armyNames=['Vermelho','Verde','Azul claro','Roxo escuro','Amarelo','Laranja'];
+function armyName(s,player){return armyNames[s.armyColors?.[player]??player]}
+const neighbors = territories.map(()=>new Set());
+for(const [a,b] of geography.links){neighbors[a].add(b); neighbors[b].add(a)}
+function reachable(a,b,weapon){
+  if(neighbors[a].has(b))return true;
+  return weapon==='ar' && [...neighbors[a]].some(n=>neighbors[n].has(b));
+}
+const continentBonuses={'América do Norte':6,'América do Sul':5,'África':3,'Oceania':2,'Ásia':7,'Europa':5};
+function continentalControl(s){
+  return Object.entries(continentBonuses).map(([name,bonus])=>{
+    const owners=territories.flatMap((r,i)=>r.continent===name?[s.owner[i]]:[]);
+    return {name,bonus,complete:owners.every(owner=>owner===s.turn)};
+  });
+}
+function baseAllowance(s){
+  const count=s.owner.filter(owner=>owner===s.turn).length;
+  return Math.max(3,Math.floor(count/2));
+}
+function continentGrants(s){
+  return Object.fromEntries(continentalControl(s).filter(c=>c.complete).map(c=>[c.name,c.bonus]));
+}
+function allowance(s){
+  return baseAllowance(s)+Object.values(continentGrants(s)).reduce((a,b)=>a+b,0);
+}
+function refreshReserve(s){
+  s.continentReserve=continentGrants(s);
+  s.reserve=baseAllowance(s)+Object.values(s.continentReserve).reduce((a,b)=>a+b,0);
+}
+function freeReserve(s){
+  return s.reserve-Object.values(s.continentReserve||{}).reduce((a,b)=>a+b,0);
+}
+function availableAt(s,i){
+  return freeReserve(s)+(s.continentReserve?.[territories[i].continent]||0);
+}
+function shuffle(items){
+  for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
+  return items;
+}
+function tradeValue(completed){return [4,6,8,10,12][completed]??(15+5*(completed-5))}
+function validSet(cards){
+  if(!Array.isArray(cards)||cards.length!==3||new Set(cards).size!==3||!cards.every(i=>Number.isInteger(i)&&i>=0&&i<territories.length))return false;
+  const symbols=new Set(cards.map(i=>i%3));
+  return symbols.size===1||symbols.size===3;
+}
+function dealMissions(players){
+  const pool=[
+    ...[['América do Norte','África'],['Europa','América do Sul'],['Ásia','Oceania'],['Oceania','África']].map(pair=>({type:'continents',pair})),
+    ...[['Ásia','África'],['Europa','Oceania'],['América do Norte','América do Sul']].map(pair=>({type:'continents',pair,extra:true})),
+    {type:'fortify'},...players.map(target=>({type:'eliminate',target}))
+  ];
+  shuffle(pool);
+  const missions=[];
+  shuffle([...players]).forEach(player=>{
+    const i=pool.findIndex(card=>card.type!=='eliminate'||card.target!==player);
+    missions[player]=pool.splice(i,1)[0];
+  });
+  return missions;
+}
+function missionStatus(s,p,m){
+  const held=territories.map((r,i)=>({...r,ours:s.owner[i]===p,troops:s.troops[i]})).filter(r=>r.ours);
+  if(m.type==='eliminate'){
+    const target=armyName(s,m.target),remaining=s.owner.filter(owner=>owner===m.target).length;
+    if(s.eliminatedBy[m.target]===null||s.eliminatedBy[m.target]===p){
+      return {text:'Conquiste o último território do exército '+target+'.',progress:remaining+' territórios restantes de '+target+'.',done:s.eliminatedBy[m.target]===p,
+        note:'Se outra cor eliminar o alvo, sua meta passa a ser controlar '+replacementGoal+' territórios.'};
+    }
+    return {text:'Controle '+replacementGoal+' territórios.',progress:held.length+' de '+replacementGoal+' territórios.',done:held.length>=replacementGoal,replacement:true,note:'Outro exército eliminou '+target+'. Seu novo objetivo é dominar 24 territórios.'};
+  }
+  if(m.type==='fortify'){
+    const n=held.filter(r=>r.troops>=2).length;
+    return {text:'Mantenha pelo menos duas tropas em cada um de 11 territórios seus.',progress:n+' de 11 territórios fortificados.',done:n>=11};
+  }
+  const control=name=>{
+    const owned=held.filter(r=>r.continent===name).length,total=territories.filter(r=>r.continent===name).length;
+    return {name,missing:total-owned,label:name+' '+owned+'/'+total};
+  };
+  const required=m.pair.map(control);
+  const text='Domine por completo '+m.pair.join(' e ')+(m.extra?', além de um terceiro continente à sua escolha.':'.');
+  const progress=required.map(c=>c.label);
+  let done=required.every(c=>c.missing===0);
+  if(m.extra){
+    const options=Object.keys(continentBonuses).filter(c=>!m.pair.includes(c)).map(control);
+    const closest=options.reduce((best,c)=>c.missing<best.missing?c:best);
+    progress.push('Terceiro continente: '+closest.label);
+    return {text,progress:progress.join(' · ')+'.',done:done&&closest.missing===0,third:closest.name};
+  }
+  return {text,progress:progress.join(' · ')+'.',done};
+}
+const turnDuration=45000;
+function initial(count=5,chosenColors){
+  if(![3,4,5,6].includes(count))throw Error('Escolha entre 3 e 6 jogadores.');
+  const players=Array.from({length:count},(_,i)=>i);
+  const armyColors=chosenColors??players;
+  if(!Array.isArray(armyColors)||armyColors.length!==count||new Set(armyColors).size!==count||!armyColors.every(i=>Number.isInteger(i)&&i>=0&&i<armyNames.length))throw Error('Cada jogador precisa de uma cor diferente.');
+  const allocation=shuffle([...players]);
+  const owner=shuffle(territories.map((_,i)=>allocation[i%allocation.length]));
+  const order=shuffle([...players]);
+  const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,air:true,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
+  s.hands=players.map(()=>[]);s.deck=shuffle(territories.map((_,i)=>i));s.discard=[];s.trades=0;s.conquered=false;
+  s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;
+  s.occupation=null;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);return s;
+}
+function visibleState(s,seat){
+  const {hands,deck,discard,missions,...publicState}=s;
+  return {...publicState,mission:missions[seat]||null,hand:hands[seat]||[],handCounts:hands.map(hand=>hand.length)};
+}
+function nextTurn(s){
+  let index=s.order.indexOf(s.turn);
+  do{
+    index=(index+1)%s.order.length;
+    if(index===0)s.round++;
+    s.turn=s.order[index];
+  }while(!s.owner.includes(s.turn));
+  s.phase='reforço';s.movable=null;s.air=true;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);
+}
+function expireTurn(s){
+  if(s.winner!==null||Date.now()<s.turnEndsAt)return false;
+  const p=s.turn,round=s.round;
+  while(s.winner===null&&s.turn===p&&s.round===round&&s.phase==='reforço'){
+    move(s,p,...computerMove(s,0,true));
+  }
+  if(s.winner===null&&s.turn===p&&s.round===round)move(s,p,'fim');
+  if(s.winner===null)s.log='Tempo de '+armyName(s,p)+' esgotado. Vez de '+armyName(s,s.turn)+'.';
+  s.rev++;return true;
+}
+function move(s,p,m,a,b,count){
+  const previousOffer=s.occupation;
+  applyMove(s,p,m,a,b,count);
+  if(s.occupation===previousOffer)s.occupation=null;
+  if(s.round===1)return;
+  const active=s.turn,objective=missionStatus(s,active,s.missions[active]);
+  if(objective.done)s.victoryReason='Objetivo cumprido: '+objective.text;
+  if(s.victoryReason){s.winner=active;s.occupation=null;s.log=armyName(s,active)+' venceu! '+s.victoryReason}
+}
+function applyMove(s,p,m,a,b,count){
+  if(!Number.isInteger(p)||s.turn!==p||s.winner!==null)throw Error('Aguarde seu turno.');
+  if(s.round===1&&m!=='reforçar')throw Error('Na primeira rodada, cada jogador posiciona sua reserva.');
+  if(m==='ocupar'){
+    const offer=s.occupation;
+    if(!offer||s.phase!=='ataque'||a!==offer.from||b!==offer.to||s.owner[a]!==p||s.owner[b]!==p||s.troops[b]!==1||![1,2,3].includes(count)||count>s.troops[a])throw Error('Essa opção de ocupação não está mais disponível.');
+    s.troops[a]-=count-1;s.troops[b]+=count-1;
+    s.log=territories[b].name+' ficou com '+count+(count===1?' tropa.':' tropas.');return;
+  }
+  if(m==='manobrar' && s.phase==='ataque'){
+    s.phase='manobra';
+    s.movable=s.troops.map((n,i)=>s.owner[i]===p?n-1:0);
+    s.log='Ataques encerrados. Escolha uma origem e um destino aliado para mover tropas.';return;
+  }
+  if(m==='fim' && (s.phase==='ataque'||s.phase==='manobra')){
+    let awarded=false;
+    if(s.conquered){
+      if(!s.deck.length)s.deck=shuffle(s.discard.splice(0));
+      if(s.deck.length){s.hands[p].push(s.deck.pop());awarded=true}
+    }
+    s.conquered=false;
+    nextTurn(s);s.log=(awarded?'Uma carta por conquista entregue. ':'')+'Começou a distribuição de reforços.';return;
+  }
+  if(m==='trocar'){
+    if(s.phase!=='reforço'||!validSet(a)||!a.every(id=>s.hands[p].includes(id)))throw Error('Escolha três cartas suas com símbolos iguais ou todos diferentes durante os reforços.');
+    const bonus=tradeValue(s.trades++);
+    s.hands[p]=s.hands[p].filter(id=>!a.includes(id));s.discard.push(...a);
+    s.reserve+=bonus;s.log='Troca concluída · +'+bonus+' tropas na reserva.';return;
+  }
+  if(!Number.isInteger(a)||s.owner[a]!==p)throw Error('Escolha um território da sua cor.');
+  if(m==='mover' && s.phase==='manobra'){
+    if(!Number.isInteger(b)||s.owner[b]!==p||!neighbors[a].has(b))throw Error('O destino precisa ser um território aliado vizinho.');
+    if(!Number.isInteger(count)||count<1||count>s.movable[a]||count>=s.troops[a])throw Error('Escolha uma quantidade disponível e deixe uma tropa na origem.');
+    s.troops[a]-=count;s.troops[b]+=count;s.movable[a]-=count;
+    s.log=territories[a].name+' → '+territories[b].name+' · '+count+(count===1?' tropa reposicionada.':' tropas reposicionadas.');return;
+  }
+  if(m==='reforçar' && s.phase==='reforço' && s.reserve>0){
+    if(s.hands[p].length>=5)throw Error('Abra Cartas e faça uma troca antes de posicionar os reforços.');
+    const amount=count===undefined?1:count;
+    if(!Number.isInteger(amount)||amount<1||amount>s.reserve)throw Error('Escolha uma quantidade entre 1 e a reserva disponível.');
+    if(amount>availableAt(s,a))throw Error('Os bônus restantes devem ser colocados nos continentes que os concederam.');
+    const continent=territories[a].continent;
+    if(s.continentReserve?.[continent])s.continentReserve[continent]-=Math.min(amount,s.continentReserve[continent]);
+    s.troops[a]+=amount;s.reserve-=amount;
+    s.log=territories[a].name+' recebeu '+amount+(amount===1?' tropa.':' tropas.');
+    if(!s.reserve){
+      if(s.round===1){
+        nextTurn(s);
+        s.log=s.round===1?'Próxima cor: posicione sua reserva inicial.':'Todos posicionaram. Começa a segunda rodada.';
+      }else s.phase='ataque';
+    }
+    return;
+  }
+  if(s.phase!=='ataque')throw Error('Distribua a reserva antes de atacar.');
+  if(!['terra','ar'].includes(m)||!Number.isInteger(b)||!territories[b]||s.owner[b]===p||s.troops[a]<2)throw Error('Escolha uma origem com duas tropas e um alvo rival.');
+  if(!reachable(a,b,m)||m==='ar'&&!s.air)throw Error('Este alvo está fora do alcance.');
+  if(m==='ar')s.air=false;
+  const sides=m==='ar'?8:6;
+  const roll=faces=>1+Math.floor(Math.random()*faces);
+  const rollArmy=(troops,faces)=>Array.from({length:Math.min(troops,3)},()=>roll(faces));
+  const attackDice=rollArmy(s.troops[a],sides);
+  const defenseDice=rollArmy(s.troops[b],6);
+  const attack=Math.max(...attackDice),defense=Math.max(...defenseDice),defender=s.owner[b];
+  const pairs=Math.min(attackDice.length,defenseDice.length);
+  let defenseLoss=0;
+  for(let i=0;i<pairs;i++)if(attackDice[i]>defenseDice[i])defenseLoss++;
+  const attackLoss=Math.min(pairs-defenseLoss,s.troops[a]-1);
+  s.troops[a]-=attackLoss;s.troops[b]-=defenseLoss;
+  let result='Baixas: ataque '+attackLoss+' · defesa '+defenseLoss;
+  if(s.troops[b]===0){
+    s.owner[b]=p;s.troops[b]=1;s.troops[a]--;s.conquered=true;result='Território conquistado';
+    if(s.troops[a]>=2)s.occupation={from:a,to:b};
+    if(!s.owner.includes(defender)){s.eliminatedBy[defender]=p;s.hands[p].push(...s.hands[defender].splice(0))}
+  }
+  s.battles.push({id:++s.battleNumber,a,b,p,defender,weapon:m,attackDice,defenseDice,attack,defense,attackLoss,defenseLoss,result});
+  if(s.battles.length>20)s.battles.shift();
+  s.log=territories[a].name+' → '+territories[b].name+' · '+result+'.';
+}
+function computerMove(s,attacks=0,mandatoryTradesOnly=false){
+  const player=s.turn,mission=s.missions[player];
+  const owned=territories.map((_,i)=>i).filter(i=>s.owner[i]===player);
+  const rivals=i=>[...neighbors[i]].filter(j=>s.owner[j]!==player);
+  const third=mission.extra?missionStatus(s,player,mission).third:null;
+  const targetValue=i=>{
+    if(mission.type==='eliminate'&&s.owner[i]===mission.target)return 2;
+    if(mission.type==='continents'&&(mission.pair.includes(territories[i].continent)||territories[i].continent===third))return 2;
+    return 0;
+  };
+  if(s.phase==='reforço'){
+    const hand=mandatoryTradesOnly&&s.hands[player].length<5?[]:s.hands[player];
+    for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++)for(let k=j+1;k<hand.length;k++){
+      const cards=[hand[i],hand[j],hand[k]];
+      if(validSet(cards))return ['trocar',cards];
+    }
+    const strength=i=>{
+      const enemies=rivals(i);
+      if(!enemies.length)return -s.troops[i];
+      const opportunity=Math.max(...enemies.map(j=>targetValue(j)-Math.min(4,s.troops[j])));
+      const army=s.round===1?-s.troops[i]:Math.min(6,s.troops[i]);
+      return 12+opportunity+Math.min(enemies.length,3)+army+(mission.type==='fortify'&&s.troops[i]===1?7:0);
+    };
+    const site=owned.filter(i=>availableAt(s,i)>0).reduce((best,i)=>strength(i)>strength(best)?i:best);
+    const limit=availableAt(s,site);
+    const amount=s.round===1?Math.min(limit,Math.max(2,Math.ceil(s.reserve/2))):limit;
+    return ['reforçar',site,null,amount];
+  }
+  if(s.phase==='manobra'){
+    for(const from of owned){
+      if(s.movable[from]<1||rivals(from).length)continue;
+      const front=[...neighbors[from]].filter(i=>s.owner[i]===player&&rivals(i).length);
+      if(front.length)return ['mover',from,front.sort((a,b)=>s.troops[a]-s.troops[b])[0],s.movable[from]];
+    }
+    return ['fim'];
+  }
+  if(s.occupation&&rivals(s.occupation.to).length){
+    return ['ocupar',s.occupation.from,s.occupation.to,Math.min(3,s.troops[s.occupation.from])];
+  }
+  let best=null,score=-Infinity;
+  const attackLimit=Math.max(6,...owned.map(i=>s.troops[i]));
+  if(attacks<attackLimit){
+    for(const a of owned){
+      if(s.troops[a]<2)continue;
+      for(let b=0;b<territories.length;b++){
+        if(s.owner[b]===player)continue;
+        const land=neighbors[a].has(b);
+        if(!land&&(!s.air||!reachable(a,b,'ar')))continue;
+        if(s.troops[b]>s.troops[a])continue;
+        const value=Math.min(6,s.troops[a])-2*s.troops[b]+targetValue(b)+(land?0.5:0);
+        if(value>score){score=value;best=[s.air&&(!land||s.troops[b]>=3)?'ar':'terra',a,b]}
+      }
+    }
+  }
+  return best||['manobrar'];
+}
+if(typeof module!=='undefined')module.exports={initial,move,reachable,visibleState,computerMove,armyNames,expireTurn};
