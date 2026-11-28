@@ -73,10 +73,19 @@ if(req.url==='/join'){
   return json(200,{...lobbyInfo(room,seat),token:seats[seat]?.token||'',state:state?visibleState(state,seat):null,serverNow:Date.now()});
 }
 if(!state)return json(409,{error:seats.length?'Aguardando todos os jogadores confirmarem as cores.':'Abra o menu para criar a sala.'});
+if(req.url==='/match-chat'){
+  if(seat<0||room.chatEnabled===false)return json(403,{error:'Chat indisponível.'});
+  const text=typeof d.text==='string'?d.text.trim().slice(0,200):'';
+  if(!text)return json(400,{error:'Escreva uma mensagem.'});
+  const messages=room.messages??=[];
+  messages.push({id:(messages.at(-1)?.id||0)+1,who:state.playerNames[seat],text});
+  if(messages.length>50)messages.shift();
+  return json(200,{messages});
+}
 if(req.url==='/move'){
   if(seats.length!==state.order.length||seat<0||d.rev!==state.rev)return json(409,{error:'Aguarde a atualização da sala.'});
   move(state,seat,d.m,d.a,d.b,d.count);state.rev++;
 }else if(req.url!=='/state')return json(404,{});
-json(200,{state:visibleState(state,seat),joined:seats.length,serverNow:Date.now()});
+json(200,{state:visibleState(state,seat),joined:seats.length,messages:seat>=0&&room.chatEnabled!==false?(room.messages||[]):[],serverNow:Date.now()});
 }catch(e){json(400,{error:e.message})}});
 const port=Number(process.env.ATLAS_PORT||3037);server.listen(port,process.env.ATLAS_BIND||'0.0.0.0',()=>{console.log('WAR 2: http://127.0.0.1:'+port);for(const [name,interfaces] of Object.entries(os.networkInterfaces()))for(const nic of interfaces||[])if(nic.family==='IPv4'&&!nic.internal)console.log(name+'   http://'+nic.address+':'+port);console.log('Mantenha esta janela aberta durante a partida.')});

@@ -17,7 +17,8 @@ let state=initial(),seat=-1,token=hosted&&roomCode?(sessionStorage.getItem(roomT
 let origin=null,destination=null,weapon='terra',notice='',pending=false,zoom=1,shownBattle=0;
 const graphics=el('map'),overlay=el('overlay'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let openedPane=null,selectedCards=[],lastTurn=null;
-const paneTitles={scoreboard:'Placar da partida',command:'Comando',battle:'Combate',cards:'Suas cartas',mission:'Objetivo secreto',domain:'Domínio',rules:'Como jogar'};
+let latestMessage=0,readMessage=0;
+const paneTitles={chat:'Chat da partida',scoreboard:'Placar da partida',command:'Comando',battle:'Combate',cards:'Suas cartas',mission:'Objetivo secreto',domain:'Domínio',rules:'Como jogar'};
 let revealed=false;
 function paintMission(){
  const player=viewer();
@@ -39,6 +40,7 @@ function setPane(name){
  openedPane=name;el('drawer').hidden=!name;
  document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==name);
  document.querySelectorAll('[data-open]').forEach(b=>b.setAttribute('aria-expanded',String(b.dataset.open===name)));
+ if(name==='chat'){readMessage=latestMessage;el('chat-unread').textContent='';el('match-log').scrollTop=el('match-log').scrollHeight}
  if(name)el('drawer-title').textContent=paneTitles[name];
  paintMission();
 }
@@ -532,7 +534,7 @@ function render(){
    if(destination!==occupation.to)quantity=0;
    origin=occupation.from;destination=occupation.to;
  }
- if(lastTurn!==p){selectedCards=[];if(lastTurn===null||openedPane!=='scoreboard')setPane(null);lastTurn=p}
+ if(lastTurn!==p){selectedCards=[];if(lastTurn===null||!['scoreboard','chat'].includes(openedPane))setPane(null);lastTurn=p}
  el('turn-panel').style.setProperty('--army',colors[p]);
  el('turn-panel').style.setProperty('--accent',relativeLuminance(colors[p])<.08?'#f4e6c2':'');
  el('status-turn').textContent=commander(p);
@@ -740,6 +742,25 @@ function scheduleComputer(){
    state.rev++;notice='';render();
  },playing?1000:520);
 }
+function paintMessages(messages){
+ const last=messages?.at(-1)?.id||0;if(last<=latestMessage)return;
+ const log=el('match-log'),follow=log.scrollHeight-log.scrollTop-log.clientHeight<30;
+ latestMessage=last;
+ log.replaceChildren(...messages.map(m=>{
+   const p=document.createElement('p'),who=document.createElement('strong');
+   who.textContent=m.who+' · ';p.append(who,m.text);return p;
+ }));
+ if(openedPane==='chat'){readMessage=last;if(follow)log.scrollTop=log.scrollHeight}
+ el('chat-unread').textContent=last>readMessage?String(Math.min(messages.length,last-readMessage)):'';
+}
+el('match-chat-form').onsubmit=async e=>{
+ e.preventDefault();const input=el('match-text'),text=input.value.trim(),match=matchNumber;
+ if(!text||input.disabled)return;
+ input.disabled=true;el('match-chat-error').textContent='';
+ try{const d=await api('match-chat',{text});if(match===matchNumber){paintMessages(d.messages);input.value=''}}
+ catch(err){if(match===matchNumber)el('match-chat-error').textContent=err.message}
+ finally{input.disabled=false;if(openedPane==='chat')input.focus()}
+};
 async function sync(){
  if(!networkGame()||setup.open||syncing||pending)return;
  const match=matchNumber;
@@ -747,6 +768,7 @@ async function sync(){
  try{
    const d=await api('state');
    if(match!==matchNumber||pending||d.state.rev<state.rev)return;
+   paintMessages(d.messages);
    if(d.state.rev!==state.rev||joined!==d.joined){
      if(d.state.rev!==state.rev){origin=null;destination=null;quantity=1}
      state=d.state;joined=d.joined;notice='';render();
@@ -854,6 +876,8 @@ function startMatch(choice,data,count,chosenColors){
  const palette=state.armyColors??Array.from({length:count},(_,i)=>i);
  colors=palette.map(i=>armyPalette[i]);names=palette.map(i=>armyNames[i]);
  seat=data?data.seat:-1;joined=data?data.joined:count;
+ latestMessage=readMessage=0;el('match-log').replaceChildren();el('match-text').value='';el('match-chat-error').textContent='';el('chat-unread').textContent='';
+ el('match-chat-button').hidden=!networkGame()||seat<0||data?.chatEnabled===false;
  closeColorLobby();
  lastTurn=null;origin=null;destination=null;quantity=1;selectedCards=[];selectedContinent=null;weapon='terra';notice='';
  el('border-hint').textContent='Clique no nome de um continente para destacar sua fronteira.';
