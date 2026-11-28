@@ -189,3 +189,21 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 #clock-fill{border-radius:99px}
 @media(max-width:760px){.mission-btn{width:44px;height:44px}.mission-btn svg{width:23px;height:23px}}
 @media(prefers-reduced-motion:reduce){.mission-btn:before{animation:none}}
+
+/* ===== Turbo no mesmo estilo do botão de objetivo ===== */
+#turn-panel #turbo{background:radial-gradient(circle at 35% 30%,#1f2d4d,#0a1019 72%)!important;color:var(--m-gold)!important;border:2px solid var(--m-gold-line)!important;box-shadow:0 6px 16px #0008,0 0 0 1px #ffffff0a inset!important;transition:border-color .2s,box-shadow .2s,transform .15s}
+#turn-panel #turbo:before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px dashed #e6bb6866;animation:radar-spin 14s linear infinite;pointer-events:none}
+#turn-panel #turbo span{font:700 26px/22px var(--f-display);text-shadow:0 0 12px #e6bb6866}
+#turn-panel #turbo b{font:700 9px/12px var(--f-mono);letter-spacing:.14em;text-transform:uppercase}
+#turn-panel #turbo:hover:enabled{border-color:var(--m-gold)!important;transform:scale(1.05);box-shadow:0 6px 16px #0008,0 0 18px #e6bb6844!important}
+#turn-panel #turbo:disabled{opacity:.5;color:#8d7a4c!important;border-color:var(--m-line)!important;box-shadow:0 4px 10px #0007!important}
+#turn-panel #turbo:disabled:before{animation:none;border-color:#e6bb6822}
+#turn-panel #turbo[aria-pressed=true]:enabled{background:var(--brass)!important;color:#241906!important;border-color:#fff1c0!important;box-shadow:0 0 0 3px #e6bb6844,0 6px 18px #0009!important;animation:turbo-pulse 1s ease-in-out infinite}
+#turn-panel #turbo[aria-pressed=true]:enabled:before{border-color:#fff1c0aa;animation-duration:2.5s}
+#turn-panel #turbo[aria-pressed=true]:enabled span{text-shadow:none}
+@media(prefers-reduced-motion:reduce){#turn-panel #turbo:before{animation:none}}
+
+/* turbo agora mora no painel da vez, ao lado do objetivo */
+.chart{--turbo-size:0px;--turbo-inset:4px}
+#turn-panel #turbo{position:relative;right:auto;bottom:auto;z-index:auto;flex:none;width:54px;height:54px;margin:0}
+@media(max-width:760px){#turn-panel #turbo{width:44px;height:44px}#turn-panel #turbo span{font-size:21px;line-height:18px}#turn-panel #turbo b{font-size:8px}}
