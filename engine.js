@@ -116,7 +116,7 @@ function initial(count=5,chosenColors){
 }
 function visibleState(s,seat){
   const {hands,deck,discard,missions,pendingCards,...publicState}=s;
-  return {...publicState,mission:missions[seat]||null,hand:hands[seat]||[],handCounts:hands.map(hand=>hand.length)};
+  return {...publicState,yourTurn:seat===s.turn,mission:missions[seat]||null,hand:hands[seat]||[],handCounts:hands.map(hand=>hand.length)};
 }
 function receiveCards(s,p,cards){
   s.pendingCards??=[];

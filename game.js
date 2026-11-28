@@ -1,5 +1,5 @@
 const el=id=>document.getElementById(id);
-const armyPalette=['#a83242','#41454d','#129db4','#633a90','#dfb61c','#bd602d'];
+const armyPalette=['#f03953','#646976','#06c7df','#a45aed','#ffda0a','#ff801e'];
 let colors=armyPalette,names=armyNames;
 const hosted=location.protocol.startsWith('http');
 const roomCode=new URLSearchParams(location.search).get('sala')?.trim().toUpperCase()||'';
@@ -356,12 +356,12 @@ let victoryShown=false;
 let announcedTurn='';
 function announceTurn(){
  const dialog=el('new-armies');
- if(!mode||state.phase!=='reforço'||state.winner!==null||(networkGame()&&seat!==state.turn)){
+ if(!mayPlay()||state.phase!=='reforço'||(networkGame()&&!state.yourTurn)){
    if(dialog.open)dialog.close();
    return;
  }
  const key=matchNumber+'/'+state.round+'/'+state.turn;
- if(announcedTurn===key||setup.open)return;
+ if(announcedTurn===key)return;
  announcedTurn=key;
  const player=state.turn,owned=state.owner.filter(owner=>owner===player).length;
  dialog.style.setProperty('--turn-color',colors[player]);
@@ -644,7 +644,7 @@ async function refreshLobby(){
  const request=++lobbyRequest;
  loadingLobby=true;paintSetup();
  try{const data=await api('lobby');if(request===lobbyRequest)lobby=data}
- catch{if(request===lobbyRequest)setupError('Não foi possível consultar a sala. Confira se o servidor está aberto.')}
+ catch(error){if(request===lobbyRequest)setupError(error.message)}
  finally{if(request===lobbyRequest){loadingLobby=false;paintSetup()}}
 }
 function openSetup(){
@@ -838,9 +838,8 @@ async function leaveColorLobby(){
  closeColorLobby();paintSetup();el('start-game').focus();
 }
 el('confirm-colors').onclick=confirmColors;el('leave-lobby').onclick=leaveColorLobby;
-const atlasTints=['#8fae99','#739d91','#adba98','#87a999','#a8b898','#84a79b'];
 const continentalNames=Object.keys(continentBonuses);
-el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+atlasTints[continentalNames.indexOf(regions[i].continent)]+'" stroke="#284f4e" stroke-width="1.5"/>').join('')
+el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalette[continentalNames.indexOf(regions[i].continent)]+'" stroke="#192035" stroke-width="1.5"/>').join('')
  +'<g fill="none" stroke="#f1c16e" stroke-width="3" stroke-dasharray="7 8"><path d="M245 155Q410 27 571 102T876 249"/></g>'
  +[[245,155],[571,102],[876,249]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="13" fill="#214849" stroke="#edce89" stroke-width="2"/><circle r="5" fill="#f4cd7e"/></g>').join('');
 if(hosted&&roomCode){
