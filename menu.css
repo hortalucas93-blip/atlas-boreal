@@ -76,8 +76,7 @@
 @media(max-width:650px){.sheet{min-width:calc(820px * var(--map-zoom,1))}}
 @media(max-width:600px){.sheet{min-width:calc(760px * var(--map-zoom,1))}}
 
-#turn-panel{padding-right:82px}
-.dock-note{min-width:min(230px,65vw)}
+.dock-note{min-width:min(230px,65vw);max-width:min(640px,calc(100% - 96px))}
 #turn-clock:not([hidden]){display:flex;align-items:center;gap:8px;margin-top:3px;color:#ffdf55}
 .clock-track{height:4px;flex:1;overflow:hidden;background:#635e41;border-radius:2px}
 #clock-fill{display:block;height:100%;background:#ffda37;transform-origin:left}
@@ -90,12 +89,15 @@
 #attack-selector[hidden],#advance-phase[hidden]{display:none}
 @media(max-width:600px){#turn-panel .turn-flow{grid-column:1/-1}.phase-row{gap:5px}#advance-phase{min-width:128px;min-height:40px}#attack-selector{top:5px;left:5px}}
 main{grid-template-columns:minmax(0,1fr)}
-#turbo{position:absolute;right:12px;top:50%;transform:translateY(-50%);z-index:2;width:60px;height:60px;border-radius:50%;display:grid;align-content:center;justify-items:center;gap:0;padding:0;background:#e8bc6f;border:2px solid #fff0c5;color:#243a39;box-shadow:0 3px 12px #09262980}
+.chart{--turbo-size:60px;--turbo-inset:12px}
+.combat-notices{right:calc(var(--turbo-size) + var(--turbo-inset) + 8px);max-width:calc(100% - var(--turbo-size) - 2 * var(--turbo-inset) - 8px)}
+#turbo{position:absolute;right:var(--turbo-inset);bottom:var(--turbo-inset);z-index:2;width:var(--turbo-size);height:var(--turbo-size);border-radius:50%;display:grid;align-content:center;justify-items:center;gap:0;padding:0;background:#ffda0a;border:2px solid #fff0a1;color:#211b09;box-shadow:0 3px 10px #05071b99}
 #turbo span{font:700 25px/23px Georgia,serif}
 #turbo b{font-size:12px;line-height:16px}
-#turbo:disabled{opacity:1;background:#405657;border-color:#9bad9e;color:#d9e2d6}
-#turbo[aria-pressed=true]{background:#ffcd63;box-shadow:0 0 0 3px #b88841,0 3px 12px #09262980}
-@media(max-width:600px){#turn-panel{padding-right:62px}#turbo{right:5px;width:52px;height:52px}}
+#turbo:disabled{opacity:1;background:#ceb641;border-color:#e4cb70;color:#493e1b;cursor:default}
+#turbo[aria-pressed=true]:enabled{background:#ffcb00;box-shadow:inset 0 0 0 2px #593f00,0 0 0 2px #ffdf51}
+#turbo:focus-visible{outline:3px solid white;outline-offset:3px}
+@media(max-width:600px){.chart{--turbo-size:52px;--turbo-inset:8px}}
 @keyframes trace-attack{
   0%{stroke-dashoffset:1;opacity:0}
   12%{opacity:1}
