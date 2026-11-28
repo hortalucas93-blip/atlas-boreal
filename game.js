@@ -754,6 +754,11 @@ async function sync(){
  }catch{if(match===matchNumber)el('msg').textContent='Conexão interrompida. Tentando reconectar…'}
  finally{syncing=false}
 }
+function paintInvitation(){
+ el('invite-title').textContent=el('room-name').value.trim()||'Sua sala';
+ el('invite-details').textContent=form.elements.size.value+' jogadores · '+Number(form.elements['turn-time'].value)/60+' min por turno';
+}
+el('room-name').addEventListener('input',paintInvitation);
 function paintSetup(){
  const choice=form.elements['play-mode'].value;
  const network=choice==='network',locked=network&&Boolean(lobby?.players);
@@ -768,7 +773,7 @@ function paintSetup(){
  el('start-game').hidden=joinTab;
  el('lineup').hidden=joinTab||inRoom;
  if(inRoom){
-   el('room-short').textContent='#'+roomCode.slice(0,8);el('room-title').textContent=lobby?.name||'Sala sem nome';el('room-clock').textContent=lobby?.turnSeconds?'⏱ '+lobby.turnSeconds+'s por turno':'';
+   el('room-short').textContent=roomCode;el('room-title').textContent=lobby?.name||'Sala sem nome';el('room-clock').textContent=lobby?.turnSeconds?'⏱ '+lobby.turnSeconds+'s por turno':'';
    const total=lobby?.players||0,taken=lobby?.joined||0;
    el('room-seats').innerHTML=Array.from({length:total},(_,i)=>{const c=lobby?.slots?.[i],on=c!=null||(!lobby?.slots&&i<taken);return '<i class="'+(on?'on':'')+'"'+(c!=null?' style="--c:'+armyPalette[c]+'"':'')+'>'+(i+1)+'</i>'}).join('');
    el('room-seats-note').textContent=loadingLobby&&!lobby?'Consultando a sala…':lobby?.started?'A partida já começou.':total?taken+' de '+total+' lugares ocupados. Envie o link para quem falta.':'Sala não encontrada.';
@@ -777,6 +782,7 @@ function paintSetup(){
  if(!network&&form.elements.size.value==='6')form.elements.size.value='5';
  if(locked)form.elements.size.value=String(lobby.players);
  const count=Number(form.elements.size.value);
+ paintInvitation();
  el('size-field').disabled=locked||network&&loadingLobby;
  el('start-game').disabled=pending||network&&(!hosted||loadingLobby||(roomCode&&!locked));
  el('start-game').classList.toggle('busy',pending||loadingLobby&&network);

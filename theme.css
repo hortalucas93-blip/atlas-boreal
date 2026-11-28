@@ -165,3 +165,8 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 #setup.menu2 #chat-form{display:flex;gap:6px;padding:8px;border-top:1px solid var(--m-line)}
 #setup.menu2 #chat-form input{height:40px}
 #setup.menu2 #chat-form button{border-radius:10px;background:var(--brass);color:#241906;border:0;padding:0 16px}
+
+#setup.menu2 .invite-preview{display:grid;gap:6px;padding:16px 20px;margin-bottom:4px;border:1px solid #526164;border-left:4px solid var(--m-gold);border-radius:14px;background:repeating-radial-gradient(ellipse at 108% 115%,transparent 0 14px,#78c4b319 15px 16px,transparent 17px 26px),linear-gradient(110deg,#102b32,#121c30)}
+#setup.menu2 #invite-title{font:600 clamp(23px,4vw,30px)/1.15 var(--f-display);overflow-wrap:anywhere;color:var(--m-ink)}
+#setup.menu2 #invite-details{font:600 13px var(--f-ui);color:var(--m-teal)}
+#setup.menu2 #room-short{font-size:clamp(12px,2.3vw,17px);letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
