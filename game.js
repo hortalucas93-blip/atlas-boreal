@@ -23,16 +23,13 @@ let revealed=false;
 function paintMission(){
  const player=viewer();
  const m=networkGame()?state.mission:state.missions[player];
- const show=revealed&&openedPane==='mission'&&m;
+ const show=openedPane==='mission'&&m;
  el('mission-owner').textContent=m?'Missão de '+names[player]:'Espectador';
- el('mission-reveal').hidden=!m;
- el('mission-reveal').textContent=show?'Ocultar objetivo':'Revelar meu objetivo';
  const info=show?missionStatus(state,player,m):null;
  el('mission-text').textContent=info?.text||'';
  el('mission-progress').textContent=info?.progress||'';
  el('mission-note').textContent=info?.note||'';
 }
-el('mission-reveal').onclick=()=>{revealed=!revealed;paintMission()};
 const symbols=[['▲','Triângulo'],['●','Bola'],['■','Quadrado']];
 function setPane(name){
  if(mode&&mayPlay()&&tradeRequired())name='cards';
@@ -568,7 +565,7 @@ function render(){
  selector.hidden=!attack||!active||tradeRequired();
  for(const button of selector.children){
    button.setAttribute('aria-pressed',String(button.dataset.mode===weapon));
-   button.disabled=pending||!!turboRun||(button.dataset.mode==='ar'&&state.airTarget!=null&&state.owner[state.airTarget]===p);
+   button.disabled=pending||!!turboRun||(button.dataset.mode==='ar'&&state.airTarget!=null);
  }
  advance.hidden=!active||deploy;
  advance.disabled=pending||!!turboRun||(active&&tradeRequired());
@@ -577,8 +574,8 @@ function render(){
  el('actions').replaceChildren();
  if(state.phase==='manobra')showManeuver();
  el('phase-help').textContent=state.winner!==null?state.victoryReason:!active?inactiveHint :deploy?(state.round===1?'Distribua a reserva. A vez passa ao posicionar a última tropa.':'Distribua a reserva para começar a atacar.') :state.phase==='ataque'?(origin===null?'Escolha sua origem e depois um alvo rival.':'Ataque de '+regions[origin].name+' · clique em um alvo contornado.') :el('tip').textContent;
- if(active&&attack&&weapon==='ar'&&state.airTarget!=null){
-   el('phase-help').textContent='Alvo aéreo deste turno: '+regions[state.airTarget].name+'.';
+ if(active&&attack&&state.airTarget!=null){
+   el('phase-help').textContent='Ataque aéreo deste turno já usado em '+regions[state.airTarget].name+'. Continue por terra.';
  }
  if(active&&deploy){
    const grants=Object.entries(state.continentReserve||{}).filter(([,n])=>n>0);
@@ -625,7 +622,7 @@ async function act(m,a,b,count){
    else{move(state,state.turn,m,a,b,count);state.rev++}
    const keepOrigin=['terra','ar','ocupar'].includes(m)&&state.phase==='ataque'&&state.winner===null&&state.troops[a]>=2;
    origin=keepOrigin?a:null;
-   destination=null;weapon=m==='ar'&&state.owner[b]!==state.turn?'ar':'terra';notice='';return true;
+   destination=null;weapon='terra';notice='';return true;
  }catch(e){notice=e.message;el('picker-error').textContent=e.message;el('picker-error').hidden=false}finally{pending=false;render()}
 }
 let turboArmed=false,turboRun=null;

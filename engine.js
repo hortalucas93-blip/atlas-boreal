@@ -7,7 +7,7 @@ function armyName(s,player){return armyNames[s.armyColors?.[player]??player]}
 const neighbors = territories.map(()=>new Set());
 for(const [a,b] of geography.links){neighbors[a].add(b); neighbors[b].add(a)}
 function canTargetByAir(s,b){
-  return s.airTarget==null||s.airTarget===b;
+  return s.airTarget==null;
 }
 function reachable(a,b,weapon){
   if(neighbors[a].has(b))return true;
@@ -58,10 +58,10 @@ function validSet(cards){
 }
 function dealMissions(players){
   const pool=[
-    ...[['América do Norte','África'],['Europa','América do Sul'],['Ásia','Oceania'],['Oceania','África'],
+    ...[['América do Norte','África'],['Europa','América do Sul'],['Oceania','África'],
       ['Ásia','América do Sul'],['Ásia','África'],['América do Norte','Oceania']].map(pair=>({type:'continents',pair})),
-    ...[['Ásia','África'],['Europa','Oceania'],['América do Norte','América do Sul'],['Europa','América do Sul']].map(pair=>({type:'continents',pair,extra:true})),
-    {type:'territories',count:24},{type:'fortify'},...players.map(target=>({type:'eliminate',target}))
+    ...[['Ásia','Oceania'],['Ásia','África'],['Europa','Oceania'],['América do Norte','América do Sul'],['Europa','América do Sul']].map(pair=>({type:'continents',pair,extra:true})),
+    {type:'territories',count:24},...(players.length===3?[]:[{type:'fortify'}]),...players.map(target=>({type:'eliminate',target}))
   ];
   shuffle(pool);
   const missions=[];
@@ -226,7 +226,7 @@ function applyMove(s,p,m,a,b,count){
   }
   if(s.phase!=='ataque')throw Error('Distribua a reserva antes de atacar.');
   if(!['terra','ar'].includes(m)||!Number.isInteger(b)||!territories[b]||s.owner[b]===p||s.troops[a]<2)throw Error('Escolha uma origem com duas tropas e um alvo rival.');
-  if(m==='ar'&&!canTargetByAir(s,b))throw Error('Neste turno o alvo aéreo é '+territories[s.airTarget].name+'.');
+  if(m==='ar'&&!canTargetByAir(s,b))throw Error('O ataque aéreo só pode ser usado uma vez por turno.');
   if(!reachable(a,b,m))throw Error('Este alvo está fora do alcance.');
   if(m==='ar')s.airTarget=b;
   const sides=m==='ar'?8:6;
