@@ -112,7 +112,9 @@ function paintRelief(){
      {transform:'translateY(8px)'},
      {transform:'translateY(-3px)',offset:.65},
      {transform:'translateY(0)'}
-   ],{duration:340,easing:'ease-out'});
+   ],state.phase==='ataque'
+     ?{duration:850,easing:'ease-in-out'}
+     :{duration:340,easing:'ease-out'});
  }
  lastRaised=territory;
 }
@@ -439,9 +441,8 @@ async function act(m,a,b,count){
  try{
    if(networkGame()){const d=await api('move',{m,a,b,count,rev:state.rev});state=d.state}
    else{move(state,state.turn,m,a,b,count);state.rev++}
-   const keepOrigin=(m==='terra'||m==='ar')&&state.phase==='ataque'&&state.winner===null&&state.troops[a]>=2;
-   if(m==='ocupar'&&state.winner===null)origin=count>1?b:a;
-   else origin=keepOrigin?a:null;
+   const keepOrigin=['terra','ar','ocupar'].includes(m)&&state.phase==='ataque'&&state.winner===null&&state.troops[a]>=2;
+   origin=keepOrigin?a:null;
    destination=null;weapon='terra';notice='';return true;
  }catch(e){notice=e.message}finally{pending=false;render()}
 }
