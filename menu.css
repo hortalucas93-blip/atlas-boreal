@@ -208,7 +208,11 @@ main{grid-template-columns:minmax(0,1fr)}
 #setup label > span,#setup .lobby-row select,#player-names input,#lobby-options button { background:#26302b; color:#f7f4df; border-color:#69796c; }
 #setup label input:checked + span,#lobby-options button[aria-pressed=true] { color:#ffda80; background:#393829; border-color:#d9b766; }
 .turn-panel,.dock { background-color: var(--menu-surface); }
-main { background:#000; }
+main { background:#080d25; }
+#advance-phase { border-radius:999px; }
+#turn-panel [data-open="cards"] { border-radius:999px; min-height:40px; padding:6px 14px; background:var(--menu-surface); color:#ffda80; border:1px solid #93845e; white-space:nowrap; }
+#turn-panel [data-open="cards"][aria-expanded=true] { background:#443923; }
+@media(max-width:600px){#turn-panel [data-open="cards"]{grid-row:1;grid-column:2;justify-self:end}}
 #turn-panel { justify-self:center; width:fit-content; max-width:calc(100% - 16px); margin:6px 0 10px; border:1px solid #617974; border-radius:24px; padding-inline:clamp(14px,2vw,28px); }
 .dock-note { bottom:calc(100% + var(--turn-height,76px) + 21px); }
 .appbar,.drawer,.panel,.report,.battle,.dock-note,#attack-selector,.troop-picker,#occupation,#dice-popup,#scoreboard-button,#phase-track li,#phase-track li[aria-current=step] { background: var(--menu-surface); }

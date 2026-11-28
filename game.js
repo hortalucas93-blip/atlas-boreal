@@ -42,7 +42,7 @@ function setPane(name){
  if(name)el('drawer-title').textContent=paneTitles[name];
  paintMission();
 }
-document.querySelector('.dock').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)setPane(openedPane===b.dataset.open?null:b.dataset.open)});
+document.querySelector('main').addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b)setPane(openedPane===b.dataset.open?null:b.dataset.open)});
 el('close-pane').onclick=()=>{const trigger=document.querySelector('[data-open="'+openedPane+'"]');setPane(null);trigger?.focus()};
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&openedPane)el('close-pane').click()});
 el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{el('msg').textContent='Use o modo de tela cheia do navegador.'}};
