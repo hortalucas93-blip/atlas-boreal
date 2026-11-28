@@ -402,7 +402,7 @@ function render(){
  const p=state.turn,deploy=state.phase==='reforço',active=mayPlay();
  const occupation=state.occupation;
  if(active&&occupation){
-   if(destination!==occupation.to)quantity=1;
+   if(destination!==occupation.to)quantity=0;
    origin=occupation.from;destination=occupation.to;
  }
  if(lastTurn!==p){selectedCards=[];if(lastTurn===null||openedPane!=='scoreboard')setPane(null);lastTurn=p}

@@ -87,7 +87,9 @@
 #clock-fill{display:block;height:100%;background:#ffda37;transform-origin:left}
 #clock-value{min-width:4ch;text-align:right;font:600 12px/1.2 Consolas,monospace}
 .phase-row{display:flex;align-items:center;flex-wrap:wrap;gap:8px 14px}
-#advance-phase{min-height:44px;min-width:140px;padding:8px 18px;font-size:15px}
+#advance-phase{min-height:44px;min-width:140px;padding:8px 18px;font-size:15px;background:#ff9800;border-color:#ffc257;color:#241505}
+#advance-phase:hover:enabled{background:#ffae22}
+#advance-phase:focus-visible{outline:2px solid white;outline-offset:2px}
 #attack-selector{position:absolute;top:10px;left:10px;z-index:2;display:flex;gap:2px;padding:3px;background:#15363b;border:1px solid #597575;border-radius:8px;box-shadow:0 2px 6px #17363833}
 #attack-selector button{min-height:34px;border:0;background:transparent;color:#e4ece5}
 #attack-selector button[aria-pressed=true]{background:#f3d99f;color:#203d3c}
