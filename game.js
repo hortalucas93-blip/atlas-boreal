@@ -773,6 +773,7 @@ function paintSetup(){
  el('start-game').hidden=joinTab;
  el('lineup').hidden=joinTab||inRoom;
  if(inRoom){
+   el('welcome-note').hidden=!lobby?.welcome;el('welcome-note').textContent=lobby?.welcome||'';
    el('room-short').textContent=roomCode;el('room-title').textContent=lobby?.name||'Sala sem nome';el('room-clock').textContent=lobby?.turnSeconds?'⏱ '+lobby.turnSeconds+'s por turno':'';
    const total=lobby?.players||0,taken=lobby?.joined||0;
    el('room-seats').innerHTML=Array.from({length:total},(_,i)=>{const c=lobby?.slots?.[i],on=c!=null||(!lobby?.slots&&i<taken);return '<i class="'+(on?'on':'')+'"'+(c!=null?' style="--c:'+armyPalette[c]+'"':'')+'>'+(i+1)+'</i>'}).join('');
@@ -895,8 +896,11 @@ function forgetSeat(){
  sessionStorage.removeItem(roomTokenKey);token=null;
 }
 el('join-room').onclick=()=>{
- const code=(el('room-code').value.toUpperCase().match(/[A-F0-9]{32}/)||[''])[0];
- if(!code){setupError('Não encontrei um convite válido. Cole o link completo enviado pelo seu amigo.');el('room-code').focus();return}
+ let code=el('room-code').value.trim();
+ try{code=new URL(code).searchParams.get('sala')||''}catch{}
+ code=code.toUpperCase();
+ if(!/^(?:[0-9]{5}|[A-F0-9]{32})$/.test(code))code='';
+ if(!code){setupError('Não encontrei um convite válido. Digite os cinco dígitos ou cole o link completo.');el('room-code').focus();return}
  openRoom(code);
 };
 el('room-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el('join-room').click()}});
@@ -910,7 +914,7 @@ form.onsubmit=async e=>{
  const choice=form.elements['play-mode'].value,count=Number(form.elements.size.value);
  if(choice==='network'&&!roomCode){
    pending=true;paintSetup();
-   try{openRoom((await api('create',{players:count,name:el('room-name').value.trim(),turnSeconds:Number(form.elements['turn-time'].value)})).code)}
+   try{openRoom((await api('create',{players:count,name:el('room-name').value.trim(),welcome:el('room-welcome').value,chatEnabled:el('room-chat-setting').value==='on',turnSeconds:Number(form.elements['turn-time'].value)})).code)}
    catch(error){setupError(error.message)}
    finally{pending=false;paintSetup()}
    return;
@@ -970,7 +974,7 @@ function paintColorLobby(){
  }).join('');
  el('lobby-roster').style.setProperty('--filled',network&&draft.count?((room?.joined||0)/draft.count):1);
  el('lobby-title').textContent=network&&room?.name?room.name:'Lobby de cores';
- el('lobby-chat').hidden=!(network&&mine>=0&&!started);
+ el('lobby-chat').hidden=!(network&&mine>=0&&!started&&room?.chatEnabled!==false);
  {const log=el('chat-log'),msgs=network&&room?.chat||[],stick=log.scrollTop+log.clientHeight>=log.scrollHeight-30,safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  log.innerHTML=msgs.length?msgs.map(m=>'<p><i style="background:'+armyPalette[m.c]+'"></i><b>'+safe(m.who)+'</b> '+safe(m.text)+'</p>').join(''):'<p class="chat-empty">Diga oi para o pessoal…</p>';
  if(stick||!msgs.length)log.scrollTop=log.scrollHeight}

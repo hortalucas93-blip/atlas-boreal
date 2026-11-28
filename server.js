@@ -1,4 +1,4 @@
-const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{randomUUID}=require('node:crypto');
+const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{randomUUID,randomInt}=require('node:crypto');
 const {initial,move,visibleState,armyNames,expireTurn}=require('./engine');
 const rooms=new Map();
 const roomLifetime=24*60*60*1000;
@@ -10,7 +10,7 @@ setInterval(()=>{
 },200).unref();
 function lobbyInfo(room,seat){
   const {state,seats}=room;
-  return {players:seats.length,joined:seats.filter(Boolean).length,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),started:Boolean(state),name:room.name||'',turnSeconds:(room.turnMs||120000)/1000,chat:room.chat||[]};
+  return {players:seats.length,joined:seats.filter(Boolean).length,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),started:Boolean(state),name:room.name||'',welcome:room.welcome||'',chatEnabled:room.chatEnabled!==false,turnSeconds:(room.turnMs||120000)/1000,chat:room.chat||[]};
 }
 const server=http.createServer(async(req,res)=>{function json(code,o){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
 try{if(req.method==='GET'){
@@ -25,8 +25,9 @@ const d=JSON.parse(raw);
 if(req.url==='/create'){
   if(![3,4,5,6].includes(d.players))return json(400,{error:'Escolha entre 3 e 6 jogadores.'});
   if(rooms.size>=500)return json(503,{error:'Limite de salas atingido. Tente mais tarde.'});
-  const code=randomUUID().replaceAll('-','').toUpperCase();
-  rooms.set(code,{state:null,seats:Array(d.players).fill(null),lastSeen:Date.now(),name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
+  let code;
+  do{code=String(randomInt(10000,100000))}while(rooms.has(code));
+  rooms.set(code,{state:null,seats:Array(d.players).fill(null),lastSeen:Date.now(),welcome:typeof d.welcome==='string'?d.welcome.trim().slice(0,100):'',chatEnabled:d.chatEnabled!==false,name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
   return json(201,{code});
 }
 const room=rooms.get(d.room);
@@ -38,6 +39,7 @@ if(state)expireTurn(state);
 let seat=seats.findIndex(s=>s&&s.token===d.token);
 if(req.url==='/lobby')return json(200,lobbyInfo(room,seat));
 if(req.url==='/chat'){
+  if(room.chatEnabled===false)return json(403,{error:'O chat desta sala está desativado.'});
   if(seat<0)return json(403,{error:'Entre na sala para conversar.'});
   const text=typeof d.text==='string'?d.text.trim().slice(0,200):'';
   if(text){room.chat.push({who:seats[seat].name||'Jogador '+(seat+1),c:seats[seat].color,text});room.chat=room.chat.slice(-50)}
