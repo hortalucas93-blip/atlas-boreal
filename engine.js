@@ -48,9 +48,10 @@ function validSet(cards){
 }
 function dealMissions(players){
   const pool=[
-    ...[['América do Norte','África'],['Europa','América do Sul'],['Ásia','Oceania'],['Oceania','África']].map(pair=>({type:'continents',pair})),
-    ...[['Ásia','África'],['Europa','Oceania'],['América do Norte','América do Sul']].map(pair=>({type:'continents',pair,extra:true})),
-    {type:'fortify'},...players.map(target=>({type:'eliminate',target}))
+    ...[['América do Norte','África'],['Europa','América do Sul'],['Ásia','Oceania'],['Oceania','África'],
+      ['Ásia','América do Sul'],['Ásia','África'],['América do Norte','Oceania']].map(pair=>({type:'continents',pair})),
+    ...[['Ásia','África'],['Europa','Oceania'],['América do Norte','América do Sul'],['Europa','América do Sul']].map(pair=>({type:'continents',pair,extra:true})),
+    {type:'territories',count:24},{type:'fortify'},...players.map(target=>({type:'eliminate',target}))
   ];
   shuffle(pool);
   const missions=[];
@@ -70,9 +71,13 @@ function missionStatus(s,p,m){
     }
     return {text:'Controle '+replacementGoal+' territórios.',progress:held.length+' de '+replacementGoal+' territórios.',done:held.length>=replacementGoal,replacement:true,note:'Outro exército eliminou '+target+'. Seu novo objetivo é dominar 24 territórios.'};
   }
+  if(m.type==='territories'){
+    return {text:'Controle '+m.count+' territórios à sua escolha.',progress:held.length+' de '+m.count+' territórios.',done:held.length>=m.count};
+  }
   if(m.type==='fortify'){
+    const goal=18;
     const n=held.filter(r=>r.troops>=2).length;
-    return {text:'Mantenha pelo menos duas tropas em cada um de 11 territórios seus.',progress:n+' de 11 territórios fortificados.',done:n>=11};
+    return {text:'Mantenha pelo menos duas tropas em cada um de '+goal+' territórios seus.',progress:n+' de '+goal+' territórios fortificados.',done:n>=goal};
   }
   const control=name=>{
     const owned=held.filter(r=>r.continent===name).length,total=territories.filter(r=>r.continent===name).length;
