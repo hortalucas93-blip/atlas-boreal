@@ -183,7 +183,12 @@ main{grid-template-columns:minmax(0,1fr)}
 .armies-ok { width:min(215px,90%); min-height:44px; background:linear-gradient(#ffce56,#f4ab0a); color:#191b15; border:1px solid #ac791b; }
 #map .mapname { visibility:hidden; pointer-events:none; }
 #map g[data-i]:hover .mapname { visibility:visible; }
-.chart,.viewport { background: #102c4c; }
+.chart,.viewport { background: #080d25; }
+#map > rect:first-of-type { fill:#080d25; }
+#map #grid path { stroke:#263258; opacity:.57; }
+#map .zone:hover .land,#map .zone:focus-visible .land { stroke:#f8e6a0; }
+#setup #network-option > span { border-color:#b08b42; color:#ffdb83; }
+#offline-room-note { color:#c3c7d9; font-size:13px; margin:0 0 14px; }
 #map .sea { fill: #9ebad0; }
 #setup .atlas-cover { background: var(--menu-surface); }
 #setup legend,#lineup,#lobby-summary,#resume-game,#leave-lobby { color: #d8ded4; }

@@ -1,5 +1,5 @@
 const el=id=>document.getElementById(id);
-const armyPalette=['#d7494c','#32955f','#75cafa','#593178','#f4c83d','#ec9145'];
+const armyPalette=['#a83242','#41454d','#129db4','#633a90','#dfb61c','#bd602d'];
 let colors=armyPalette,names=armyNames;
 const hosted=location.protocol.startsWith('http');
 const roomCode=new URLSearchParams(location.search).get('sala')?.trim().toUpperCase()||'';
@@ -153,7 +153,7 @@ function drawMap(){
    if(attackable){
      targets.push('<g class="target-mark" data-target="'+i+'"><path d="'+outlines[i]+'" fill="none" stroke="#182933" stroke-width="5.2"/><path d="'+outlines[i]+'" fill="none" stroke="#fff6ce" stroke-width="2.2" stroke-dasharray="7 3"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#15242c" stroke-width="5"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#fff5bd" stroke-width="2.3"/></g>');
    }
-   const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':'#f7f5de';
+   const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':'#0b1027';
    const aria=region.name+', '+names[owner]+', '+state.troops[i]+' tropas'+(attackable?', disponível para ataque':'');
    const outsideBonus=placingBonus&&!(state.continentReserve[region.continent]>0);
    labels.push('<g opacity="'+(outsideBonus ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="5" fill="#15383a" stroke="'+(target?'#ffe18a':'#f6e8cb')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="11">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
@@ -615,6 +615,7 @@ async function sync(){
 function paintSetup(){
  const choice=form.elements['play-mode'].value;
  const network=choice==='network',locked=network&&Boolean(lobby?.players);
+ el('offline-room-note').hidden=hosted;
  el('room-controls').hidden=!network||!hosted;
  el('six-seats').hidden=!network;
  if(!network&&form.elements.size.value==='6')form.elements.size.value='5';
@@ -626,12 +627,12 @@ function paintSetup(){
  let label='Escolher cores';
  let description=choice==='solo'?'Você enfrenta '+(count-1)+' computadores.':count+' pessoas se revezam neste computador.';
  if(network){
-   if(!hosted){description='No computador que vai hospedar, execute node server.js na pasta Atlas e abra o endereço que aparecer.';label='Sala em rede / VPN'}
+   if(!hosted){description='Abra a versão hospedada para jogar pela internet.';label='Criar sala online'}
    else if(loadingLobby){description='Consultando a sala…';label='Aguarde'}
    else if(locked){
      description=lobby.joined+' de '+count+' lugares ocupados.';
      label=lobby.started?(lobby.seat>=0?'Voltar à partida':'Assistir à partida'):'Abrir lobby de cores';
-   }else{description=roomCode?'Confira o código da sala ou volte à página inicial.':'Crie uma sala ou entre pelo código de um amigo.';label=roomCode?'Abrir lobby':'Criar sala'}
+   }else{description=roomCode?'Confira o código da sala ou volte à página inicial.':'Escolha o total de jogadores ou entre pelo código de um amigo.';label=roomCode?'Abrir lobby':'Criar sala online'}
  }
  el('lineup').textContent=description;el('start-game').textContent=label;
 }

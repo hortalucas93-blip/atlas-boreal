@@ -2,7 +2,7 @@ const geography = typeof module === 'undefined' ? {regions, links} : require('./
 const territories = geography.regions;
 const handLimit=5;
 const replacementGoal = 24;
-const armyNames=['Vermelho','Verde','Azul claro','Roxo escuro','Amarelo','Laranja'];
+const armyNames=['Vermelho','Grafite','Ciano','Roxo','Amarelo','Laranja'];
 function armyName(s,player){return armyNames[s.armyColors?.[player]??player]}
 const neighbors = territories.map(()=>new Set());
 for(const [a,b] of geography.links){neighbors[a].add(b); neighbors[b].add(a)}
