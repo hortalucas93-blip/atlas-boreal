@@ -221,7 +221,7 @@ function applyMove(s,p,m,a,b,count){
   if(m==='ar'&&!canTargetByAir(s,b))throw Error('Neste turno o alvo aéreo é '+territories[s.airTarget].name+'.');
   if(!reachable(a,b,m))throw Error('Este alvo está fora do alcance.');
   if(m==='ar')s.airTarget=b;
-  const sides=m==='ar'?8:6;
+  const sides=m==='ar'?8:7;
   const roll=faces=>1+Math.floor(Math.random()*faces);
   const rollArmy=(troops,faces)=>Array.from({length:Math.min(troops,3)},()=>roll(faces));
   const attackDice=rollArmy(s.troops[a],sides);

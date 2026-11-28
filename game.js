@@ -212,7 +212,7 @@ function closeDicePopup(){
 el('dismiss-dice').onclick=closeDicePopup;
 function paintBattle(event,animate){
  const air=event.weapon==='ar',roll=animate?' rolling':'';
- el('battle-kind').textContent=(air?'Aéreo · ':'Terrestre · ')+event.attackDice.length+(air?'D8':'D6')+' × '+event.defenseDice.length+'D6';
+ el('battle-kind').textContent=(air?'Aéreo · ':'Terrestre · ')+event.attackDice.length+(air?'D8':'D7')+' × '+event.defenseDice.length+'D6';
  el('attacker').textContent=names[event.p]+' · '+regions[event.a].name;
  el('defender').textContent=names[event.defender]+' · '+regions[event.b].name;
  function faces(dice){
