@@ -1,5 +1,5 @@
 const el=id=>document.getElementById(id);
-const armyPalette=['#f03953','#646976','#06c7df','#a45aed','#ffda0a','#ff801e'];
+const armyPalette=['#df1842','#252629','#00adc7','#9034e4','#efc600','#ed6808'];
 let colors=armyPalette,names=armyNames;
 const hosted=location.protocol.startsWith('http');
 const roomCode=new URLSearchParams(location.search).get('sala')?.trim().toUpperCase()||'';
@@ -153,7 +153,8 @@ function drawMap(){
    if(attackable){
      targets.push('<g class="target-mark" data-target="'+i+'"><path d="'+outlines[i]+'" fill="none" stroke="#182933" stroke-width="5.2"/><path d="'+outlines[i]+'" fill="none" stroke="#fff6ce" stroke-width="2.2" stroke-dasharray="7 3"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#15242c" stroke-width="5"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#fff5bd" stroke-width="2.3"/></g>');
    }
-   const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':'#0b1027';
+   const borderColor=colors[owner]===armyPalette[1]?'#626775':'#0b1027';
+   const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':borderColor;
    const aria=region.name+', '+names[owner]+', '+state.troops[i]+' tropas'+(attackable?', disponível para ataque':'');
    const outsideBonus=placingBonus&&!(state.continentReserve[region.continent]>0);
    labels.push('<g opacity="'+(outsideBonus ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="5" fill="#15383a" stroke="'+(target?'#ffe18a':'#f6e8cb')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="11">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');

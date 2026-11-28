@@ -13,7 +13,7 @@ function reachable(a,b,weapon){
   if(neighbors[a].has(b))return true;
   return weapon==='ar' && [...neighbors[a]].some(n=>neighbors[n].has(b));
 }
-const continentBonuses={'América do Norte':6,'América do Sul':5,'África':3,'Oceania':2,'Ásia':7,'Europa':5};
+const continentBonuses={'América do Norte':5,'América do Sul':2,'África':3,'Oceania':2,'Ásia':7,'Europa':5};
 function continentalControl(s){
   return Object.entries(continentBonuses).map(([name,bonus])=>{
     const owners=territories.flatMap((r,i)=>r.continent===name?[s.owner[i]]:[]);
