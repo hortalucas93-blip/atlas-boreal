@@ -175,3 +175,17 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 #setup.menu2 #welcome-note{margin:6px 0;color:var(--m-teal);overflow-wrap:anywhere}
 
 #match-chat-button[hidden]{display:none}#match-log{max-height:30vh;overflow:auto;overflow-wrap:anywhere}#match-log strong{color:#e6bb68}#match-log:empty::before{content:"Nenhuma mensagem ainda.";color:#b2bdc7}#match-chat-form{display:flex;gap:6px;margin-top:12px}#match-text{min-width:0;flex:1;padding:9px;border:1px solid #50616d;border-radius:7px;background:#101923;color:#fff}
+
+/* ===== Botão redondo de objetivo + tempo sob o nome ===== */
+.mission-btn{position:relative;flex:none;display:grid;place-items:center;width:54px;height:54px;padding:0;border-radius:50%;border:2px solid var(--m-gold-line);background:radial-gradient(circle at 35% 30%,#1f2d4d,#0a1019 72%);color:var(--m-gold);box-shadow:0 6px 16px #0008,0 0 0 1px #ffffff0a inset;cursor:pointer;transition:border-color .2s,box-shadow .2s,transform .15s}
+.mission-btn svg{width:28px;height:28px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;position:relative}
+.mission-btn .m-dot{fill:currentColor;stroke:none}
+.mission-btn:before{content:"";position:absolute;inset:-6px;border-radius:50%;border:1px dashed #e6bb6866;animation:radar-spin 14s linear infinite}
+.mission-btn:hover{border-color:var(--m-gold);transform:scale(1.05);box-shadow:0 6px 16px #0008,0 0 18px #e6bb6844}
+.mission-btn[aria-expanded=true]{background:var(--brass);color:#241906;border-color:#fff1c0;box-shadow:0 0 0 3px #e6bb6844,0 6px 18px #0009}
+.mission-btn[aria-expanded=true]:before{border-color:#fff1c099}
+#turn-clock:not([hidden]){min-width:128px;margin-top:5px;color:var(--m-gold)}
+#turn-clock .clock-track{height:5px;border-radius:99px;background:#243049}
+#clock-fill{border-radius:99px}
+@media(max-width:760px){.mission-btn{width:44px;height:44px}.mission-btn svg{width:23px;height:23px}}
+@media(prefers-reduced-motion:reduce){.mission-btn:before{animation:none}}
