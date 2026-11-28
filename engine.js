@@ -100,7 +100,7 @@ function missionStatus(s,p,m){
   }
   return {text,progress:progress.join(' · ')+'.',done};
 }
-const turnDuration=45000;
+const turnDuration=120000;
 function initial(count=5,chosenColors){
   if(![3,4,5,6].includes(count))throw Error('Escolha entre 3 e 6 jogadores.');
   const players=Array.from({length:count},(_,i)=>i);
