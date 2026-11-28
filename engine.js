@@ -1,5 +1,6 @@
 const geography = typeof module === 'undefined' ? {regions, links} : require('./world');
 const territories = geography.regions;
+const handLimit=5;
 const replacementGoal = 24;
 const armyNames=['Vermelho','Verde','Azul claro','Roxo escuro','Amarelo','Laranja'];
 function armyName(s,player){return armyNames[s.armyColors?.[player]??player]}
@@ -114,8 +115,13 @@ function initial(count=5,chosenColors){
   s.occupation=null;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);return s;
 }
 function visibleState(s,seat){
-  const {hands,deck,discard,missions,...publicState}=s;
+  const {hands,deck,discard,missions,pendingCards,...publicState}=s;
   return {...publicState,mission:missions[seat]||null,hand:hands[seat]||[],handCounts:hands.map(hand=>hand.length)};
+}
+function receiveCards(s,p,cards){
+  s.pendingCards??=[];
+  s.pendingCards.push(...cards);
+  s.hands[p].push(...s.pendingCards.splice(0,Math.max(0,handLimit-s.hands[p].length)));
 }
 function nextTurn(s){
   let index=s.order.indexOf(s.turn);
@@ -125,21 +131,22 @@ function nextTurn(s){
     s.turn=s.order[index];
   }while(!s.owner.includes(s.turn));
   s.phase='reforço';s.movable=null;s.airTarget=null;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);
+  if(s.savedCardBonus){s.reserve+=s.savedCardBonus[s.turn]||0;s.savedCardBonus[s.turn]=0}
 }
 function expireTurn(s){
   if(s.winner!==null||Date.now()<s.turnEndsAt)return false;
   const p=s.turn,round=s.round;
-  while(s.winner===null&&s.turn===p&&s.round===round&&s.phase==='reforço'){
-    move(s,p,...computerMove(s,0,true));
+  while(s.winner===null&&s.turn===p&&s.round===round){
+    const action=s.phase==='reforço'||s.hands[p].length>=handLimit?computerMove(s,0,true):['fim'];
+    move(s,p,...action);
   }
-  if(s.winner===null&&s.turn===p&&s.round===round)move(s,p,'fim');
   if(s.winner===null)s.log='Tempo de '+armyName(s,p)+' esgotado. Vez de '+armyName(s,s.turn)+'.';
   s.rev++;return true;
 }
 function move(s,p,m,a,b,count){
   const previousOffer=s.occupation;
   applyMove(s,p,m,a,b,count);
-  if(s.occupation===previousOffer)s.occupation=null;
+  if(m!=='trocar'&&s.occupation===previousOffer)s.occupation=null;
   if(s.round===1)return;
   const active=s.turn,objective=missionStatus(s,active,s.missions[active]);
   if(objective.done)s.victoryReason='Objetivo cumprido: '+objective.text;
@@ -147,7 +154,8 @@ function move(s,p,m,a,b,count){
 }
 function applyMove(s,p,m,a,b,count){
   if(!Number.isInteger(p)||s.turn!==p||s.winner!==null)throw Error('Aguarde seu turno.');
-  if(s.round===1&&m!=='reforçar')throw Error('Na primeira rodada, cada jogador posiciona sua reserva.');
+  if(s.hands[p].length>=handLimit&&m!=='trocar')throw Error('Com cinco cartas, a troca é obrigatória.');
+  if(s.round===1&&m!=='trocar'&&m!=='reforçar')throw Error('Na primeira rodada, cada jogador posiciona sua reserva.');
   if(m==='ocupar'){
     const offer=s.occupation;
     if(!offer||s.phase!=='ataque'||a!==offer.from||b!==offer.to||s.owner[a]!==p||s.owner[b]!==p||s.troops[b]!==1||![1,2,3].includes(count)||count>s.troops[a])throw Error('Essa opção de ocupação não está mais disponível.');
@@ -163,16 +171,25 @@ function applyMove(s,p,m,a,b,count){
     let awarded=false;
     if(s.conquered){
       if(!s.deck.length)s.deck=shuffle(s.discard.splice(0));
-      if(s.deck.length){s.hands[p].push(s.deck.pop());awarded=true}
+      if(s.deck.length){receiveCards(s,p,[s.deck.pop()]);awarded=true}
     }
     s.conquered=false;
+    if(s.hands[p].length>=handLimit){s.finishAfterTrade=true;s.log='Faça a troca obrigatória para encerrar a vez.';return}
     nextTurn(s);s.log=(awarded?'Uma carta por conquista entregue. ':'')+'Começou a distribuição de reforços.';return;
   }
   if(m==='trocar'){
-    if(s.phase!=='reforço'||!validSet(a)||!a.every(id=>s.hands[p].includes(id)))throw Error('Escolha três cartas suas com símbolos iguais ou todos diferentes durante os reforços.');
+    if((s.phase!=='reforço'&&s.hands[p].length<handLimit)||!validSet(a)||!a.every(id=>s.hands[p].includes(id)))throw Error('Escolha três cartas suas com símbolos iguais ou todos diferentes durante os reforços.');
     const bonus=tradeValue(s.trades++);
     s.hands[p]=s.hands[p].filter(id=>!a.includes(id));s.discard.push(...a);
-    s.reserve+=bonus;s.log='Troca concluída · +'+bonus+' tropas na reserva.';return;
+    receiveCards(s,p,[]);
+    if(s.phase==='reforço')s.reserve+=bonus;
+    else{
+      s.savedCardBonus??={};
+      s.savedCardBonus[p]=(s.savedCardBonus[p]||0)+bonus;
+    }
+    s.log='Troca concluída · +'+bonus+' tropas.';
+    if(s.finishAfterTrade&&s.hands[p].length<handLimit){s.finishAfterTrade=false;nextTurn(s)}
+    return;
   }
   if(!Number.isInteger(a)||s.owner[a]!==p)throw Error('Escolha um território da sua cor.');
   if(m==='mover' && s.phase==='manobra'){
@@ -219,7 +236,7 @@ function applyMove(s,p,m,a,b,count){
   if(s.troops[b]===0){
     s.owner[b]=p;s.troops[b]=1;s.troops[a]--;s.conquered=true;result='Território conquistado';
     if(s.troops[a]>=2)s.occupation={from:a,to:b};
-    if(!s.owner.includes(defender)){s.eliminatedBy[defender]=p;s.hands[p].push(...s.hands[defender].splice(0))}
+    if(!s.owner.includes(defender)){s.eliminatedBy[defender]=p;receiveCards(s,p,s.hands[defender].splice(0))}
   }
   s.battles.push({id:++s.battleNumber,a,b,p,defender,weapon:m,attackDice,defenseDice,attack,defense,attackLoss,defenseLoss,result});
   if(s.battles.length>20)s.battles.shift();
@@ -235,12 +252,14 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
     if(mission.type==='continents'&&(mission.pair.includes(territories[i].continent)||territories[i].continent===third))return 2;
     return 0;
   };
-  if(s.phase==='reforço'){
-    const hand=mandatoryTradesOnly&&s.hands[player].length<5?[]:s.hands[player];
+  if(s.phase==='reforço'||s.hands[player].length>=handLimit){
+    const hand=mandatoryTradesOnly&&s.hands[player].length<handLimit?[]:s.hands[player];
     for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++)for(let k=j+1;k<hand.length;k++){
       const cards=[hand[i],hand[j],hand[k]];
       if(validSet(cards))return ['trocar',cards];
     }
+  }
+  if(s.phase==='reforço'){
     const strength=i=>{
       const enemies=rivals(i);
       if(!enemies.length)return -s.troops[i];

@@ -32,6 +32,7 @@ function paintMission(){
 el('mission-reveal').onclick=()=>{revealed=!revealed;paintMission()};
 const symbols=[['✥','Rosa dos ventos'],['⚓','Âncora'],['♜','Torre']];
 function setPane(name){
+ if(mode&&mayPlay()&&myHand().length>=handLimit)name='cards';
  revealed=false;
  openedPane=name;el('drawer').hidden=!name;
  document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==name);
@@ -45,10 +46,10 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented
 el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{el('msg').textContent='Use o modo de tela cheia do navegador.'}};
 function myHand(){return networkGame()?(state.hand||[]):state.hands[viewer()]}
 function paintHand(){
- const hand=myHand(),canTrade=mayPlay()&&state.phase==='reforço';
+ const hand=myHand(),canTrade=mayPlay()&&(state.phase==='reforço'||hand.length>=handLimit);
  selectedCards=selectedCards.filter(id=>hand.includes(id));
  el('card-count').textContent=hand.length;el('trade-value').textContent='Próxima troca da mesa · +'+tradeValue(state.trades)+' tropas';
- el('hand-note').textContent=hand.length===0?'Conquiste um território e encerre o turno para receber sua primeira carta.':!canTrade?'Você pode trocar cartas durante os seus reforços.':(hand.length>=5?'Troca obrigatória. ':'')+'Selecione três símbolos iguais ou um de cada.';
+ el('hand-note').textContent=hand.length===0?'Conquiste um território e encerre o turno para receber sua primeira carta.':!canTrade?'Você pode trocar cartas durante os seus reforços.':(hand.length>=handLimit?'Troca obrigatória. '+(state.phase==='reforço'?'':'As tropas entram no seu próximo reforço. '):'')+'Selecione três símbolos iguais ou um de cada.';
  el('hand').innerHTML=hand.map(id=>{
   const [icon,label]=symbols[id%3],selected=selectedCards.includes(id);
   return '<button class="card" data-card="'+id+'" aria-pressed="'+selected+'" '+(!canTrade||pending||selectedCards.length===3&&!selected?'disabled':'')+'><span class="sigil" aria-hidden="true">'+icon+'</span><b>'+regions[id].name+'</b><small>'+label+'</small></button>';
@@ -268,7 +269,7 @@ function placePicker(){
 function paintPicker(){
  const occupy=Boolean(state.occupation),min=occupy?0:1;
  picker.classList.toggle('conquest-picker',occupy);
- picker.hidden=destination===null||!mayPlay()||(!occupy&&!['reforço','manobra'].includes(state.phase));
+ picker.hidden=destination===null||!mayPlay()||myHand().length>=handLimit||(!occupy&&!['reforço','manobra'].includes(state.phase));
  if(picker.hidden)return;
  const deploy=state.phase==='reforço',max=pickerLimit();
  quantity=Math.max(min,Math.min(quantity,max));
@@ -400,6 +401,7 @@ function render(){
    if(current)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');
  }
  el('phase-stock').textContent=deploy&&state.winner===null?'×'+state.reserve:'';
+ if(active&&myHand().length>=handLimit&&openedPane!=='cards')setPane('cards');
  paintHand();paintMission();
  const count=state.order.length;
  const waiting=networkGame()&&joined<count;
@@ -419,13 +421,13 @@ function render(){
  el('roster').innerHTML=names.slice(0,count).map((n,i)=>'<div class="playerline"><span><span class="chip" style="background:'+colors[i]+'">'+n[0]+'</span>'+escapedName(i)+'</span><span class="score">'+territoryCounts[i]+'</span></div>').join('');
  const attack=state.phase==='ataque';
  const selector=el('attack-selector'),advance=el('advance-phase');
- selector.hidden=!attack||!active;
+ selector.hidden=!attack||!active||myHand().length>=handLimit;
  for(const button of selector.children){
    button.setAttribute('aria-pressed',String(button.dataset.mode===weapon));
    button.disabled=pending||!!turboRun||(button.dataset.mode==='ar'&&state.airTarget!=null&&state.owner[state.airTarget]===p);
  }
  advance.hidden=!active||deploy;
- advance.disabled=pending||!!turboRun;
+ advance.disabled=pending||!!turboRun||(active&&myHand().length>=handLimit);
  advance.textContent=attack?'Passar de fase':'Passar a vez';
  advance.title=attack?'Encerrar ataques e iniciar o reposicionamento':'Encerrar o turno';
  el('actions').replaceChildren();
@@ -439,7 +441,7 @@ function render(){
    if(grants.length)el('phase-help').textContent='Posicione primeiro: '+grants.map(([region,n])=>region+' +'+n).join(' · ')+' · Depois: '+freeReserve(state)+' livres';
  }
  const turbo=el('turbo');
- turbo.disabled=!active||state.phase!=='ataque';
+ turbo.disabled=!active||state.phase!=='ataque'||myHand().length>=handLimit;
  turbo.setAttribute('aria-pressed',String(turboArmed||!!turboRun));
  el('turbo-label').textContent=turboRun?'Parar':turboArmed?'Ligado':'Turbo';
  turbo.title=turbo.disabled?'Disponível na sua fase de ataque':turboRun?'Parar ataque turbo':'Alternar ataque turbo';
@@ -494,7 +496,7 @@ async function repeatAttack(a,b){
 }
 function pick(i){
  if(!mayPlay()||pending||turboRun||state.occupation)return;
- if(state.phase==='reforço'&&myHand().length>=5){setPane('cards');return}
+ if(myHand().length>=handLimit){setPane('cards');return}
  if(openedPane)setPane(null);
  if(state.phase==='reforço'){
    if(state.owner[i]!==state.turn){notice='Escolha um território da sua cor.';destination=null}
