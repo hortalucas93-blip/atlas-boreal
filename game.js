@@ -89,8 +89,8 @@ function pathBetween(a,b){
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-const background='<defs><pattern id="grid" width="48" height="40" patternUnits="userSpaceOnUse"><path d="M48 0H0V40" fill="none" stroke="#aac3bb" stroke-width=".7"/></pattern></defs><rect width="1200" height="525" fill="#dee9e2"/><rect width="1200" height="525" fill="url(#grid)"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="#607b77"><path d="M0 -23L6 6L0 2L-6 6Z"/><text x="0" y="-28" text-anchor="middle" font-size="11">N</text></g>';
-const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#688b8d" stroke-width="1.6" stroke-dasharray="4 4"/>').join('');
+const background='<defs><pattern id="grid" width="48" height="40" patternUnits="userSpaceOnUse"><path d="M48 0H0V40" fill="none" stroke="#234461" stroke-width=".7"/></pattern></defs><rect width="1200" height="525" fill="#102c4c"/><rect width="1200" height="525" fill="url(#grid)"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="#90abc4"><path d="M0 -23L6 6L0 2L-6 6Z"/><text x="0" y="-28" text-anchor="middle" font-size="11">N</text></g>';
+const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#9abbd0" stroke-width="1.6" stroke-dasharray="4 4"/>').join('');
 const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
  +'<defs><path id="raised-territory"/></defs>'
  +'<use href="#raised-territory" transform="translate(2 4)" fill="#10272b" stroke="#10272b" stroke-width="3" opacity=".48"/>'
@@ -142,6 +142,7 @@ function showDeployment(){
 function drawMap(){
  const labels=[],targets=[];
  const aiming=origin!==null&&state.phase==='ataque'&&state.winner===null;
+ const placingBonus=state.phase==='reforço'&&state.winner===null&&Object.values(state.continentReserve||{}).some(n=>n>0);
  const lands=regions.map((region,i)=>{
    const [x,y]=region.center,[dx,dy]=labelOffsets[i]||[0,19],owner=state.owner[i];
    const target=origin!==null&&(state.phase==='ataque'&&owner!==state.turn&&reachable(origin,i,weapon)||state.phase==='manobra'&&owner===state.turn&&neighbors[origin].has(i));
@@ -151,13 +152,14 @@ function drawMap(){
    }
    const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':'#f7f5de';
    const aria=region.name+', '+names[owner]+', '+state.troops[i]+' tropas'+(attackable?', disponível para ataque':'');
-   labels.push('<g data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="5" fill="#15383a" stroke="'+(target?'#ffe18a':'#f6e8cb')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="11">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
+   const outsideBonus=placingBonus&&!(state.continentReserve[region.continent]>0);
+   labels.push('<g opacity="'+(outsideBonus ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="5" fill="#15383a" stroke="'+(target?'#ffe18a':'#f6e8cb')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="11">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
    const dim=!aiming&&selectedContinent&&region.continent!==selectedContinent;
-   return '<g class="zone" opacity="'+(dim?0.46:1)+'" data-i="'+i+'" role="button" tabindex="0" aria-label="'+aria+'"><title>'+aria+'</title><path class="land" d="'+outlines[i]+'" fill="'+colors[owner]+'" stroke="'+stroke+'" stroke-width="'+(target||origin===i?3:1.1)+'" stroke-linejoin="round"/></g>';
+   return '<g class="zone" opacity="'+(outsideBonus ? 0.18 : (!placingBonus && dim ? 0.46 : 1))+'" data-i="'+i+'" role="button" tabindex="0" aria-label="'+aria+'"><title>'+aria+'</title><path class="land" d="'+outlines[i]+'" fill="'+colors[owner]+'" stroke="'+stroke+'" stroke-width="'+(target||origin===i?3:1.1)+'" stroke-linejoin="round"/></g>';
  }).join('');
- const border=selectedContinent?'<g class="continent-border" pointer-events="none" fill="none" stroke-linejoin="round"><path d="'+continentBorders[selectedContinent]+'" stroke="#173f42" stroke-width="5"/><path d="'+continentBorders[selectedContinent]+'" stroke="#ffe29b" stroke-width="2.4"/></g>':'';
+ const border=selectedContinent&&!placingBonus?'<g class="continent-border" pointer-events="none" fill="none" stroke-linejoin="round"><path d="'+continentBorders[selectedContinent]+'" stroke="#173f42" stroke-width="5"/><path d="'+continentBorders[selectedContinent]+'" stroke="#ffe29b" stroke-width="2.4"/></g>':'';
  let bonusBorders='';
- if(state.phase==='reforço'&&mayPlay()&&freeReserve(state)===0){
+ if(placingBonus){
    for(const [continent,remaining] of Object.entries(state.continentReserve||{})){
      if(remaining>0)bonusBorders+='<path d="'+continentBorders[continent]+'"/>';
    }
@@ -270,7 +272,7 @@ function paintPicker(){
  if(picker.hidden)return;
  const deploy=state.phase==='reforço',max=pickerLimit();
  quantity=Math.max(min,Math.min(quantity,max));
- el('picker-phase').textContent=occupy?'Conquista · tropas extras':deploy?'Distribuir reforços':'Reposicionar tropas';
+ el('picker-phase').textContent=occupy?'Conquista · tropas extras':deploy?(state.continentReserve?.[regions[destination].continent]>0?'Bônus de '+regions[destination].continent:'Distribuir reforços livres'):'Reposicionar tropas';
  el('picker-title').textContent=deploy?regions[destination].name:regions[origin].name+' → '+regions[destination].name;
  el('qty').textContent=quantity;el('qty-unit').textContent=quantity===1?'tropa':'tropas';
  el('dial').setAttribute('aria-valuenow',quantity);el('dial').setAttribute('aria-valuemax',max);
@@ -431,7 +433,7 @@ function render(){
  el('phase-help').textContent=state.winner!==null?state.victoryReason:!active?inactiveHint :deploy?(state.round===1?'Distribua a reserva. A vez passa ao posicionar a última tropa.':'Distribua a reserva para começar a atacar.') :state.phase==='ataque'?(origin===null?'Escolha sua origem e depois um alvo rival.':'Ataque de '+regions[origin].name+' · clique em um alvo contornado.') :el('tip').textContent;
  if(active&&deploy){
    const grants=Object.entries(state.continentReserve||{}).filter(([,n])=>n>0);
-   if(grants.length)el('phase-help').textContent='Livres: '+freeReserve(state)+' · Bônus para distribuir: '+grants.map(([region,n])=>region+' +'+n).join(' · ');
+   if(grants.length)el('phase-help').textContent='Posicione primeiro: '+grants.map(([region,n])=>region+' +'+n).join(' · ')+' · Depois: '+freeReserve(state)+' livres';
  }
  const turbo=el('turbo');
  turbo.disabled=!active||state.phase!=='ataque';

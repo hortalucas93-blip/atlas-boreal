@@ -34,7 +34,8 @@ function freeReserve(s){
   return s.reserve-Object.values(s.continentReserve||{}).reduce((a,b)=>a+b,0);
 }
 function availableAt(s,i){
-  return freeReserve(s)+(s.continentReserve?.[territories[i].continent]||0);
+  if(Object.values(s.continentReserve||{}).some(n=>n>0))return s.continentReserve[territories[i].continent]||0;
+  return s.reserve;
 }
 function shuffle(items){
   for(let i=items.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[items[i],items[j]]=[items[j],items[i]]}
