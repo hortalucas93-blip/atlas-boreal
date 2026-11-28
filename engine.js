@@ -122,7 +122,11 @@ function receiveCards(s,p,cards){
   s.pendingCards??=[];
   s.pendingCards.push(...cards);
   s.hands[p].push(...s.pendingCards.splice(0,Math.max(0,handLimit-s.hands[p].length)));
+  s.fullAt??={};
+  if(s.hands[p].length>=handLimit){s.fullAt[p]??=s.round}else delete s.fullAt[p];
 }
+// A full hand forces a trade only from the round after it was reached.
+function mustTrade(s,p){return s.hands[p].length>=handLimit&&(s.fullAt?.[p]??-1)<s.round}
 function nextTurn(s){
   let index=s.order.indexOf(s.turn);
   do{
@@ -137,7 +141,7 @@ function expireTurn(s){
   if(s.winner!==null||Date.now()<s.turnEndsAt)return false;
   const p=s.turn,round=s.round;
   while(s.winner===null&&s.turn===p&&s.round===round){
-    const action=s.phase==='reforço'||s.hands[p].length>=handLimit?computerMove(s,0,true):['fim'];
+    const action=s.phase==='reforço'||mustTrade(s,p)?computerMove(s,0,true):['fim'];
     move(s,p,...action);
   }
   if(s.winner===null)s.log='Tempo de '+armyName(s,p)+' esgotado. Vez de '+armyName(s,s.turn)+'.';
@@ -154,7 +158,7 @@ function move(s,p,m,a,b,count){
 }
 function applyMove(s,p,m,a,b,count){
   if(!Number.isInteger(p)||s.turn!==p||s.winner!==null)throw Error('Aguarde seu turno.');
-  if(s.hands[p].length>=handLimit&&m!=='trocar')throw Error('Com cinco cartas, a troca é obrigatória.');
+  if(mustTrade(s,p)&&m!=='trocar')throw Error('Com cinco cartas, a troca é obrigatória.');
   if(s.round===1&&m!=='trocar'&&m!=='reforçar')throw Error('Na primeira rodada, cada jogador posiciona sua reserva.');
   if(m==='ocupar'){
     const offer=s.occupation;
@@ -174,7 +178,6 @@ function applyMove(s,p,m,a,b,count){
       if(s.deck.length){receiveCards(s,p,[s.deck.pop()]);awarded=true}
     }
     s.conquered=false;
-    if(s.hands[p].length>=handLimit){s.finishAfterTrade=true;s.log='Faça a troca obrigatória para encerrar a vez.';return}
     nextTurn(s);s.log=(awarded?'Uma carta por conquista entregue. ':'')+'Começou a distribuição de reforços.';return;
   }
   if(m==='trocar'){
@@ -188,7 +191,6 @@ function applyMove(s,p,m,a,b,count){
       s.savedCardBonus[p]=(s.savedCardBonus[p]||0)+bonus;
     }
     s.log='Troca concluída · +'+bonus+' tropas.';
-    if(s.finishAfterTrade&&s.hands[p].length<handLimit){s.finishAfterTrade=false;nextTurn(s)}
     return;
   }
   if(!Number.isInteger(a)||s.owner[a]!==p)throw Error('Escolha um território da sua cor.');
@@ -199,7 +201,7 @@ function applyMove(s,p,m,a,b,count){
     s.log=territories[a].name+' → '+territories[b].name+' · '+count+(count===1?' tropa reposicionada.':' tropas reposicionadas.');return;
   }
   if(m==='reforçar' && s.phase==='reforço' && s.reserve>0){
-    if(s.hands[p].length>=5)throw Error('Abra Cartas e faça uma troca antes de posicionar os reforços.');
+    if(mustTrade(s,p))throw Error('Abra Cartas e faça uma troca antes de posicionar os reforços.');
     const amount=count===undefined?1:count;
     if(!Number.isInteger(amount)||amount<1||amount>s.reserve)throw Error('Escolha uma quantidade entre 1 e a reserva disponível.');
     if(amount>availableAt(s,a))throw Error('Os bônus restantes devem ser colocados nos continentes que os concederam.');
@@ -252,8 +254,8 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
     if(mission.type==='continents'&&(mission.pair.includes(territories[i].continent)||territories[i].continent===third))return 2;
     return 0;
   };
-  if(s.phase==='reforço'||s.hands[player].length>=handLimit){
-    const hand=mandatoryTradesOnly&&s.hands[player].length<handLimit?[]:s.hands[player];
+  if(s.phase==='reforço'||mustTrade(s,player)){
+    const hand=mandatoryTradesOnly&&!mustTrade(s,player)?[]:s.hands[player];
     for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++)for(let k=j+1;k<hand.length;k++){
       const cards=[hand[i],hand[j],hand[k]];
       if(validSet(cards))return ['trocar',cards];

@@ -34,7 +34,7 @@ function paintMission(){
 el('mission-reveal').onclick=()=>{revealed=!revealed;paintMission()};
 const symbols=[['✥','Rosa dos ventos'],['⚓','Âncora'],['♜','Torre']];
 function setPane(name){
- if(mode&&mayPlay()&&myHand().length>=handLimit)name='cards';
+ if(mode&&mayPlay()&&tradeRequired())name='cards';
  revealed=false;
  openedPane=name;el('drawer').hidden=!name;
  document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==name);
@@ -47,16 +47,23 @@ el('close-pane').onclick=()=>{const trigger=document.querySelector('[data-open="
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!e.defaultPrevented&&openedPane)el('close-pane').click()});
 el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{el('msg').textContent='Use o modo de tela cheia do navegador.'}};
 function myHand(){return networkGame()?(state.hand||[]):state.hands[viewer()]}
+// True only when the hand was filled in an earlier round, so the trade is due now.
+function tradeRequired(){return myHand().length>=handLimit&&(state.fullAt?.[viewer()]??-1)<state.round}
 function paintHand(){
- const hand=myHand(),canTrade=mayPlay()&&(state.phase==='reforço'||hand.length>=handLimit);
+ const hand=myHand(),canTrade=mayPlay()&&(state.phase==='reforço'||tradeRequired());
  selectedCards=selectedCards.filter(id=>hand.includes(id));
  el('card-count').textContent=hand.length;el('trade-value').textContent='Próxima troca da mesa · +'+tradeValue(state.trades)+' tropas';
- el('hand-note').textContent=hand.length===0?'Conquiste um território e encerre o turno para receber sua primeira carta.':!canTrade?'Você pode trocar cartas durante os seus reforços.':(hand.length>=handLimit?'Troca obrigatória. '+(state.phase==='reforço'?'':'As tropas entram no seu próximo reforço. '):'')+'Selecione três símbolos iguais ou um de cada.';
+ el('hand-note').textContent=hand.length===0?'Conquiste um território e encerre o turno para receber sua primeira carta.':!canTrade?'Você pode trocar cartas durante os seus reforços.':(tradeRequired()?'Troca obrigatória. '+(state.phase==='reforço'?'':'As tropas entram no seu próximo reforço. '):'')+'Selecione três símbolos iguais ou um de cada.';
  el('hand').innerHTML=hand.map(id=>{
   const [icon,label]=symbols[id%3],selected=selectedCards.includes(id);
   return '<button class="card" data-card="'+id+'" aria-pressed="'+selected+'" '+(!canTrade||pending||selectedCards.length===3&&!selected?'disabled':'')+'><span class="sigil" aria-hidden="true">'+icon+'</span><b>'+regions[id].name+'</b><small>'+label+'</small></button>';
  }).join('');
  el('trade').disabled=pending||!canTrade||!validSet(selectedCards);el('trade').textContent='Trocar por '+tradeValue(state.trades)+' tropas';
+ const first=Math.max(0,state.trades-1);
+ el('trade-ladder').innerHTML=Array.from({length:9},(_,k)=>{
+  const n=first+k,cls=n<state.trades?'done':n===state.trades?'current':'';
+  return '<li class="'+cls+'"'+(n===state.trades?' aria-current="step"':'')+'>'+(n+1)+'ª troca · '+tradeValue(n)+(n<state.trades?' ✓':'')+'</li>';
+ }).join('');
 }
 el('hand').onclick=e=>{
  const b=e.target.closest('[data-card]');if(!b||b.disabled)return;
@@ -73,8 +80,8 @@ const labelOffsets={
 let selectedContinent=null;
 // Place the captions beside the land so that troop counters remain clickable.
 const continentCaptions={
- 'América do Norte':[177,274,154],'América do Sul':[231,385,140],
- 'Europa':[583,65,90],'África':[560,465,87],
+ 'América do Norte':[151,291,154],'América do Sul':[231,385,140],
+ 'Europa':[583,65,90],'África':[561,483,87],
  'Ásia':[1138,169,78],'Oceania':[1057,477,98]
 };
 function caption(name){
@@ -278,7 +285,7 @@ function placePicker(){
 function paintPicker(){
  const occupy=Boolean(state.occupation),min=occupy?0:1;
  picker.classList.toggle('conquest-picker',occupy);
- picker.hidden=destination===null||!mayPlay()||myHand().length>=handLimit||(!occupy&&!['reforço','manobra'].includes(state.phase));
+ picker.hidden=destination===null||!mayPlay()||tradeRequired()||(!occupy&&!['reforço','manobra'].includes(state.phase));
  if(picker.hidden)return;
  const deploy=state.phase==='reforço',max=pickerLimit();
  quantity=Math.max(min,Math.min(quantity,max));
@@ -326,7 +333,7 @@ el('qty-down').onclick=()=>changeQuantity(quantity-1);
 el('qty-up').onclick=()=>changeQuantity(quantity+1);
 el('picker-all').onclick=()=>{
  if(picker.hidden||pending)return;
- quantity=pickerLimit();confirmQuantity();
+ quantity=pickerLimit();paintPicker();
 };
 el('picker-close').onclick=cancelPicker;el('picker-apply').onclick=confirmQuantity;
 picker.onkeydown=e=>{
@@ -344,8 +351,8 @@ mapViewport.addEventListener('scroll',placePicker,{passive:true});new ResizeObse
 function showManeuver(){
  el('phase').textContent='Reposicionamento';
  if(!mayPlay())return;
- el('tip').textContent=origin===null?'Escolha um território seu com tropas disponíveis.':destination===null?regions[origin].name+' → escolha um vizinho aliado destacado.':regions[origin].name+' → '+regions[destination].name;
- el('actions').innerHTML=(origin===null?'':'<button id="reset-origin">Outra origem</button>');
+ el('tip').textContent=origin===null?'Escolha um território seu com tropas disponíveis.':destination===null?regions[origin].name+' → escolha um vizinho aliado destacado. Clique na origem de novo para cancelar.':regions[origin].name+' → '+regions[destination].name+' · clique no destino ou na origem para cancelar, ou escolha outro vizinho';
+ el('actions').replaceChildren();
 }
 function paintScoreboard(territoryCounts,waiting){
  const cards=networkGame()?state.handCounts:state.hands.map(hand=>hand.length);
@@ -414,7 +421,7 @@ function render(){
    if(current)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');
  }
  el('phase-stock').textContent=deploy&&state.winner===null?'×'+state.reserve:'';
- if(active&&myHand().length>=handLimit&&openedPane!=='cards')setPane('cards');
+ if(active&&tradeRequired()&&openedPane!=='cards')setPane('cards');
  paintHand();paintMission();
  const count=state.order.length;
  const waiting=networkGame()&&joined<count;
@@ -434,14 +441,14 @@ function render(){
  el('roster').innerHTML=names.slice(0,count).map((n,i)=>'<div class="playerline"><span><span class="chip" style="background:'+colors[i]+'">'+n[0]+'</span>'+escapedName(i)+'</span><span class="score">'+territoryCounts[i]+'</span></div>').join('');
  const attack=state.phase==='ataque';
  const selector=el('attack-selector'),advance=el('advance-phase');
- selector.hidden=!attack||!active||myHand().length>=handLimit;
+ selector.hidden=!attack||!active||tradeRequired();
  for(const button of selector.children){
    button.setAttribute('aria-pressed',String(button.dataset.mode===weapon));
    button.disabled=pending||!!turboRun||(button.dataset.mode==='ar'&&state.airTarget!=null&&state.owner[state.airTarget]===p);
  }
  advance.hidden=!active||deploy;
- advance.disabled=pending||!!turboRun||(active&&myHand().length>=handLimit);
- advance.textContent=attack?'Passar de fase':'Passar a vez';
+ advance.disabled=pending||!!turboRun||(active&&tradeRequired());
+ advance.innerHTML='<span aria-hidden="true">»</span><b>'+(attack?'Passar fase':'Passar a vez')+'</b>';advance.setAttribute('aria-label',attack?'Passar de fase':'Passar a vez');advance.title=attack?'Passar de fase':'Passar a vez';
  advance.title=attack?'Encerrar ataques e iniciar o reposicionamento':'Encerrar o turno';
  el('actions').replaceChildren();
  if(state.phase==='manobra')showManeuver();
@@ -454,7 +461,7 @@ function render(){
    if(grants.length)el('phase-help').textContent='Posicione primeiro: '+grants.map(([region,n])=>region+' +'+n).join(' · ')+' · Depois: '+freeReserve(state)+' livres';
  }
  const turbo=el('turbo');
- turbo.disabled=!active||state.phase!=='ataque'||myHand().length>=handLimit;
+ turbo.disabled=!active||state.phase!=='ataque'||tradeRequired();
  turbo.setAttribute('aria-pressed',String(turboArmed||!!turboRun));
  el('turbo-label').textContent=turboRun?'Parar':turboArmed?'Ligado':'Turbo';
  turbo.title=turbo.disabled?'Disponível na sua fase de ataque':turboRun?'Parar ataque turbo':'Alternar ataque turbo';
@@ -488,14 +495,14 @@ async function api(path,body={}){
  return d;
 }
 async function act(m,a,b,count){
- if(pending||checkLocalTimeout()||!mayPlay())return;pending=true;if(!picker.hidden)paintPicker();
+ if(pending||checkLocalTimeout()||!mayPlay())return;pending=true;el('picker-error').hidden=true;if(!picker.hidden)paintPicker();
  try{
    if(networkGame()){const d=await api('move',{m,a,b,count,rev:state.rev});state=d.state}
    else{move(state,state.turn,m,a,b,count);state.rev++}
    const keepOrigin=['terra','ar','ocupar'].includes(m)&&state.phase==='ataque'&&state.winner===null&&state.troops[a]>=2;
    origin=keepOrigin?a:null;
    destination=null;weapon=m==='ar'&&state.owner[b]!==state.turn?'ar':'terra';notice='';return true;
- }catch(e){notice=e.message}finally{pending=false;render()}
+ }catch(e){notice=e.message;el('picker-error').textContent=e.message;el('picker-error').hidden=false}finally{pending=false;render()}
 }
 let turboArmed=false,turboRun=null;
 function stopTurbo(){turboArmed=false;turboRun=null}
@@ -510,23 +517,27 @@ async function repeatAttack(a,b){
 }
 function pick(i){
  if(!mayPlay()||pending||turboRun||state.occupation)return;
- if(myHand().length>=handLimit){setPane('cards');return}
+ if(tradeRequired()){setPane('cards');return}
  if(openedPane)setPane(null);
  if(state.phase==='reforço'){
-   if(state.owner[i]!==state.turn){notice='Escolha um território da sua cor.';destination=null}
+   if(i===destination){destination=null;quantity=1;notice=''}
+   else if(state.owner[i]!==state.turn){notice='Escolha um território da sua cor.';destination=null}
    else if(availableAt(state,i)===0){notice='Escolha um território de um continente com bônus disponível.';destination=null}
    else{destination=i;quantity=1;notice=''}
    paintDeploymentSelection();return;
  }
  if(state.phase==='manobra'){
    notice='';
-   if(state.owner[i]!==state.turn)notice='Escolha um território aliado.';
+   if(i===destination){destination=null;quantity=1}
+   else if(i===origin){origin=null;destination=null;quantity=1}
+   else if(state.owner[i]!==state.turn)notice='Escolha um território aliado.';
    else if(origin!==null&&neighbors[origin].has(i)){destination=i;quantity=1}
    else if(state.movable[i]>0&&[...neighbors[i]].some(n=>state.owner[n]===state.turn)){origin=i;destination=null}
    else notice='Escolha uma origem com tropas disponíveis e pelo menos um vizinho aliado.';
    render();return;
  }
  if(state.owner[i]===state.turn){
+   if(i===origin){origin=null;notice='';render();return}
    origin=state.troops[i]>1?i:null;notice=origin===null?'Esse território precisa manter sua última tropa.':'';render();
  }else if(origin!==null){if(turboArmed)repeatAttack(origin,i);else act(weapon,origin,i)}
 }
@@ -554,9 +565,6 @@ el('advance-phase').onclick=()=>{
  stopTurbo();
  if(state.phase==='ataque')act('manobrar');
  else if(state.phase==='manobra')act('fim');
-};
-el('actions').onclick=e=>{
- if(e.target.id==='reset-origin'){origin=null;destination=null;notice='';render()}
 };
 new ResizeObserver(()=>document.querySelector('.dock').style.setProperty('--turn-height',el('turn-panel').offsetHeight+'px')).observe(el('turn-panel'));
 function magnify(value,x,y){
