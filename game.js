@@ -2,6 +2,8 @@ const el=id=>document.getElementById(id);
 const armyPalette=['#d7494c','#32955f','#75cafa','#593178','#f4c83d','#ec9145'];
 let colors=armyPalette,names=armyNames;
 const hosted=location.protocol.startsWith('http');
+const roomCode=new URLSearchParams(location.search).get('sala')?.trim().toUpperCase()||'';
+const roomTokenKey='atlasKey:'+roomCode,roomWaitingKey='atlasWaiting:'+roomCode;
 let mode=null;
 function networkGame(){return mode==='network'}
 function viewer(){return networkGame()?seat:mode==='solo'?0:state.turn}
@@ -11,7 +13,7 @@ function escapedName(i){
  span.textContent=commander(i);
  return span.innerHTML;
 }
-let state=initial(),seat=-1,token=hosted?sessionStorage.getItem('atlasKey'):null,joined=0;
+let state=initial(),seat=-1,token=hosted?sessionStorage.getItem(roomTokenKey):null,joined=0;
 let origin=null,destination=null,weapon='terra',notice='',pending=false,zoom=1,shownBattle=0;
 const graphics=el('map'),overlay=el('overlay'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let openedPane=null,selectedCards=[],lastTurn=null;
@@ -354,7 +356,7 @@ let victoryShown=false;
 let announcedTurn='';
 function announceTurn(){
  const dialog=el('new-armies');
- if(!mode||state.phase!=='reforço'||state.winner!==null){
+ if(!mode||state.phase!=='reforço'||state.winner!==null||(networkGame()&&seat!==state.turn)){
    if(dialog.open)dialog.close();
    return;
  }
@@ -469,7 +471,7 @@ function checkLocalTimeout(){
  origin=null;destination=null;quantity=1;weapon='terra';notice='';render();return true;
 }
 async function api(path,body={}){
- const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,token})});
+ const r=await fetch('/'+path,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,room:roomCode,token})});
  const d=await r.json();if(!r.ok)throw Error(d.error);
  if(Number.isFinite(d.serverNow))serverOffset=d.serverNow-Date.now();
  return d;
@@ -613,12 +615,13 @@ async function sync(){
 function paintSetup(){
  const choice=form.elements['play-mode'].value;
  const network=choice==='network',locked=network&&Boolean(lobby?.players);
+ el('room-controls').hidden=!network||!hosted;
  el('six-seats').hidden=!network;
  if(!network&&form.elements.size.value==='6')form.elements.size.value='5';
  if(locked)form.elements.size.value=String(lobby.players);
  const count=Number(form.elements.size.value);
  el('size-field').disabled=locked||network&&loadingLobby;
- el('start-game').disabled=pending||network&&(!hosted||loadingLobby);
+ el('start-game').disabled=pending||network&&(!hosted||loadingLobby||(roomCode&&!locked));
  el('resume-game').hidden=!mode;
  let label='Escolher cores';
  let description=choice==='solo'?'Você enfrenta '+(count-1)+' computadores.':count+' pessoas se revezam neste computador.';
@@ -628,7 +631,7 @@ function paintSetup(){
    else if(locked){
      description=lobby.joined+' de '+count+' lugares ocupados.';
      label=lobby.started?(lobby.seat>=0?'Voltar à partida':'Assistir à partida'):'Abrir lobby de cores';
-   }else{description='Compartilhe o endereço de rede do anfitrião para seus amigos escolherem as cores.';label='Abrir lobby de cores'}
+   }else{description=roomCode?'Confira o código da sala ou volte à página inicial.':'Crie uma sala ou entre pelo código de um amigo.';label=roomCode?'Abrir lobby':'Criar sala'}
  }
  el('lineup').textContent=description;el('start-game').textContent=label;
 }
@@ -636,6 +639,7 @@ function setupError(message){
  el('setup-error').textContent=message;el('setup-error').hidden=!message;
 }
 async function refreshLobby(){
+ if(!roomCode){paintSetup();return}
  const request=++lobbyRequest;
  loadingLobby=true;paintSetup();
  try{const data=await api('lobby');if(request===lobbyRequest)lobby=data}
@@ -669,7 +673,7 @@ function startMatch(choice,data,count,chosenColors){
  const palette=state.armyColors??Array.from({length:count},(_,i)=>i);
  colors=palette.map(i=>armyPalette[i]);names=palette.map(i=>armyNames[i]);
  seat=data?data.seat:-1;joined=data?data.joined:count;
- if(data){if(data.token){token=data.token;sessionStorage.setItem('atlasKey',token)}sessionStorage.removeItem('atlasWaiting')}
+ if(data){if(data.token){token=data.token;sessionStorage.setItem(roomTokenKey,token)}sessionStorage.removeItem(roomWaitingKey)}
  closeColorLobby();
  lastTurn=null;origin=null;destination=null;quantity=1;selectedCards=[];selectedContinent=null;weapon='terra';notice='';
  el('border-hint').textContent='Clique no nome de um continente para destacar sua fronteira.';
@@ -686,10 +690,31 @@ form.onchange=e=>{
  if(hosted&&e.target.name==='play-mode'&&e.target.value==='network')refreshLobby();
  else paintSetup();
 };
-form.onsubmit=e=>{
+function openRoom(code){
+ const address=new URL(location.href);
+ address.searchParams.set('sala',code);
+ location.assign(address.href);
+}
+el('join-room').onclick=()=>{
+ const code=el('room-code').value.trim().toUpperCase();
+ if(!/^[A-F0-9]{32}$/.test(code)){setupError('Digite o código completo do convite.');return}
+ openRoom(code);
+};
+el('copy-room').onclick=async()=>{
+ try{await navigator.clipboard.writeText(location.href);el('copy-room').textContent='Link copiado'}
+ catch{el('room-code').focus();el('room-code').select()}
+};
+form.onsubmit=async e=>{
  e.preventDefault();
  if(pending||el('start-game').disabled)return;
  const choice=form.elements['play-mode'].value,count=Number(form.elements.size.value);
+ if(choice==='network'&&!roomCode){
+   pending=true;paintSetup();
+   try{openRoom((await api('create',{players:count})).code)}
+   catch(error){setupError(error.message)}
+   finally{pending=false;paintSetup()}
+   return;
+ }
  openColorLobby(choice,count);
 };
 function swatch(color){
@@ -787,15 +812,15 @@ async function confirmColors(){
  if(!started&&draft.draft===null)return;
  if(!token){
    token=Array.from(crypto.getRandomValues(new Uint8Array(16)),n=>n.toString(16).padStart(2,'0')).join('');
-   sessionStorage.setItem('atlasKey',token);
+   sessionStorage.setItem(roomTokenKey,token);
  }
  pending=true;lobbyRequest++;lobbyError('');paintColorLobby();
  try{
    const data=await api('join',started?{}:{players:draft.count,color:draft.draft,name:draft.playerNames[0]});
-   if(data.token){token=data.token;sessionStorage.setItem('atlasKey',token)}
+   if(data.token){token=data.token;sessionStorage.setItem(roomTokenKey,token)}
    if(data.state){pending=false;startMatch('network',data,data.players);return}
    const {state:unusedState,token:unusedToken,...room}=data;
-   lobby=room;sessionStorage.setItem('atlasWaiting','1');
+   lobby=room;sessionStorage.setItem(roomWaitingKey,'1');
  }catch(err){
    lobbyError(err.message);
    try{lobby=await api('lobby')}catch{}
@@ -805,7 +830,7 @@ async function leaveColorLobby(){
  if(!colorSetup||pending)return;
  if(colorSetup.choice==='network'&&lobby?.seat>=0&&!lobby.started){
    pending=true;lobbyRequest++;paintColorLobby();
-   try{lobby=await api('leave');sessionStorage.removeItem('atlasWaiting')}
+   try{lobby=await api('leave');sessionStorage.removeItem(roomWaitingKey)}
    catch(err){lobbyError(err.message);return}
    finally{pending=false;paintColorLobby()}
  }
@@ -817,11 +842,17 @@ const continentalNames=Object.keys(continentBonuses);
 el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+atlasTints[continentalNames.indexOf(regions[i].continent)]+'" stroke="#284f4e" stroke-width="1.5"/>').join('')
  +'<g fill="none" stroke="#f1c16e" stroke-width="3" stroke-dasharray="7 8"><path d="M245 155Q410 27 571 102T876 249"/></g>'
  +[[245,155],[571,102],[876,249]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="13" fill="#214849" stroke="#edce89" stroke-width="2"/><circle r="5" fill="#f4cd7e"/></g>').join('');
+if(hosted&&roomCode){
+ form.elements['play-mode'].value='network';
+ el('room-code').value=roomCode;
+ el('copy-room').hidden=false;
+ el('new-room-link').hidden=false;
+}
 magnify(1);openSetup();render();
 setInterval(()=>{if(!checkLocalTimeout())paintClock()},150);
 if(hosted){
  setInterval(sync,650);setInterval(pollColorLobby,900);
- if(sessionStorage.getItem('atlasWaiting')){
+ if(sessionStorage.getItem(roomWaitingKey)){
    form.elements['play-mode'].value='network';
    refreshLobby().then(()=>{if(!colorSetup&&form.elements['play-mode'].value==='network'&&lobby?.seat>=0)openColorLobby('network',lobby.players)});
  }

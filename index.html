@@ -75,6 +75,13 @@ tr[aria-current=step] .score-status{color:#ffdc91}
       <label><input type="radio" name="size" value="5"><span>5</span></label>
       <label id="six-seats" hidden><input type="radio" name="size" value="6"><span>6</span></label>
     </div></fieldset>
+    <div id="room-controls" hidden>
+      <label for="room-code">Código da sala</label>
+      <input id="room-code" type="text" maxlength="32" autocomplete="off" spellcheck="false">
+      <button type="button" id="join-room">Entrar pelo código</button>
+      <button type="button" id="copy-room" hidden>Copiar convite</button>
+      <a id="new-room-link" href="/" hidden>Criar outra sala</a>
+    </div>
     <p id="lineup" aria-live="polite"></p>
     <p id="setup-error" role="alert" hidden></p>
     <button type="submit" id="start-game">Iniciar partida</button>

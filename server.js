@@ -1,23 +1,40 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{randomUUID}=require('node:crypto');
 const {initial,move,visibleState,armyNames,expireTurn}=require('./engine');
-let state=null;
-let seats=[];
-setInterval(()=>{if(state)expireTurn(state)},200).unref();
-function lobbyInfo(seat){
-  return {players:seats.length||null,joined:seats.filter(Boolean).length,seat,slots:seats.map(s=>s?.color??null),started:Boolean(state)};
+const rooms=new Map();
+const roomLifetime=24*60*60*1000;
+setInterval(()=>{
+  for(const [code,room] of rooms){
+    if(Date.now()-room.lastSeen>roomLifetime)rooms.delete(code);
+    else if(room.state)expireTurn(room.state);
+  }
+},200).unref();
+function lobbyInfo(room,seat){
+  const {state,seats}=room;
+  return {players:seats.length,joined:seats.filter(Boolean).length,seat,slots:seats.map(s=>s?.color??null),started:Boolean(state)};
 }
 const server=http.createServer(async(req,res)=>{function json(code,o){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
 try{if(req.method==='GET'){const file={'/':'index.html','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css'}[req.url];if(typeof file!=='string')return json(404,{});res.writeHead(200,{'Content-Type':file.endsWith('js')?'text/javascript':file.endsWith('css')?'text/css':'text/html; charset=utf-8'});return res.end(fs.readFileSync(path.join(__dirname,file)))}
 if(req.method!=='POST'||req.headers['content-type']!=='application/json')return json(400,{error:'Pedido inválido.'});let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>2048)return json(413,{error:'Pedido muito grande.'})}
 const d=JSON.parse(raw);
+if(req.url==='/create'){
+  if(![3,4,5,6].includes(d.players))return json(400,{error:'Escolha entre 3 e 6 jogadores.'});
+  if(rooms.size>=500)return json(503,{error:'Limite de salas atingido. Tente mais tarde.'});
+  const code=randomUUID().replaceAll('-','').toUpperCase();
+  rooms.set(code,{state:null,seats:Array(d.players).fill(null),lastSeen:Date.now()});
+  return json(201,{code});
+}
+const room=rooms.get(d.room);
+if(!room)return json(404,{error:'Sala não encontrada. Confira o código do convite.'});
+const {seats}=room;
+let {state}=room;
+room.lastSeen=Date.now();
 if(state)expireTurn(state);
 let seat=seats.findIndex(s=>s&&s.token===d.token);
-if(req.url==='/lobby')return json(200,lobbyInfo(seat));
+if(req.url==='/lobby')return json(200,lobbyInfo(room,seat));
 if(req.url==='/leave'){
   if(state)return json(409,{error:'A partida já começou.'});
   if(seat>=0)seats[seat]=null;
-  if(!seats.some(Boolean))seats=[];
-  return json(200,lobbyInfo(-1));
+  return json(200,lobbyInfo(room,-1));
 }
 if(req.url==='/join'){
   if(state){
@@ -27,7 +44,6 @@ if(req.url==='/join'){
     if(seats.length&&d.players!==seats.length)return json(409,{error:'A sala foi criada com '+seats.length+' vagas.'});
     if(!Number.isInteger(d.color)||d.color<0||d.color>=armyNames.length)return json(400,{error:'Escolha uma cor disponível.'});
     if(seats.some((s,i)=>i!==seat&&s?.color===d.color))return json(409,{error:'Outra pessoa já escolheu essa cor. Escolha uma das cores livres.'});
-    if(!seats.length)seats=Array(d.players).fill(null);
     if(seat<0){
       seat=seats.indexOf(null);
       const key=typeof d.token==='string'&&/^[a-f0-9]{32}$/i.test(d.token)?d.token:randomUUID();
@@ -36,10 +52,11 @@ if(req.url==='/join'){
     if(typeof d.name==='string')seats[seat].name=d.name.trim().slice(0,32);
     if(seats.every(Boolean)){
       state=initial(seats.length,seats.map(s=>s.color));
+      room.state=state;
       state.playerNames=seats.map((s,i)=>s.name||'Jogador '+(i+1));
     }
   }
-  return json(200,{...lobbyInfo(seat),token:seats[seat]?.token||'',state:state?visibleState(state,seat):null,serverNow:Date.now()});
+  return json(200,{...lobbyInfo(room,seat),token:seats[seat]?.token||'',state:state?visibleState(state,seat):null,serverNow:Date.now()});
 }
 if(!state)return json(409,{error:seats.length?'Aguardando todos os jogadores confirmarem as cores.':'Abra o menu para criar a sala.'});
 if(req.url==='/move'){
