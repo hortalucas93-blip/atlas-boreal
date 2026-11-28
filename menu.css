@@ -98,11 +98,11 @@
 main{grid-template-columns:minmax(0,1fr)}
 .chart{--turbo-size:60px;--turbo-inset:12px}
 .combat-notices{right:calc(var(--turbo-size) + var(--turbo-inset) + 8px);max-width:calc(100% - var(--turbo-size) - 2 * var(--turbo-inset) - 8px)}
-#turbo{position:absolute;right:var(--turbo-inset);bottom:var(--turbo-inset);z-index:2;width:var(--turbo-size);height:var(--turbo-size);border-radius:50%;display:grid;align-content:center;justify-items:center;gap:0;padding:0;background:#ffda0a;border:2px solid #fff0a1;color:#211b09;box-shadow:0 3px 10px #05071b99}
+#turbo{position:absolute;right:var(--turbo-inset);bottom:var(--turbo-inset);z-index:2;width:var(--turbo-size);height:var(--turbo-size);border-radius:50%;display:grid;align-content:center;justify-items:center;gap:0;padding:0;background:#fff200;border:2px solid #fffb8a;color:#211b09;box-shadow:0 3px 10px #05071b99}
 #turbo span{font:700 25px/23px Georgia,serif}
 #turbo b{font-size:12px;line-height:16px}
 #turbo:disabled{opacity:1;background:#ceb641;border-color:#e4cb70;color:#493e1b;cursor:default}
-#turbo[aria-pressed=true]:enabled{background:#ffcb00;box-shadow:inset 0 0 0 2px #593f00,0 0 0 2px #ffdf51}
+#turbo[aria-pressed=true]:enabled{background:#ffd900;box-shadow:inset 0 0 0 2px #593f00,0 0 0 2px #fff566}
 #turbo:focus-visible{outline:3px solid white;outline-offset:3px}
 @media(max-width:600px){.chart{--turbo-size:52px;--turbo-inset:8px}}
 @keyframes trace-attack{
@@ -210,8 +210,8 @@ main{grid-template-columns:minmax(0,1fr)}
 .turn-panel,.dock { background-color: var(--menu-surface); }
 main { background:#080d25; }
 #advance-phase { border-radius:999px; }
-#turn-panel [data-open="cards"] { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:40px; min-height:44px; padding:4px 0; border-radius:5px; background:var(--menu-surface); color:#ffda80; border:1px solid #93845e; }
-#turn-panel [data-open="cards"] svg { width:22px; height:22px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
+#turn-panel [data-open="cards"] { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; width:48px; min-height:44px; padding:2px 0; border-radius:5px; background:var(--menu-surface); color:#ffda80; border:1px solid #93845e; }
+#turn-panel [data-open="cards"] svg { width:27px; height:27px; fill:none; stroke:currentColor; stroke-width:1.6; stroke-linejoin:round; }
 #turn-panel [data-open="cards"] .card-map { fill:currentColor; stroke:none; }
 #turn-panel [data-open="cards"] b { font:600 11px/1 Consolas,monospace; }
 #turn-panel [data-open="cards"][aria-expanded=true] { background:#443923; }
@@ -238,8 +238,61 @@ main { background:#080d25; }
 #advance-phase:disabled{opacity:1;background:#c8763a;border-color:#e6a46e;color:#3d1d05}
 #advance-phase:focus-visible{outline:3px solid white;outline-offset:3px}
 #trade-ladder{list-style:none;padding:0;margin:8px 0;display:grid;grid-template-columns:1fr 1fr;gap:5px}
-#trade-ladder li{font-size:12px;padding:6px 8px;border:1px solid #3e5d60;border-radius:4px;background:#1b3f44;color:#c9d9d2}
+#trade-ladder li{font-size:12px;padding:6px 8px;border:1px solid #3e5d60;border-radius:4px;background:var(--menu-surface);color:#c9d9d2}
 #trade-ladder li.done{opacity:.45}
-#trade-ladder li.current{border-color:#e8b75c;color:#fff0c6;background:#2e4c4c}
+#trade-ladder li.current{border-color:#e8b75c;color:#fff0c6;background:var(--menu-surface)}
 
 
+
+g[data-i],.target-mark{transform-box:fill-box;transform-origin:center}
+.quake-ring{transform-box:view-box;animation:ring-out .75s var(--d) ease-out both}
+.crack{stroke-dasharray:1;stroke-dashoffset:1;animation:crack-draw .34s var(--d) ease-out both,crack-fade .6s calc(var(--d) + .55s) ease-in forwards}
+@keyframes ring-out{0%{transform:scale(.9);opacity:0}15%{opacity:.95}100%{transform:scale(1.2);opacity:0}}
+@keyframes crack-draw{to{stroke-dashoffset:0}}
+@keyframes crack-fade{to{opacity:0}}
+
+.army-badge{box-shadow:0 0 0 1px #d8cfb0}
+
+.viewport{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='120' viewBox='0 0 200 120'%3E%3Cg fill='none' stroke='%238fb0a8' stroke-opacity='.55' stroke-width='1.1'%3E%3Cpath d='M0 28 C40 8 80 48 120 28 S180 8 200 28'/%3E%3Cpath d='M0 64 C50 44 90 84 130 64 S185 44 200 64'/%3E%3Cpath d='M0 100 C45 80 85 120 125 100 S180 82 200 100'/%3E%3C/g%3E%3C/svg%3E");background-size:200px 120px;background-repeat:repeat}
+
+/* Dice popup: small card in the top-right corner of the map, away from the Turbo button and the HUD */
+.combat-notices{top:10px;bottom:auto;right:10px;max-width:calc(100% - 20px)}
+#dice-popup{width:178px;padding:6px 8px;border-radius:5px}
+#dice-popup .popup-heading small{font-size:8px}
+#dice-popup #popup-route{font-size:12px;line-height:1.2}
+#dice-popup .popup-rolls{gap:4px;margin:3px 0}
+#dice-popup .popup-rolls small{font-size:8px}
+#dice-popup .popup-rolls .die-row{gap:3px}
+#dice-popup .popup-rolls .die{width:15px;height:15px;font:700 10px Georgia}
+#dice-popup #popup-result{font-size:10px;line-height:1.3}
+#dice-popup .popup-heading button{font-size:16px;padding:0 3px}
+@media(max-width:600px){.combat-notices{top:8px;right:8px;bottom:auto;flex-direction:column;align-items:flex-end}}
+
+
+/* Radar sits outside the left edge of the turn HUD, larger */
+.turn-panel{position:relative;margin-left:98px}
+
+/* Radar: dark disc with a rotating green sweep; each territory is a small square on the ring */
+.radar{position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);width:74px;height:74px;padding:0;border:2px solid #d8cfb0;background:radial-gradient(circle closest-side,#123a2a 0%,#0a2118 75%,#071710 100%);border-radius:50%;overflow:hidden;cursor:pointer;display:block}
+.radar[aria-expanded=true]{box-shadow:0 0 0 2px #ffe6a4}
+.radar:focus-visible{outline:3px solid white;outline-offset:2px}
+.radar::before{content:"";position:absolute;inset:20%;border-radius:50%;background:repeating-radial-gradient(circle closest-side,transparent 0 17%,rgba(61,220,132,.28) 17% 17.8%),linear-gradient(90deg,transparent 49.6%,rgba(61,220,132,.3) 50%,transparent 50.4%),linear-gradient(transparent 49.6%,rgba(61,220,132,.3) 50%,transparent 50.4%);pointer-events:none;z-index:0}
+.radar-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(61,220,132,0) 0deg,rgba(61,220,132,.6) 38deg,rgba(61,220,132,0) 44deg);animation:radar-spin 2.6s linear infinite}
+.radar-face{position:absolute;inset:0;border-radius:50%}
+@keyframes radar-spin{to{transform:rotate(360deg)}}
+@media(max-width:760px){.turn-panel{margin-left:74px}.radar{width:56px;height:56px}}
+
+.radar-arrow{position:absolute;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid #fff8df;filter:drop-shadow(0 0 2px #05131a)}
+.radar-arrow[hidden]{display:none}
+
+.radar-arrow{border-left-width:6px;border-right-width:6px;border-bottom-width:12px}
+
+
+/* Turbo: glossy yellow disc with a dark rim and a bolt; it pulses while armed */
+#turbo{background:radial-gradient(circle at 35% 30%,#fffbb0 0%,#fff200 45%,#f2c800 100%);border:3px solid #2a2100;color:#2a2100;box-shadow:0 0 0 3px #fff20055,0 6px 14px #05071baa;transition:transform .12s ease,box-shadow .2s}
+#turbo:hover:enabled{transform:scale(1.06)}
+#turbo span{font:700 30px/26px Georgia,serif;text-shadow:0 1px 0 #fff8c0}
+#turbo b{font:800 11px/12px "Segoe UI",sans-serif;letter-spacing:.12em;text-transform:uppercase}
+#turbo:disabled{background:radial-gradient(circle at 35% 30%,#e9e4b8,#b8b07a);border-color:#4a4420;color:#4a4420;box-shadow:0 3px 8px #05071b99}
+#turbo[aria-pressed=true]:enabled{background:radial-gradient(circle at 35% 30%,#ffffff 0%,#fff200 40%,#ffb300 100%);animation:turbo-pulse 1s ease-in-out infinite}
+@keyframes turbo-pulse{0%,100%{box-shadow:0 0 0 3px #fff20066,0 6px 14px #05071baa}50%{box-shadow:0 0 0 9px #fff20022,0 6px 18px #ffe600aa}}

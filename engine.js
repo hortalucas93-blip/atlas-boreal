@@ -46,8 +46,13 @@ function shuffle(items){
   return items;
 }
 function tradeValue(completed){return [4,6,8,10,12][completed]??(15+5*(completed-5))}
+// Card ids 0..41 are territories (symbol = id % 3); the jokers come right after them and match any symbol.
+const jokerCount=3;
+const firstJoker=territories.length;
+function isJoker(i){return i>=firstJoker&&i<firstJoker+jokerCount}
 function validSet(cards){
-  if(!Array.isArray(cards)||cards.length!==3||new Set(cards).size!==3||!cards.every(i=>Number.isInteger(i)&&i>=0&&i<territories.length))return false;
+  if(!Array.isArray(cards)||cards.length!==3||new Set(cards).size!==3||!cards.every(i=>Number.isInteger(i)&&i>=0&&i<firstJoker+jokerCount))return false;
+  if(cards.some(isJoker))return true;
   const symbols=new Set(cards.map(i=>i%3));
   return symbols.size===1||symbols.size===3;
 }
@@ -110,7 +115,7 @@ function initial(count=5,chosenColors){
   const owner=shuffle(territories.map((_,i)=>allocation[i%allocation.length]));
   const order=shuffle([...players]);
   const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,airTarget:null,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
-  s.hands=players.map(()=>[]);s.deck=shuffle(territories.map((_,i)=>i));s.discard=[];s.trades=0;s.conquered=false;
+  s.hands=players.map(()=>[]);s.deck=shuffle([...territories.map((_,i)=>i),...Array.from({length:jokerCount},(_,k)=>firstJoker+k)]);s.discard=[];s.trades=0;s.conquered=false;
   s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;
   s.occupation=null;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);return s;
 }

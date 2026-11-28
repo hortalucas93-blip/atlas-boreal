@@ -32,7 +32,7 @@ function paintMission(){
  el('mission-note').textContent=info?.note||'';
 }
 el('mission-reveal').onclick=()=>{revealed=!revealed;paintMission()};
-const symbols=[['✥','Rosa dos ventos'],['⚓','Âncora'],['♜','Torre']];
+const symbols=[['▲','Triângulo'],['●','Bola'],['■','Quadrado']];
 function setPane(name){
  if(mode&&mayPlay()&&tradeRequired())name='cards';
  revealed=false;
@@ -53,10 +53,10 @@ function paintHand(){
  const hand=myHand(),canTrade=mayPlay()&&(state.phase==='reforço'||tradeRequired());
  selectedCards=selectedCards.filter(id=>hand.includes(id));
  el('card-count').textContent=hand.length;el('trade-value').textContent='Próxima troca da mesa · +'+tradeValue(state.trades)+' tropas';
- el('hand-note').textContent=hand.length===0?'Conquiste um território e encerre o turno para receber sua primeira carta.':!canTrade?'Você pode trocar cartas durante os seus reforços.':(tradeRequired()?'Troca obrigatória. '+(state.phase==='reforço'?'':'As tropas entram no seu próximo reforço. '):'')+'Selecione três símbolos iguais ou um de cada.';
+ el('hand-note').textContent=hand.length===0?'Conquiste um território e encerre o turno para receber sua primeira carta.':!canTrade?'Você pode trocar cartas durante os seus reforços.':(tradeRequired()?'Troca obrigatória. '+(state.phase==='reforço'?'':'As tropas entram no seu próximo reforço. '):'')+'Selecione três símbolos iguais ou um de cada. O coringa vale por qualquer símbolo.';
  el('hand').innerHTML=hand.map(id=>{
-  const [icon,label]=symbols[id%3],selected=selectedCards.includes(id);
-  return '<button class="card" data-card="'+id+'" aria-pressed="'+selected+'" '+(!canTrade||pending||selectedCards.length===3&&!selected?'disabled':'')+'><span class="sigil" aria-hidden="true">'+icon+'</span><b>'+regions[id].name+'</b><small>'+label+'</small></button>';
+  const joker=isJoker(id),[icon,label]=joker?['★','Coringa']:symbols[id%3],selected=selectedCards.includes(id);
+  return '<button class="card" data-card="'+id+'" aria-pressed="'+selected+'" '+(!canTrade||pending||selectedCards.length===3&&!selected?'disabled':'')+'><span class="sigil" aria-hidden="true">'+icon+'</span><b>'+(joker?'Coringa':regions[id].name)+'</b><small>'+label+'</small></button>';
  }).join('');
  el('trade').disabled=pending||!canTrade||!validSet(selectedCards);el('trade').textContent='Trocar por '+tradeValue(state.trades)+' tropas';
  const first=Math.max(0,state.trades-1);
@@ -104,7 +104,7 @@ function pathBetween(a,b){
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-const background='<defs><pattern id="grid" width="48" height="40" patternUnits="userSpaceOnUse"><path d="M48 0H0V40" fill="none" stroke="#234461" stroke-width=".7"/></pattern></defs><rect width="1200" height="525" fill="#102c4c"/><rect width="1200" height="525" fill="url(#grid)"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="#90abc4"><path d="M0 -23L6 6L0 2L-6 6Z"/><text x="0" y="-28" text-anchor="middle" font-size="11">N</text></g>';
+const background='<defs><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#2c5a80" stroke-width="1.1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#2c5a80" stroke-width="1.1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#2c5a80" stroke-width="1.1"/></pattern></defs><rect width="1200" height="525" fill="#102c4c"/><rect width="1200" height="525" fill="url(#grid)"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="#90abc4"><path d="M0 -23L6 6L0 2L-6 6Z"/><text x="0" y="-28" text-anchor="middle" font-size="11">N</text></g>';
 const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#9abbd0" stroke-width="1.6" stroke-dasharray="4 4"/>').join('');
 const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
  +'<defs><path id="raised-territory"/></defs>'
@@ -169,7 +169,7 @@ function drawMap(){
    const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':borderColor;
    const aria=region.name+', '+names[owner]+', '+state.troops[i]+' tropas'+(attackable?', disponível para ataque':'');
    const outsideBonus=placingBonus&&!(state.continentReserve[region.continent]>0);
-   labels.push('<g opacity="'+(outsideBonus ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="5" fill="#15383a" stroke="'+(target?'#ffe18a':'#f6e8cb')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="11">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
+   labels.push('<g opacity="'+(outsideBonus ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="5" fill="#15383a" stroke="'+(target?'#ffe18a':'#f6e8cb')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="11" class="troop-count" data-count="'+i+'">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
    const dim=!aiming&&selectedContinent&&region.continent!==selectedContinent;
    return '<g class="zone" opacity="'+(outsideBonus ? 0.18 : (!placingBonus && dim ? 0.46 : 1))+'" data-i="'+i+'" role="button" tabindex="0" aria-label="'+aria+'"><title>'+aria+'</title><path class="land" d="'+outlines[i]+'" fill="'+colors[owner]+'" stroke="'+stroke+'" stroke-width="'+(target||origin===i?3:1.1)+'" stroke-linejoin="round"/></g>';
  }).join('');
@@ -187,14 +187,31 @@ function drawMap(){
 }
 let playing=false,battleTimer;
 let impact=null;
-const shakeFrames=[[0,0],[-3,1],[4,-2],[-3,1],[2,-1],[-1,0],[0,0]].map(([x,y])=>({transform:'translate('+x+'px,'+y+'px)'}));
+// Each territory trembles with a decaying jitter; the defender reacts harder, a moment later.
+function tremorFrames(strength){
+ const steps=16,frames=[];
+ for(let k=0;k<=steps;k++){
+   const decay=Math.pow(1-k/steps,1.7)*strength;
+   const x=Math.sin(k*2.9+.6)*decay,y=Math.cos(k*3.7)*decay*.8,r=Math.sin(k*1.9+1.2)*decay*.14;
+   frames.push({transform:'translate('+x.toFixed(2)+'px,'+y.toFixed(2)+'px) rotate('+r.toFixed(2)+'deg)'});
+ }
+ return frames;
+}
+function quakeWaves(attacker,defender){
+ return [
+   {id:attacker,delay:0,duration:480,frames:tremorFrames(3.4)},
+   {id:defender,delay:110,duration:640,frames:tremorFrames(8.5)}
+ ];
+}
 function shakeTerritory(){
  if(!impact||reduce.matches)return;
  const elapsed=performance.now()-impact.start;
- if(elapsed>=720)return;
- for(const layer of graphics.querySelectorAll('[data-i="'+impact.id+'"],[data-target="'+impact.id+'"]')){
-   const animation=layer.animate(shakeFrames,{duration:340,delay:150,easing:'ease-out'});
-   animation.currentTime=elapsed;
+ for(const wave of impact.waves){
+   if(elapsed>=wave.delay+wave.duration)continue;
+   for(const layer of graphics.querySelectorAll('[data-i=\"'+wave.id+'\"],[data-target=\"'+wave.id+'\"]')){
+     const animation=layer.animate(wave.frames,{duration:wave.duration,delay:wave.delay,easing:'linear'});
+     animation.currentTime=elapsed;
+   }
  }
 }
 function impactPoint(id){
@@ -209,6 +226,23 @@ function impactPoint(id){
    }
  }
  return path.getPointAtLength(path.getTotalLength()/2);
+}
+// Shock rings ripple out from the defender's outline; fissures split the land from the impact point.
+function quakeMarkup(x,y,id){
+ const rings=[[.1,2.6,'#fff4c4'],[.26,1.5,'#ffe7a0']].map(([delay,width,color])=>
+   '<path class="quake-ring" style="--d:'+delay+'s;transform-origin:'+x+'px '+y+'px" d="'+outlines[id]+'" fill="none" stroke="'+color+'" stroke-width="'+width+'" stroke-linejoin="round"/>').join('');
+ let seed=id*97+13;const rand=()=>((seed=(seed*16807)%2147483647)/2147483647);
+ const cracks=Array.from({length:6},(_,i)=>{
+   const base=(i/6)*Math.PI*2+(rand()-.5)*.6;
+   let px=x,py=y,d='M'+x.toFixed(1)+' '+y.toFixed(1);
+   for(let s=1;s<=4;s++){
+     const ang=base+(rand()-.5)*.7,seg=3+s*2.6;
+     px+=Math.cos(ang)*seg;py+=Math.sin(ang)*seg;
+     d+=' L'+px.toFixed(1)+' '+py.toFixed(1);
+   }
+   return '<path class="crack" style="--d:'+(.05+i*.03).toFixed(2)+'s" pathLength="1" d="'+d+'" fill="none" stroke="#2b1408" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>';
+ }).join('');
+ return '<g class="quake">'+rings+cracks+'</g>';
 }
 function blastMarkup(x,y,air){
  const sparks=Array.from({length:12},(_,i)=>{
@@ -251,11 +285,11 @@ function paintBattle(event,animate){
 function showBattle(event){
  clearTimeout(battleTimer);if(!event){playing=false;impact=null;overlay.replaceChildren();return}playing=true;
  const {x,y}=impactPoint(event.b),d=pathBetween(event.a,event.b);
- const duration=reduce.matches?260:820;
- impact={id:event.b,start:performance.now()};
+ const duration=reduce.matches?260:960;
+ impact={waves:quakeWaves(event.a,event.b),start:performance.now()};
  const trail='<path d="'+d+'" fill="none" class="battle-trail" pathLength="1" stroke="#fff1ad" stroke-width="3" stroke-linecap="round"/>';
  const outline='<path class="impact-outline" d="'+outlines[event.b]+'" fill="none" stroke="#903a20" stroke-width="3" stroke-linejoin="round"/>';
- overlay.innerHTML=reduce.matches?outline:'<defs><radialGradient id="fireball" cx="45%" cy="43%" r="58%"><stop offset="0" stop-color="#fffad0"/><stop offset=".36" stop-color="#ffd258"/><stop offset=".72" stop-color="#fa741d"/><stop offset="1" stop-color="#b63720" stop-opacity=".55"/></radialGradient></defs>'+trail+blastMarkup(x,y,event.weapon==='ar');
+ overlay.innerHTML=reduce.matches?outline:'<defs><radialGradient id="fireball" cx="45%" cy="43%" r="58%"><stop offset="0" stop-color="#fffad0"/><stop offset=".36" stop-color="#ffd258"/><stop offset=".72" stop-color="#fa741d"/><stop offset="1" stop-color="#b63720" stop-opacity=".55"/></radialGradient></defs>'+trail+quakeMarkup(x,y,event.b)+blastMarkup(x,y,event.weapon==='ar');
  shakeTerritory();
  paintBattle(event,true);
  el('msg').textContent=regions[event.a].name+' → '+regions[event.b].name+' · '+event.result+'.';
@@ -282,11 +316,23 @@ function placePicker(){
  picker.style.left=Math.max(6,Math.min(frame.width-w-8,left))+'px';
  picker.style.top=Math.max(area.top-frame.top+3,Math.min(area.bottom-frame.top-h-3,py-h/2))+'px';
 }
+function paintTroopPreview(){
+ const live=!picker.hidden&&!state.occupation&&destination!==null;
+ for(const counter of graphics.querySelectorAll('.troop-count')){
+   const i=Number(counter.dataset.count);
+   let value=state.troops[i];
+   if(live){
+     if(i===destination)value+=quantity;
+     if(state.phase==='manobra'&&origin!==null&&i===origin)value-=quantity;
+   }
+   counter.textContent=value;
+ }
+}
 function paintPicker(){
  const occupy=Boolean(state.occupation),min=occupy?0:1;
  picker.classList.toggle('conquest-picker',occupy);
  picker.hidden=destination===null||!mayPlay()||tradeRequired()||(!occupy&&!['reforço','manobra'].includes(state.phase));
- if(picker.hidden)return;
+ if(picker.hidden){paintTroopPreview();return}
  const deploy=state.phase==='reforço',max=pickerLimit();
  quantity=Math.max(min,Math.min(quantity,max));
  el('picker-phase').textContent=occupy?'Conquista · tropas extras':deploy?(state.continentReserve?.[regions[destination].continent]>0?'Bônus de '+regions[destination].continent:'Distribuir reforços livres'):'Reposicionar tropas';
@@ -309,6 +355,7 @@ function paintPicker(){
  const src=deploy?max:state.troops[origin],dst=state.troops[destination];
  el('picker-totals').innerHTML='<div><span>'+(deploy?'Disponíveis aqui':regions[origin].name)+'</span><b>'+src+' → '+(src-quantity)+'</b></div><div><span>'+regions[destination].name+'</span><b>'+dst+' → '+(dst+quantity)+'</b></div>';
  placePicker();
+ paintTroopPreview();
 }
 function changeQuantity(n){if(!pending&&!picker.hidden){quantity=n;paintPicker()}}
 function paintDeploymentSelection(){
@@ -354,6 +401,30 @@ function showManeuver(){
  el('tip').textContent=origin===null?'Escolha um território seu com tropas disponíveis.':destination===null?regions[origin].name+' → escolha um vizinho aliado destacado. Clique na origem de novo para cancelar.':regions[origin].name+' → '+regions[destination].name+' · clique no destino ou na origem para cancelar, ou escolha outro vizinho';
  el('actions').replaceChildren();
 }
+function troopTotal(player){return state.owner.reduce((sum,owner,i)=>owner===player?sum+state.troops[i]:sum,0)}
+// Radar: a thin ring split into one arc per army, sized by its territories.
+// The arrow inside the disc points at the army whose turn it is.
+function paintRadar(){
+ const face=el('radar-face'),arrow=el('radar-arrow');if(!face||!arrow)return;
+ const total=state.owner.length;
+ const stops=[];let at=0,mid=null;
+ for(const p of state.order){
+   const n=state.owner.filter(o=>o===p).length;
+   if(!n)continue;
+   const from=at/total;at+=n;const to=at/total;
+   const active=p===state.turn&&state.winner===null;
+   if(active)mid=-Math.PI/2+(from+to)/2*Math.PI*2;
+   stops.push(colors[p]+(active?'':'73')+' '+(from*100).toFixed(2)+'% '+(to*100).toFixed(2)+'%');
+ }
+ face.style.background=stops.length?'conic-gradient('+stops.join(',')+')':'none';
+ const mask='radial-gradient(circle closest-side,transparent 79%,#000 81%,#000 97%,transparent 99%)';
+ face.style.webkitMask=mask;face.style.mask=mask;
+ if(mid===null){arrow.hidden=true;return}
+ arrow.hidden=false;
+ arrow.style.left=(50+22*Math.cos(mid)).toFixed(2)+'%';
+ arrow.style.top=(50+22*Math.sin(mid)).toFixed(2)+'%';
+ arrow.style.transform='translate(-50%,-50%) rotate('+(mid*180/Math.PI+90).toFixed(1)+'deg)';
+}
 function paintScoreboard(territoryCounts,waiting){
  const cards=networkGame()?state.handCounts:state.hands.map(hand=>hand.length);
  el('scoreboard-rows').innerHTML=state.order.map((player,index)=>{
@@ -366,7 +437,7 @@ function paintScoreboard(territoryCounts,waiting){
    return '<tr'+(isTurn?' aria-current="step"':'')+'><td>'+(index+1)+'º</td>'+
      '<th scope="row"><span class="army-dot" style="background:'+colors[player]+'"></span>'+escapedName(player)+
      (status?'<span class="score-status">'+status+'</span>':'')+'</th>'+
-     '<td>'+cards[player]+'</td><td>'+territoryCounts[player]+'</td></tr>';
+     '<td>'+cards[player]+'</td><td>'+troopTotal(player)+'</td><td>'+territoryCounts[player]+'</td></tr>';
  }).join('');
 }
 let victoryShown=false;
@@ -405,6 +476,11 @@ function celebrateVictory(){
  victoryShown=true;dialog.showModal();
 }
 el('dismiss-victory').onclick=()=>el('victory').close();
+// Dark army colours (like Grafite) get a light accent so the active phase stays readable.
+function relativeLuminance(hex){
+ const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));
+ return .2126*r+.7152*g+.0722*b;
+}
 function render(){
  const p=state.turn,deploy=state.phase==='reforço',active=mayPlay();
  const occupation=state.occupation;
@@ -414,6 +490,7 @@ function render(){
  }
  if(lastTurn!==p){selectedCards=[];if(lastTurn===null||openedPane!=='scoreboard')setPane(null);lastTurn=p}
  el('turn-panel').style.setProperty('--army',colors[p]);
+ el('turn-panel').style.setProperty('--accent',relativeLuminance(colors[p])<.08?'#f4e6c2':'');
  el('status-turn').textContent=commander(p);
  el('status-phase').textContent=state.winner!==null?'Vitória':state.round===1?'Rodada inicial':'Rodada '+state.round;
  for(const step of el('phase-track').children){
@@ -438,6 +515,7 @@ function render(){
  const territoryCounts=Array(count).fill(0);
  for(const owner of state.owner)territoryCounts[owner]++;
  paintScoreboard(territoryCounts,waiting);
+ paintRadar();
  el('roster').innerHTML=names.slice(0,count).map((n,i)=>'<div class="playerline"><span><span class="chip" style="background:'+colors[i]+'">'+n[0]+'</span>'+escapedName(i)+'</span><span class="score">'+territoryCounts[i]+'</span></div>').join('');
  const attack=state.phase==='ataque';
  const selector=el('attack-selector'),advance=el('advance-phase');
