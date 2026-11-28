@@ -165,7 +165,8 @@ function drawMap(){
      if(remaining>0)bonusBorders+='<path d="'+continentBorders[continent]+'"/>';
    }
  }
- graphics.innerHTML=background+lands+'<g pointer-events="none">'+routes+'</g><g pointer-events="none" fill="none" stroke="#ffdf88" stroke-width="2.5" stroke-linejoin="round">'+bonusBorders+'</g>'+border+'<g pointer-events="none" stroke-linejoin="round">'+targets.join('')+'</g>'+reliefLayer+labels.join('')+Object.keys(continentCaptions).map(caption).join('');
+ const continentalDivide='<path d="'+eurasiaBoundary+'" stroke="#0b1f36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" pointer-events="none"/>';
+ graphics.innerHTML=background+lands+continentalDivide+'<g pointer-events="none">'+routes+'</g><g pointer-events="none" fill="none" stroke="#ffdf88" stroke-width="2.5" stroke-linejoin="round">'+bonusBorders+'</g>'+border+'<g pointer-events="none" stroke-linejoin="round">'+targets.join('')+'</g>'+reliefLayer+labels.join('')+Object.keys(continentCaptions).map(caption).join('');
  paintRelief();
  shakeTerritory();
 }
