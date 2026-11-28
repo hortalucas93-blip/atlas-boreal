@@ -66,8 +66,8 @@ let selectedContinent=null;
 // Place the captions beside the land so that troop counters remain clickable.
 const continentCaptions={
  'América do Norte':[177,274,154],'América do Sul':[231,385,140],
- 'Europa':[600,63,90],'África':[560,465,87],
- 'Ásia':[1092,150,78],'Oceania':[1057,477,98]
+ 'Europa':[583,65,90],'África':[560,465,87],
+ 'Ásia':[1138,169,78],'Oceania':[1057,477,98]
 };
 function caption(name){
  const [x,y,w]=continentCaptions[name],bonus=continentBonuses[name],selected=name===selectedContinent;
@@ -145,7 +145,7 @@ function drawMap(){
  const placingBonus=state.phase==='reforço'&&state.winner===null&&Object.values(state.continentReserve||{}).some(n=>n>0);
  const lands=regions.map((region,i)=>{
    const [x,y]=region.center,[dx,dy]=labelOffsets[i]||[0,19],owner=state.owner[i];
-   const target=origin!==null&&(state.phase==='ataque'&&owner!==state.turn&&reachable(origin,i,weapon)||state.phase==='manobra'&&owner===state.turn&&neighbors[origin].has(i));
+   const target=origin!==null&&(state.phase==='ataque'&&owner!==state.turn&&reachable(origin,i,weapon)&&(weapon!=='ar'||canTargetByAir(state,i))||state.phase==='manobra'&&owner===state.turn&&neighbors[origin].has(i));
    const attackable=aiming&&target;
    if(attackable){
      targets.push('<g class="target-mark" data-target="'+i+'"><path d="'+outlines[i]+'" fill="none" stroke="#182933" stroke-width="5.2"/><path d="'+outlines[i]+'" fill="none" stroke="#fff6ce" stroke-width="2.2" stroke-dasharray="7 3"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#15242c" stroke-width="5"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#fff5bd" stroke-width="2.3"/></g>');
@@ -422,7 +422,7 @@ function render(){
  selector.hidden=!attack||!active;
  for(const button of selector.children){
    button.setAttribute('aria-pressed',String(button.dataset.mode===weapon));
-   button.disabled=pending||!!turboRun||(button.dataset.mode==='ar'&&!state.air);
+   button.disabled=pending||!!turboRun||(button.dataset.mode==='ar'&&state.airTarget!=null&&state.owner[state.airTarget]===p);
  }
  advance.hidden=!active||deploy;
  advance.disabled=pending||!!turboRun;
@@ -431,6 +431,9 @@ function render(){
  el('actions').replaceChildren();
  if(state.phase==='manobra')showManeuver();
  el('phase-help').textContent=state.winner!==null?state.victoryReason:!active?inactiveHint :deploy?(state.round===1?'Distribua a reserva. A vez passa ao posicionar a última tropa.':'Distribua a reserva para começar a atacar.') :state.phase==='ataque'?(origin===null?'Escolha sua origem e depois um alvo rival.':'Ataque de '+regions[origin].name+' · clique em um alvo contornado.') :el('tip').textContent;
+ if(active&&attack&&weapon==='ar'&&state.airTarget!=null){
+   el('phase-help').textContent='Alvo aéreo deste turno: '+regions[state.airTarget].name+'.';
+ }
  if(active&&deploy){
    const grants=Object.entries(state.continentReserve||{}).filter(([,n])=>n>0);
    if(grants.length)el('phase-help').textContent='Posicione primeiro: '+grants.map(([region,n])=>region+' +'+n).join(' · ')+' · Depois: '+freeReserve(state)+' livres';
@@ -475,7 +478,7 @@ async function act(m,a,b,count){
    else{move(state,state.turn,m,a,b,count);state.rev++}
    const keepOrigin=['terra','ar','ocupar'].includes(m)&&state.phase==='ataque'&&state.winner===null&&state.troops[a]>=2;
    origin=keepOrigin?a:null;
-   destination=null;weapon='terra';notice='';return true;
+   destination=null;weapon=m==='ar'&&state.owner[b]!==state.turn?'ar':'terra';notice='';return true;
  }catch(e){notice=e.message}finally{pending=false;render()}
 }
 let turboArmed=false,turboRun=null;

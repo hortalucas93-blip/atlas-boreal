@@ -5,6 +5,9 @@ const armyNames=['Vermelho','Verde','Azul claro','Roxo escuro','Amarelo','Laranj
 function armyName(s,player){return armyNames[s.armyColors?.[player]??player]}
 const neighbors = territories.map(()=>new Set());
 for(const [a,b] of geography.links){neighbors[a].add(b); neighbors[b].add(a)}
+function canTargetByAir(s,b){
+  return s.airTarget==null||s.airTarget===b;
+}
 function reachable(a,b,weapon){
   if(neighbors[a].has(b))return true;
   return weapon==='ar' && [...neighbors[a]].some(n=>neighbors[n].has(b));
@@ -105,7 +108,7 @@ function initial(count=5,chosenColors){
   const allocation=shuffle([...players]);
   const owner=shuffle(territories.map((_,i)=>allocation[i%allocation.length]));
   const order=shuffle([...players]);
-  const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,air:true,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
+  const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,airTarget:null,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
   s.hands=players.map(()=>[]);s.deck=shuffle(territories.map((_,i)=>i));s.discard=[];s.trades=0;s.conquered=false;
   s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;
   s.occupation=null;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);return s;
@@ -121,7 +124,7 @@ function nextTurn(s){
     if(index===0)s.round++;
     s.turn=s.order[index];
   }while(!s.owner.includes(s.turn));
-  s.phase='reforço';s.movable=null;s.air=true;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);
+  s.phase='reforço';s.movable=null;s.airTarget=null;s.turnEndsAt=Date.now()+turnDuration;refreshReserve(s);
 }
 function expireTurn(s){
   if(s.winner!==null||Date.now()<s.turnEndsAt)return false;
@@ -198,8 +201,9 @@ function applyMove(s,p,m,a,b,count){
   }
   if(s.phase!=='ataque')throw Error('Distribua a reserva antes de atacar.');
   if(!['terra','ar'].includes(m)||!Number.isInteger(b)||!territories[b]||s.owner[b]===p||s.troops[a]<2)throw Error('Escolha uma origem com duas tropas e um alvo rival.');
-  if(!reachable(a,b,m)||m==='ar'&&!s.air)throw Error('Este alvo está fora do alcance.');
-  if(m==='ar')s.air=false;
+  if(m==='ar'&&!canTargetByAir(s,b))throw Error('Neste turno o alvo aéreo é '+territories[s.airTarget].name+'.');
+  if(!reachable(a,b,m))throw Error('Este alvo está fora do alcance.');
+  if(m==='ar')s.airTarget=b;
   const sides=m==='ar'?8:6;
   const roll=faces=>1+Math.floor(Math.random()*faces);
   const rollArmy=(troops,faces)=>Array.from({length:Math.min(troops,3)},()=>roll(faces));
@@ -268,10 +272,11 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
       for(let b=0;b<territories.length;b++){
         if(s.owner[b]===player)continue;
         const land=neighbors[a].has(b);
-        if(!land&&(!s.air||!reachable(a,b,'ar')))continue;
+        const air=canTargetByAir(s,b)&&reachable(a,b,'ar');
+        if(!land&&!air)continue;
         if(s.troops[b]>s.troops[a])continue;
         const value=Math.min(6,s.troops[a])-2*s.troops[b]+targetValue(b)+(land?0.5:0);
-        if(value>score){score=value;best=[s.air&&(!land||s.troops[b]>=3)?'ar':'terra',a,b]}
+        if(value>score){score=value;best=[air&&(!land||s.troops[b]>=3)?'ar':'terra',a,b]}
       }
     }
   }
