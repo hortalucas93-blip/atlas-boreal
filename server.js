@@ -71,4 +71,4 @@ if(req.url==='/move'){
 }else if(req.url!=='/state')return json(404,{});
 json(200,{state:visibleState(state,seat),joined:seats.length,serverNow:Date.now()});
 }catch(e){json(400,{error:e.message})}});
-const port=Number(process.env.ATLAS_PORT||3037);server.listen(port,process.env.ATLAS_BIND||'0.0.0.0',()=>{console.log('Atlas Boreal: http://127.0.0.1:'+port);for(const [name,interfaces] of Object.entries(os.networkInterfaces()))for(const nic of interfaces||[])if(nic.family==='IPv4'&&!nic.internal)console.log(name+'   http://'+nic.address+':'+port);console.log('Mantenha esta janela aberta durante a partida.')});
+const port=Number(process.env.ATLAS_PORT||3037);server.listen(port,process.env.ATLAS_BIND||'0.0.0.0',()=>{console.log('WAR 2: http://127.0.0.1:'+port);for(const [name,interfaces] of Object.entries(os.networkInterfaces()))for(const nic of interfaces||[])if(nic.family==='IPv4'&&!nic.internal)console.log(name+'   http://'+nic.address+':'+port);console.log('Mantenha esta janela aberta durante a partida.')});

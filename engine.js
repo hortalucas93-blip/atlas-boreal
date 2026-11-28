@@ -203,6 +203,7 @@ function applyMove(s,p,m,a,b,count){
     if(!Number.isInteger(b)||s.owner[b]!==p||!neighbors[a].has(b))throw Error('O destino precisa ser um território aliado vizinho.');
     if(!Number.isInteger(count)||count<1||count>s.movable[a]||count>=s.troops[a])throw Error('Escolha uma quantidade disponível e deixe uma tropa na origem.');
     s.troops[a]-=count;s.troops[b]+=count;s.movable[a]-=count;
+    s.lastMove={id:(s.lastMove?.id||0)+1,from:a,to:b,amount:count};
     s.log=territories[a].name+' → '+territories[b].name+' · '+count+(count===1?' tropa reposicionada.':' tropas reposicionadas.');return;
   }
   if(m==='reforçar' && s.phase==='reforço' && s.reserve>0){
