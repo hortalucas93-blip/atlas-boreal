@@ -91,6 +91,17 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <button id="leave-lobby" type="button">Voltar</button>
   </section>
 </div></dialog>
+<dialog id="new-armies" aria-labelledby="armies-title" aria-describedby="armies-player armies-total">
+  <form method="dialog">
+    <button class="armies-close" aria-label="Fechar aviso de turno">×</button>
+    <h2 id="armies-title">Novos exércitos</h2>
+    <div class="armies-divider" aria-hidden="true"><span>★</span></div>
+    <p id="armies-player"></p>
+    <div id="armies-breakdown"></div>
+    <p id="armies-total"></p>
+    <button class="armies-ok" autofocus>OK</button>
+  </form>
+</dialog>
 <dialog id="victory" aria-labelledby="victory-name" aria-describedby="victory-goal">
   <div class="victory-card">
     <div class="victory-seal" aria-hidden="true">✦</div>

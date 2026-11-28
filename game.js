@@ -5,7 +5,12 @@ const hosted=location.protocol.startsWith('http');
 let mode=null;
 function networkGame(){return mode==='network'}
 function viewer(){return networkGame()?seat:mode==='solo'?0:state.turn}
-function commander(i){return names[i]+(mode==='solo'?(i===0?' · você':' · CPU'):'')}
+function commander(i){return (state.playerNames?.[i]||'Jogador '+(i+1))+' · '+names[i]}
+function escapedName(i){
+ const span=document.createElement('span');
+ span.textContent=commander(i);
+ return span.innerHTML;
+}
 let state=initial(),seat=-1,token=hosted?sessionStorage.getItem('atlasKey'):null,joined=0;
 let origin=null,destination=null,weapon='terra',notice='',pending=false,zoom=1,shownBattle=0;
 const graphics=el('map'),overlay=el('overlay'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -60,9 +65,9 @@ const labelOffsets={11:[-40,-6],12:[-36,14],13:[6,19],14:[-5,-19],15:[18,16],29:
 let selectedContinent=null;
 // Place the captions beside the land so that troop counters remain clickable.
 const continentCaptions={
- 'América do Norte':[213,33,154],'América do Sul':[264,394,140],
- 'Europa':[575,47,90],'África':[543,368,87],
- 'Ásia':[913,35,78],'Oceania':[984,471,98]
+ 'América do Norte':[177,274,154],'América do Sul':[231,385,140],
+ 'Europa':[600,63,90],'África':[560,465,87],
+ 'Ásia':[1092,150,78],'Oceania':[1057,477,98]
 };
 function caption(name){
  const [x,y,w]=continentCaptions[name],bonus=continentBonuses[name],selected=name===selectedContinent;
@@ -78,13 +83,13 @@ function toggleContinent(name){
 }
 function pathBetween(a,b){
  const [x,y]=regions[a].center,[u,v]=regions[b].center;
- if(Math.abs(x-u)>780){
+ if(Math.abs(x-u)>700){
    const left=x<u, exit=left?0:1200,enter=1200-exit,mid=(y+v)/2-16;
    return 'M'+x+' '+y+'Q'+((x+exit)/2)+' '+mid+' '+exit+' '+mid+'M'+enter+' '+mid+'Q'+((enter+u)/2)+' '+mid+' '+u+' '+v;
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-const background='<defs><pattern id="grid" width="48" height="40" patternUnits="userSpaceOnUse"><path d="M48 0H0V40" fill="none" stroke="#aac3bb" stroke-width=".7"/></pattern></defs><rect width="1200" height="525" fill="#dee9e2"/><rect width="1200" height="525" fill="url(#grid)"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="451" y="272">Atlântico</text><text x="829" y="405">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="#607b77"><path d="M0 -23L6 6L0 2L-6 6Z"/><text x="0" y="-28" text-anchor="middle" font-size="11">N</text></g>';
+const background='<defs><pattern id="grid" width="48" height="40" patternUnits="userSpaceOnUse"><path d="M48 0H0V40" fill="none" stroke="#aac3bb" stroke-width=".7"/></pattern></defs><rect width="1200" height="525" fill="#dee9e2"/><rect width="1200" height="525" fill="url(#grid)"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="#607b77"><path d="M0 -23L6 6L0 2L-6 6Z"/><text x="0" y="-28" text-anchor="middle" font-size="11">N</text></g>';
 const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#688b8d" stroke-width="1.6" stroke-dasharray="4 4"/>').join('');
 const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
  +'<defs><path id="raised-territory"/></defs>'
@@ -336,12 +341,37 @@ function paintScoreboard(territoryCounts,waiting){
    else if(waiting&&player>=joined)status='Lugar livre';
    else if(isTurn)status='Jogando';
    return '<tr'+(isTurn?' aria-current="step"':'')+'><td>'+(index+1)+'º</td>'+
-     '<th scope="row"><span class="army-dot" style="background:'+colors[player]+'"></span>'+commander(player)+
+     '<th scope="row"><span class="army-dot" style="background:'+colors[player]+'"></span>'+escapedName(player)+
      (status?'<span class="score-status">'+status+'</span>':'')+'</th>'+
      '<td>'+cards[player]+'</td><td>'+territoryCounts[player]+'</td></tr>';
  }).join('');
 }
 let victoryShown=false;
+let announcedTurn='';
+function announceTurn(){
+ const dialog=el('new-armies');
+ if(!mode||state.phase!=='reforço'||state.winner!==null){
+   if(dialog.open)dialog.close();
+   return;
+ }
+ const key=matchNumber+'/'+state.round+'/'+state.turn;
+ if(announcedTurn===key||setup.open)return;
+ announcedTurn=key;
+ const player=state.turn,owned=state.owner.filter(owner=>owner===player).length;
+ dialog.style.setProperty('--turn-color',colors[player]);
+ el('armies-player').textContent='Vez de '+commander(player);
+ const lines=[];
+ for(const [continent,bonus] of Object.entries(state.continentReserve||{})){
+   if(bonus>0)lines.push(bonus+' por dominar '+continent);
+ }
+ const free=freeReserve(state);
+ lines.push(free===baseAllowance(state)?free+' por ter '+owned+' territórios':free+' de reforço livre disponível');
+ el('armies-breakdown').replaceChildren(...lines.map(line=>{
+   const row=document.createElement('p');row.textContent=line;return row;
+ }));
+ el('armies-total').textContent=state.reserve+(state.reserve===1?' exército para posicionar':' exércitos para posicionar');
+ if(!dialog.open)dialog.showModal();
+}
 function celebrateVictory(){
  if(state.winner===null||victoryShown||setup.open||!mode)return;
  const p=state.winner,dialog=el('victory');
@@ -376,7 +406,7 @@ function render(){
  el('continent-list').innerHTML=continentalControl(state).map(c=>'<button class="playerline" data-continent="'+c.name+'" aria-pressed="'+(selectedContinent===c.name)+'"><span>'+c.name+(c.complete?' <span class="held">✓ '+names[p]+'</span>':'')+'</span><b class="score">+'+c.bonus+'</b></button>').join('');
  el('round').textContent='Rodada '+String(state.round).padStart(2,'0');
  el('turn-order').textContent=state.order.map(commander).join(' → ');
- el('emblem').style.color=colors[p];el('turn').textContent=state.winner===null?names[p]:names[state.winner]+' venceu';
+ el('emblem').style.color=colors[p];el('turn').textContent=state.winner===null?commander(p):commander(state.winner)+' venceu';
  el('phase').textContent=state.winner!==null?state.victoryReason:deploy?'Reserva · '+state.reserve+(state.reserve===1?' tropa':' tropas'):'Fase de ataque';
  el('reserve').innerHTML=deploy?Array.from({length:Math.min(20,Math.max(allowance(state),state.reserve))},(_,i)=>'<span class="pip '+(i<state.reserve?'full':'')+'"></span>').join(''):'';
  el('tip').textContent=!active?inactiveHint:deploy?'Clique em um território seu e ajuste a quantidade de reforços pelas setas.':origin===null?'Escolha uma origem com pelo menos duas tropas.':'Origem: '+regions[origin].name+'. Clique em um alvo destacado.';
@@ -384,7 +414,7 @@ function render(){
  const territoryCounts=Array(count).fill(0);
  for(const owner of state.owner)territoryCounts[owner]++;
  paintScoreboard(territoryCounts,waiting);
- el('roster').innerHTML=names.slice(0,count).map((n,i)=>'<div class="playerline"><span><span class="chip" style="background:'+colors[i]+'">'+n[0]+'</span>'+commander(i)+'</span><span class="score">'+territoryCounts[i]+'</span></div>').join('');
+ el('roster').innerHTML=names.slice(0,count).map((n,i)=>'<div class="playerline"><span><span class="chip" style="background:'+colors[i]+'">'+n[0]+'</span>'+escapedName(i)+'</span><span class="score">'+territoryCounts[i]+'</span></div>').join('');
  const attack=state.phase==='ataque';
  const selector=el('attack-selector'),advance=el('advance-phase');
  selector.hidden=!attack||!active;
@@ -413,7 +443,7 @@ function render(){
    el('phase-help').textContent=turboRun?'Ataque em andamento. Clique em Parar turbo para interromper.':origin===null?'Turbo ligado. Escolha a origem e depois um alvo vizinho.':'Turbo ligado. Clique no alvo vizinho para repetir o ataque.';
    if(turboRun)for(const button of el('actions').querySelectorAll('button:not(#turbo)'))button.disabled=true;
  }
- drawMap();paintPicker();showDeployment();updateBattles();scheduleComputer();celebrateVictory();paintClock();
+ drawMap();paintPicker();showDeployment();updateBattles();scheduleComputer();announceTurn();celebrateVictory();paintClock();
 }
 let serverOffset=0,pausedAt=null;
 function paintClock(){
