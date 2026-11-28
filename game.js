@@ -86,6 +86,21 @@ function pathBetween(a,b){
 }
 const background='<defs><pattern id="grid" width="48" height="40" patternUnits="userSpaceOnUse"><path d="M48 0H0V40" fill="none" stroke="#aac3bb" stroke-width=".7"/></pattern></defs><rect width="1200" height="525" fill="#dee9e2"/><rect width="1200" height="525" fill="url(#grid)"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="451" y="272">Atlântico</text><text x="829" y="405">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="#607b77"><path d="M0 -23L6 6L0 2L-6 6Z"/><text x="0" y="-28" text-anchor="middle" font-size="11">N</text></g>';
 const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#688b8d" stroke-width="1.6" stroke-dasharray="4 4"/>').join('');
+const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
+ +'<defs><path id="raised-territory"/></defs>'
+ +'<use href="#raised-territory" transform="translate(1 2)" fill="#122d32" stroke="#122d32" stroke-width="2" opacity=".36"/>'
+ +'<use href="#raised-territory" fill="#375052" stroke="#263f42" stroke-width="2"/>'
+ +'<use id="relief-face" href="#raised-territory" transform="translate(0 -3)" stroke="#fff0bf" stroke-width="2"/></g>';
+function paintRelief(){
+ let territory=null;
+ if(state.winner===null&&state.phase==='ataque')territory=origin;
+ if(state.phase==='reforço'&&mayPlay())territory=destination;
+ const layer=el('territory-relief');
+ if(territory===null){layer.setAttribute('display','none');return}
+ el('raised-territory').setAttribute('d',outlines[territory]);
+ el('relief-face').setAttribute('fill',colors[state.owner[territory]]);
+ layer.removeAttribute('display');
+}
 function drawMap(){
  const labels=[],targets=[];
  const aiming=origin!==null&&state.phase==='ataque'&&state.winner===null;
@@ -96,15 +111,21 @@ function drawMap(){
    if(attackable){
      targets.push('<g class="target-mark" data-target="'+i+'"><path d="'+outlines[i]+'" fill="none" stroke="#182933" stroke-width="5.2"/><path d="'+outlines[i]+'" fill="none" stroke="#fff6ce" stroke-width="2.2" stroke-dasharray="7 3"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#15242c" stroke-width="5"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#fff5bd" stroke-width="2.3"/></g>');
    }
-   const stroke=origin===i||destination===i?'#122e34':target?'#ffdf88':'#f7f5de';
+   const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':'#f7f5de';
    const aria=region.name+', '+names[owner]+', '+state.troops[i]+' tropas'+(attackable?', disponível para ataque':'');
    labels.push('<g data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="5" fill="#15383a" stroke="'+(target?'#ffe18a':'#f6e8cb')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="Arial" font-weight="bold" font-size="11">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
    const dim=!aiming&&selectedContinent&&region.continent!==selectedContinent;
    return '<g class="zone" opacity="'+(dim?0.46:1)+'" data-i="'+i+'" role="button" tabindex="0" aria-label="'+aria+'"><title>'+aria+'</title><path class="land" d="'+outlines[i]+'" fill="'+colors[owner]+'" stroke="'+stroke+'" stroke-width="'+(target||origin===i?3:1.1)+'" stroke-linejoin="round"/></g>';
  }).join('');
  const border=selectedContinent?'<g class="continent-border" pointer-events="none" fill="none" stroke-linejoin="round"><path d="'+continentBorders[selectedContinent]+'" stroke="#173f42" stroke-width="5"/><path d="'+continentBorders[selectedContinent]+'" stroke="#ffe29b" stroke-width="2.4"/></g>':'';
- const relief=aiming?'<g class="attack-origin-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round"><defs><path id="raised-origin" d="'+outlines[origin]+'"/></defs><use href="#raised-origin" transform="translate(1 2)" fill="#122d32" stroke="#122d32" stroke-width="2" opacity=".36"/><use href="#raised-origin" fill="#375052" stroke="#263f42" stroke-width="2"/><use href="#raised-origin" transform="translate(0 -3)" fill="'+colors[state.owner[origin]]+'" stroke="#fff0bf" stroke-width="2"/></g>':'';
- graphics.innerHTML=background+lands+'<g pointer-events="none">'+routes+'</g>'+border+'<g pointer-events="none" stroke-linejoin="round">'+targets.join('')+'</g>'+relief+labels.join('')+Object.keys(continentCaptions).map(caption).join('');
+ let bonusBorders='';
+ if(state.phase==='reforço'&&mayPlay()&&freeReserve(state)===0){
+   for(const [continent,remaining] of Object.entries(state.continentReserve||{})){
+     if(remaining>0)bonusBorders+='<path d="'+continentBorders[continent]+'"/>';
+   }
+ }
+ graphics.innerHTML=background+lands+'<g pointer-events="none">'+routes+'</g><g pointer-events="none" fill="none" stroke="#ffdf88" stroke-width="2.5" stroke-linejoin="round">'+bonusBorders+'</g>'+border+'<g pointer-events="none" stroke-linejoin="round">'+targets.join('')+'</g>'+reliefLayer+labels.join('')+Object.keys(continentCaptions).map(caption).join('');
+ paintRelief();
  shakeTerritory();
 }
 let playing=false,battleTimer;
@@ -229,10 +250,16 @@ function paintPicker(){
  placePicker();
 }
 function changeQuantity(n){if(!pending&&!picker.hidden){quantity=n;paintPicker()}}
+function paintDeploymentSelection(){
+ paintRelief();
+ paintPicker();
+ if(!playing)el('msg').textContent=notice||state.log;
+}
 function cancelPicker(){
  if(pending||picker.hidden)return;
  if(state.occupation){act('ocupar',origin,destination,1);return}
- const last=destination;destination=null;quantity=1;notice='';render();
+ const last=destination;destination=null;quantity=1;notice='';
+ if(state.phase==='reforço')paintDeploymentSelection();else render();
  graphics.querySelector('.zone[data-i="'+last+'"]').focus({preventScroll:true});
 }
 function confirmQuantity(){
@@ -406,7 +433,7 @@ function pick(i){
    if(state.owner[i]!==state.turn){notice='Escolha um território da sua cor.';destination=null}
    else if(availableAt(state,i)===0){notice='Escolha um território de um continente com bônus disponível.';destination=null}
    else{destination=i;quantity=1;notice=''}
-   render();return;
+   paintDeploymentSelection();return;
  }
  if(state.phase==='manobra'){
    notice='';
