@@ -56,7 +56,7 @@ function validSet(cards){
   return symbols.size===1||symbols.size===3;
 }
 function dealMissions(players){
-  const pool=geography.missionDeck?[...geography.missionDeck]:[
+  const pool=geography.missionDeck?geography.missionDeck.filter(card=>card.type!=='eliminate'||players.includes(card.target)):[
     ...[['América do Norte','África'],['Europa','América do Sul'],['Oceania','África'],
       ['Ásia','América do Sul'],['Ásia','África'],['América do Norte','Oceania']].map(pair=>({type:'continents',pair})),
     ...[['Ásia','Oceania'],['Ásia','África'],['Europa','Oceania'],['América do Norte','América do Sul'],['Europa','América do Sul']].map(pair=>({type:'continents',pair,extra:true})),
@@ -66,11 +66,7 @@ function dealMissions(players){
   const missions=[];
   shuffle([...players]).forEach(player=>{
     const i=pool.findIndex(card=>card.type!=='eliminate'||card.target!==player);
-    const [card]=pool.splice(i,1);
-    if(card.type==='eliminate'&&card.target===undefined){
-      const rivals=players.filter(rival=>rival!==player);
-      missions[player]={...card,target:rivals[Math.floor(Math.random()*rivals.length)]};
-    }else missions[player]=card;
+    missions[player]=pool.splice(i,1)[0];
   });
   return missions;
 }

@@ -4,13 +4,13 @@ const europeMap = (() => {
   const groups = ['Ilhas Britânicas','Península Ibérica','Europa Nórdica','Europa Ocidental','Europa Central','Europa Oriental'];
   const [isles,iberia,north,west,central,east]=groups;
   const missionDeck=[
-    ...[[west,central],[east,north],[east,iberia],[east,isles],[central,north],[west,north]]
+    ...[[west,central],[east,north],[east,iberia],[central,north]]
       .map(pair=>({type:'continents',pair})),
-    ...[[isles,iberia],[iberia,west],[isles,north]]
+    ...[[isles,iberia],[iberia,west]]
       .map(pair=>({type:'continents',pair,extra:true})),
     {type:'territories',count:21},
     {type:'fortify',count:16},
-    {type:'eliminate',replacementCount:21}
+    ...[0,1,2,3].map(target=>({type:'eliminate',target,replacementCount:21}))
   ];
   const bonuses = Object.fromEntries(groups.map((name,i)=>[name,[1,2,3,4,5,6][i]]));
   const rows = [

@@ -1114,6 +1114,16 @@ function startMatch(choice,data,count,chosenColors){
  if(!data)state.playerNames=Array.from({length:count},(_,i)=>colorSetup?.playerNames[i]?.trim()||(choice==='solo'&&i>0?'Computador '+i:'Jogador '+(i+1)));
  const palette=state.armyColors??Array.from({length:count},(_,i)=>i);
  colors=[...palette.map(i=>armyPalette[i]),'#7c8184'];names=[...palette.map(i=>armyNames[i]),'Neutro'];
+ if(european){
+   const items=selectedMap.missionDeck.map(card=>{
+     const item=document.createElement('li');
+     item.textContent=card.type==='eliminate'&&card.target>=palette.length
+       ?'Eliminação do quarto exército (fora do sorteio com três participantes).'
+       :activeEngine.missionText(card,armyNames[palette[card.target]]);
+     return item;
+   });
+   el('objective-list').replaceChildren(...items);
+ }
  seat=data?data.seat:-1;joined=data?data.joined:count;
  latestMessage=readMessage=0;bubblesReady=false;el('chat-bubbles').replaceChildren();el('match-log').replaceChildren();el('match-text').value='';el('match-chat-error').textContent='';el('chat-unread').textContent='';
  el('match-chat-button').hidden=!networkGame()||seat<0||data?.chatEnabled===false;
@@ -1467,13 +1477,7 @@ el('map').setAttribute('aria-label',currentGameMode.name+' · territórios clic�
 if(european){
  setup.querySelector('.cover-tag').textContent='Conquiste a Europa, território por território.';
  el('starting-share').textContent='Com três participantes, cada exército começa com 12 territórios. Com quatro, cada um começa com 9.';
- el('mission-deal-rule').textContent='A carta de eliminação indica um rival sorteado. Se o seu alvo desistir ou outra cor o eliminar, o objetivo passa a ser controlar 21 territórios.';
- const list=el('objective-list');
- for(const card of selectedMap.missionDeck){
-   const item=document.createElement('li');
-   item.textContent=activeEngine.missionText(card);
-   list.append(item);
- }
+ el('mission-deal-rule').textContent='O baralho tem 8 cartas de conquista ou fortificação e 4 de eliminação. Cada exército em jogo fornece uma carta de eliminação com a sua cor. Com três participantes, entram 11 cartas no sorteio. O alvo é sempre outra cor. Se o seu alvo desistir ou outra cor o eliminar, a meta passa a ser controlar 21 territórios.';
  el('europe-objectives').hidden=false;
 }
 magnify(1);openSetup(Boolean(roomCode));render();
