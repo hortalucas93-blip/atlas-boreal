@@ -334,3 +334,54 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 @keyframes bubble-out{to{opacity:0;transform:translateY(-8px) scale(.92)}}
 @media(prefers-reduced-motion:reduce){.chat-bubble,#draw-panel.draw-panel,#chat-unread:not(:empty){animation:none}}
 @media(max-width:600px){.appbar .brand{font-size:0;gap:0}.appbar .brand b{font-size:24px}.appbar .zoom #scale{display:none}.appbar{gap:6px;padding-inline:10px}.match-actions button{min-width:36px;padding:0 9px}}
+
+/* campo de senha da sala protegida (antes ficava invisível por causa de "#setup input") */
+#setup.menu2 #gate-password{position:static;opacity:1;width:100%;height:46px;padding:0 14px;border:1px solid var(--m-line2);border-radius:12px;background:var(--m-bg);color:var(--m-ink);font:600 16px var(--f-ui);letter-spacing:.12em}
+#setup.menu2 #gate-password::placeholder{color:var(--m-dim);letter-spacing:0;font-weight:500}
+#setup.menu2 #gate-password:focus{outline:2px solid var(--m-gold);outline-offset:1px;border-color:var(--m-gold)}
+
+/* ===== Chance de conquista e botão de som ===== */
+#odds-chip{position:absolute;z-index:6;top:12px;left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto 1fr;column-gap:12px;align-items:center;padding:9px 18px 9px 14px;border-radius:16px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--m-line2);box-shadow:0 10px 30px #000a;pointer-events:none;max-width:min(92%,520px)}
+#odds-chip[hidden]{display:none}
+#odds-chip strong{grid-row:span 2;font:700 34px/1 var(--f-mono);color:var(--tone,var(--m-gold))}
+#odds-chip span{font:600 13px var(--f-ui);color:var(--m-ink)}
+#odds-chip small{font:500 11px var(--f-mono);color:var(--m-dim)}
+#odds-chip[data-tone=good]{--tone:var(--m-teal);border-color:#2f6b62}
+#odds-chip[data-tone=mid]{--tone:var(--m-gold);border-color:var(--m-gold-line)}
+#odds-chip[data-tone=bad]{--tone:#ff7a6b;border-color:#7a3a3d}
+#sound-toggle{min-width:40px;border-radius:99px;color:var(--m-ink)}
+#sound-toggle[hidden]{display:none}
+#sound-toggle[aria-pressed=false]{opacity:.6}
+
+/* ===== Destaques, revanche, tutorial e dificuldade ===== */
+.awards{list-style:none;margin:0 0 14px;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.awards li{display:grid;gap:2px;padding:10px 12px;border:1px solid var(--m-line2);border-radius:12px;background:#ffffff08}
+.awards span{font-size:20px}
+.awards b{font:700 10px var(--f-mono);letter-spacing:.12em;text-transform:uppercase;color:var(--m-gold)}
+.awards em{font:600 15px var(--f-display);font-style:normal;color:var(--m-ink)}
+.awards small{color:var(--m-dim);font-size:11.5px}
+#rematch{min-height:46px;padding:0 22px;border-radius:99px;background:var(--brass)!important;color:#241906!important;border:0!important;font-weight:800;margin-right:8px}
+#rematch[hidden]{display:none}
+#rematch:disabled{opacity:.6}
+#coach{position:absolute;z-index:6;left:12px;bottom:12px;max-width:min(360px,calc(100% - 24px));padding:14px 16px;border-radius:16px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid var(--m-gold-line);box-shadow:0 14px 40px #000b;animation:rise .25s ease-out}
+#coach[hidden]{display:none}
+#coach p{margin:0 0 10px;font:500 13.5px/1.45 var(--f-ui);color:var(--m-ink)}
+#coach div{display:flex;gap:8px}
+#coach button{border-radius:99px;padding:7px 14px;font-size:12.5px;background:transparent;border:1px solid var(--m-line2);color:var(--m-dim)}
+#coach #coach-ok{background:var(--brass);color:#241906;border:0;font-weight:800}
+#watch-room{min-height:44px;border-radius:12px;background:transparent;border:1px solid var(--m-line2);color:var(--m-dim)}
+#difficulty-field[hidden]{display:none}
+/* vitória: fundo opaco para o texto não brigar com o mapa */
+#victory{background:radial-gradient(circle at 50% 30%,#0f1c36f2,#050912f7)!important;backdrop-filter:blur(8px)}
+.awards li{background:#0e1524e6}
+
+/* Ações da sala online */
+#setup.menu2 #room-pane .room-actions,
+#setup.menu2 .cpu-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:8px}
+#room-pane details summary{cursor:pointer;color:var(--m-dim);font-size:13px}
+#room-pane details[open] summary{margin-bottom:10px}
+#setup.menu2 #host-controls{display:grid;gap:12px;margin:0 0 18px}
+#setup.menu2 #host-controls button,#setup.menu2 #lobby-difficulty{min-height:44px;border-radius:10px}
+#setup.menu2 #cpu-level{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--m-dim)}
+#setup.menu2 #start-room:disabled{background:var(--m-panel)!important;color:var(--m-dim)!important;box-shadow:none!important;opacity:.65}
+.lobby-row[data-state=cpu] .seat-tag{opacity:.85}

@@ -118,7 +118,7 @@ function initial(count=5,chosenColors,options={}){
   const order=shuffle([...players]);
   const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,airTarget:null,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
   s.jokers=Number.isInteger(options.jokers)?options.jokers:3;s.hands=players.map(()=>[]);s.deck=shuffle([...territories.map((_,i)=>i),...Array.from({length:s.jokers},(_,k)=>firstJoker+k)]);s.discard=[];s.trades=0;s.conquered=false;
-  s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;
+  s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;s.difficulty=['facil','medio','dificil'].includes(options.difficulty)?options.difficulty:'medio';s.stats={conquests:[],sixes:[],biggest:null};s.matchId=options.matchId||0;
   s.occupation=null;s.turnEndsAt=Date.now()+turnLength(s);s.history=[];s.historyCount=0;s.logSeen=null;recordHistory(s,null);refreshReserve(s);return s;
 }
 function visibleState(s,seat){
@@ -288,6 +288,9 @@ function applyMove(s,p,m,a,b,count){
   const rollArmy=(dice,faces)=>Array.from({length:dice},()=>roll(faces)).sort((a,b)=>b-a);
   const attackDice=rollArmy(Math.min(s.troops[a]-1,3),sides);
   const defenseDice=rollArmy(Math.min(s.troops[b],3),6);
+  const st=s.stats??={conquests:[],sixes:[],biggest:null};
+  attackDice.forEach(v=>{if(v===6)st.sixes[p]=(st.sixes[p]||0)+1});defenseDice.forEach(v=>{if(v===6)st.sixes[s.owner[b]]=(st.sixes[s.owner[b]]||0)+1});
+  if(!st.biggest||s.troops[a]>st.biggest.troops)st.biggest={p,a,b,troops:s.troops[a]};
   const attack=Math.max(...attackDice),defense=Math.max(...defenseDice),defender=s.owner[b];
   const pairs=Math.min(attackDice.length,defenseDice.length);
   let defenseLoss=0;
@@ -296,7 +299,7 @@ function applyMove(s,p,m,a,b,count){
   s.troops[a]-=attackLoss;s.troops[b]-=defenseLoss;
   let result='Baixas: ataque '+attackLoss+' · defesa '+defenseLoss;
   if(s.troops[b]===0){
-    s.owner[b]=p;s.troops[b]=1;s.troops[a]--;s.conquered=true;result='Território conquistado';
+    s.owner[b]=p;s.troops[b]=1;s.troops[a]--;s.conquered=true;result='Território conquistado';st.conquests[p]=(st.conquests[p]||0)+1;
     if(s.troops[a]>=2)s.occupation={from:a,to:b};
     if(defender<s.armyColors.length&&!s.owner.includes(defender)){s.eliminatedBy[defender]=p;receiveCards(s,p,s.hands[defender].splice(0))}
   }
@@ -304,8 +307,33 @@ function applyMove(s,p,m,a,b,count){
   if(s.battles.length>20)s.battles.shift();
   s.log=territories[a].name+' → '+territories[b].name+' · '+result+'.';
 }
+
+/* Probabilidade de combate: mesma regra de dados de move() */
+const oddsTables={},oddsMemo=new Map();
+function rollTable(n,m,sides){
+  const key=n+'-'+m+'-'+sides;if(oddsTables[key])return oddsTables[key];
+  const faces=(count,f)=>{let all=[[]];for(let i=0;i<count;i++){const next=[];for(const r of all)for(let v=1;v<=f;v++)next.push([...r,v]);all=next}return all.map(r=>r.sort((a,b)=>b-a))};
+  const pairs=Math.min(n,m),out=Array(pairs+1).fill(0),total=Math.pow(sides,n)*Math.pow(6,m);
+  for(const x of faces(n,sides))for(const y of faces(m,6)){let w=0;for(let i=0;i<pairs;i++)if(x[i]>y[i])w++;out[w]++}
+  return oddsTables[key]=out.map(c=>c/total);
+}
+function attackOdds(A,D,air){
+  const sides=air?8:6,mk=A+'/'+D+'/'+sides;if(oddsMemo.has(mk))return oddsMemo.get(mk);
+  const memo=new Map();
+  const conquer=(a,d)=>{
+    if(d<=0)return 1;if(a<2)return 0;
+    const k=a*10000+d;if(memo.has(k))return memo.get(k);
+    const n=Math.min(a-1,3),m=Math.min(d,3),pairs=Math.min(n,m);let p=0;
+    rollTable(n,m,sides).forEach((pr,w)=>{if(pr)p+=pr*conquer(a-(pairs-w),d-w)});
+    memo.set(k,p);return p;
+  };
+  const n=Math.min(A-1,3),m=Math.min(D,3),pairs=Math.min(n,m);let oneShot=0,expDef=0,expAtt=0;
+  rollTable(n,m,sides).forEach((pr,w)=>{expDef+=pr*w;expAtt+=pr*(pairs-w);if(w>=D)oneShot+=pr});
+  const result={conquer:air?oneShot:conquer(A,D),oneShot,expDef,expAtt};
+  if(oddsMemo.size>400)oddsMemo.clear();oddsMemo.set(mk,result);return result;
+}
 function computerMove(s,attacks=0,mandatoryTradesOnly=false){
-  const player=s.turn,mission=s.missions[player];
+  const player=s.turn,mission=s.missions[player],diff=s.difficulty||'medio';
   const owned=territories.map((_,i)=>i).filter(i=>s.owner[i]===player);
   const rivals=i=>[...neighbors[i]].filter(j=>s.owner[j]!==player);
   const third=mission.extra?missionStatus(s,player,mission).third:null;
@@ -329,7 +357,8 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
       const army=s.round===1?-s.troops[i]:Math.min(6,s.troops[i]);
       return 12+opportunity+Math.min(enemies.length,3)+army+(mission.type==='fortify'&&s.troops[i]===1?7:0);
     };
-    const site=owned.filter(i=>availableAt(s,i)>0).reduce((best,i)=>strength(i)>strength(best)?i:best);
+    const open=owned.filter(i=>availableAt(s,i)>0);
+    const site=diff==='facil'?open[Math.floor(Math.random()*open.length)]:open.reduce((best,i)=>strength(i)>strength(best)?i:best);
     const limit=availableAt(s,site);
     const amount=s.round===1?Math.min(limit,Math.max(2,Math.ceil(s.reserve/2))):limit;
     return ['reforçar',site,null,amount];
@@ -346,7 +375,7 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
     return ['ocupar',s.occupation.from,s.occupation.to,Math.min(3,s.troops[s.occupation.from])];
   }
   let best=null,score=-Infinity;
-  const attackLimit=Math.max(6,...owned.map(i=>s.troops[i]));
+  const attackLimit=diff==='facil'?2:Math.max(diff==='dificil'?10:6,...owned.map(i=>s.troops[i]));
   if(attacks<attackLimit){
     for(const a of owned){
       if(s.troops[a]<2)continue;
@@ -355,12 +384,13 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
         const land=neighbors[a].has(b);
         const air=canTargetByAir(s,b)&&reachable(a,b,'ar');
         if(!land&&!air)continue;
-        if(s.troops[b]>s.troops[a])continue;
-        const value=Math.min(6,s.troops[a])-2*s.troops[b]+targetValue(b)+(land?0.5:0);
+        let value;
+        if(diff==='dificil'){const o=attackOdds(s.troops[a],s.troops[b],!land);if(o.conquer<0.42)continue;value=o.conquer*10+targetValue(b)*2+(land?0.5:0)}
+        else{if(s.troops[b]>s.troops[a])continue;value=diff==='facil'?Math.random()*10:Math.min(6,s.troops[a])-2*s.troops[b]+targetValue(b)+(land?0.5:0)}
         if(value>score){score=value;best=[air&&(!land||s.troops[b]>=3)?'ar':'terra',a,b]}
       }
     }
   }
   return best||['manobrar'];
 }
-if(typeof module!=='undefined')module.exports={initial,move,reachable,visibleState,computerMove,armyNames,expireTurn,turnLength};
+if(typeof module!=='undefined')module.exports={attackOdds,initial,move,reachable,visibleState,computerMove,armyNames,expireTurn,turnLength};

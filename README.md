@@ -2,6 +2,12 @@
 
 Jogo de estratégia no mapa-múndi.
 
+## Jogar online
+
+Inicie o servidor com `npm start` e abra o endereço exibido no terminal. Para jogar em rede, use um endereço que os convidados também consigam acessar.
+
+Escolha **Online → Criar sala**. O lobby abre com o seu lugar reservado. Compartilhe o convite e use **Adicionar computador** ou **Remover computador** para ajustar a mesa. Cada convidado entra ao confirmar a própria cor. Com 3 a 6 participantes, contando pessoas e computadores, o criador pode clicar em **Começar partida**.
+
 ## Publicar no GitHub
 
 1. Crie um repositório vazio no GitHub, por exemplo `atlas-boreal`.

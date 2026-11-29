@@ -3,6 +3,8 @@ const armyPalette=['#e5101a','#262b36','#00b4d8','#8a35f0','#f7c400','#f46a0c'];
 let colors=armyPalette,names=armyNames;
 const hosted=location.protocol.startsWith('http');
 const roomCode=new URLSearchParams(location.search).get('sala')?.trim().toUpperCase()||'';
+const watchOnly=new URLSearchParams(location.search).has('assistir');
+var nextDifficulty='';
 const roomTokenKey='atlasKey:'+roomCode,lastRoomKey='atlasLastRoom';
 let mode=null;
 function networkGame(){return mode==='network'}
@@ -13,7 +15,7 @@ function escapedName(i){
  span.textContent=commander(i);
  return span.innerHTML;
 }
-let state=initial(),seat=-1,token=hosted&&roomCode?(sessionStorage.getItem(roomTokenKey)||localStorage.getItem(roomTokenKey)):null,joined=0;
+let state=initial(),seat=-1,token=hosted&&roomCode&&!watchOnly?(sessionStorage.getItem(roomTokenKey)||localStorage.getItem(roomTokenKey)):null,joined=0;
 let origin=null,destination=null,weapon='terra',notice='',pending=false,zoom=1,shownBattle=0,battleQueue=[],feedSeen=null;
 const graphics=el('map'),overlay=el('overlay'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let openedPane=null,selectedCards=[],lastTurn=null;
@@ -514,12 +516,21 @@ function announceTurn(){
  if(!dialog.open)dialog.showModal();
 }
 // Match summary and wins per name (kept in this browser only).
-function playerLabel(p){return state.playerNames?.[p]||'Jogador '+(p+1)}
+function playerLabel(p){return (state.playerNames?.[p]||'Jogador '+(p+1))+(state.bots?.[p]?' 🤖':'')}
 function readWins(){try{return JSON.parse(localStorage.getItem('war2Wins')||'{}')}catch{return{}}}
 function recordWin(p){
  const wins=readWins(),name=playerLabel(p);
  wins[name]=(wins[name]||0)+1;
  try{localStorage.setItem('war2Wins',JSON.stringify(wins))}catch{}
+}
+function awardsHtml(){
+ const st=state.stats;if(!st)return '';
+ const top=arr=>{let best=null;state.order.forEach(p=>{const v=arr?.[p]||0;if(v>0&&(!best||v>best.v))best={p,v}});return best};
+ const c=top(st.conquests),d6=top(st.sixes),big=st.biggest,items=[];
+ if(c)items.push(['🏴','Maior conquistador',playerLabel(c.p),c.v+(c.v===1?' território tomado':' territórios tomados')]);
+ if(d6)items.push(['🎲','Rei dos seis',playerLabel(d6.p),d6.v+' dados 6']);
+ if(big)items.push(['💥','Maior ataque',playerLabel(big.p),regions[big.a].name+' → '+regions[big.b].name+' com '+big.troops+' tropas']);
+ return items.length?'<ul class="awards">'+items.map(([i,t,w,x])=>'<li><span aria-hidden="true">'+i+'</span><b>'+t+'</b><em>'+escapeText(w)+'</em><small>'+escapeText(x)+'</small></li>').join('')+'</ul>':'';
 }
 function summaryHtml(winner){
  const rows=state.order.map(p=>{
@@ -530,7 +541,7 @@ function summaryHtml(winner){
    return '<tr'+(p===winner?' class="win"':'')+'><th scope="row"><i style="--tint:'+armyPalette[p]+'"></i>'+escapeText(playerLabel(p))+'</th><td>'+battles+'</td><td>'+territories+'</td><td>'+troops+'</td><td>'+cards+'</td></tr>';
  }).join('');
  const wins=Object.entries(readWins()).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,c])=>'<li>'+escapeText(n)+' · '+c+(c===1?' vitória':' vitórias')+'</li>').join('');
- return '<table class="summary-table"><thead><tr><th scope="col">Exército</th><th scope="col">Batalhas</th><th scope="col">Territórios</th><th scope="col">Tropas</th><th scope="col">Cartas</th></tr></thead><tbody>'+rows+'</tbody></table>'+(wins?'<p class="wins-title">Vitórias neste navegador</p><ol class="wins-list">'+wins+'</ol>':'');
+ return awardsHtml()+'<table class="summary-table"><thead><tr><th scope="col">Exército</th><th scope="col">Batalhas</th><th scope="col">Territórios</th><th scope="col">Tropas</th><th scope="col">Cartas</th></tr></thead><tbody>'+rows+'</tbody></table>'+(wins?'<p class="wins-title">Vitórias neste navegador</p><ol class="wins-list">'+wins+'</ol>':'');
 }
 // Eliminations use the victory dialog: same seal, same rise and ring animation, in the eliminated army's colour.
 function queueEliminations(){
@@ -553,7 +564,7 @@ function showNextCelebration(){
  el('victory-army').textContent=draw?'Todos os exércitos aceitaram':'Exército '+names[p];
  el('victory-goal').textContent=elimination?'Sem territórios. Eliminado por '+(state.playerNames?.[next.by]||'Jogador '+(next.by+1))+' ('+names[next.by]+').':state.victoryReason;
  el('dismiss-victory').textContent=elimination?'Continuar':'Ver tabuleiro';
- el('victory-stats').innerHTML=elimination?'':summaryHtml(p);el('victory-stats').hidden=elimination;
+ el('victory-stats').innerHTML=elimination?'':summaryHtml(p);el('victory-stats').hidden=elimination;paintRematch();
  dialog.showModal();
 }
 function celebrateVictory(){
@@ -679,7 +690,7 @@ function render(){
    el('phase-help').textContent=turboRun?'Ataque em andamento. Clique em Parar turbo para interromper.':origin===null?'Turbo ligado. Escolha a origem e depois um alvo vizinho.':'Turbo ligado. Clique no alvo vizinho para repetir o ataque.';
    if(turboRun)for(const button of el('actions').querySelectorAll('button:not(#turbo)'))button.disabled=true;
  }
- drawMap();paintPicker();showDeployment();showMove();updateBattles();paintFeed();paintDiary();paintRecipients();el('surrender').hidden=!mode||state.winner!==null||!mayPlay()||state.round===1;paintDraw();scheduleComputer();announceTurn();queueEliminations();celebrateVictory();paintClock();
+ drawMap();paintPicker();showDeployment();showMove();updateBattles();paintFeed();paintDiary();paintRecipients();el('surrender').hidden=!mode||state.winner!==null||!mayPlay()||state.round===1;paintDraw();scheduleComputer();announceTurn();queueEliminations();celebrateVictory();paintClock();notifyTurn();hideOdds();paintRematch();paintCoach();
 }
 let serverOffset=0,pausedAt=null;
 function paintClock(){
@@ -752,6 +763,95 @@ function pick(i){
  }else if(origin!==null){if(turboArmed)repeatAttack(origin,i);else act(weapon,origin,i)}
 }
 el('continent-list').onclick=e=>{const button=e.target.closest('[data-continent]');if(button)toggleContinent(button.dataset.continent)};
+/* Chance de conquista ao passar o mouse sobre um alvo */
+function hideOdds(){const c=el('odds-chip');if(c)c.hidden=true}
+function showOdds(i){
+  const chip=el('odds-chip');
+  if(!chip||state.winner!==null||state.phase!=='ataque'||!mayPlay()||origin===null||state.owner[i]===state.turn||state.troops[origin]<2||!reachable(origin,i,weapon)||(weapon==='ar'&&!canTargetByAir(state,i))){hideOdds();return}
+  const A=state.troops[origin],D=state.troops[i],air=weapon==='ar',o=attackOdds(A,D,air),pct=Math.round(o.conquer*100);
+  chip.dataset.tone=pct>=60?'good':pct>=35?'mid':'bad';
+  chip.innerHTML='<strong>'+pct+'%</strong><span>chance de conquistar '+(air?'neste ataque aéreo':'com ataque contínuo')+'</span><small>'+regions[origin].name+' '+A+' → '+regions[i].name+' '+D+(air?' · baixas esperadas: você '+o.expAtt.toFixed(1)+', defesa '+o.expDef.toFixed(1):'')+'</small>';
+  chip.hidden=false;
+}
+graphics.addEventListener('mouseover',e=>{const g=e.target.closest('[data-i]');g?showOdds(+g.dataset.i):hideOdds()});
+graphics.addEventListener('mouseleave',hideOdds);
+graphics.addEventListener('focusin',e=>{const g=e.target.closest('[data-i]');if(g)showOdds(+g.dataset.i)});
+graphics.addEventListener('focusout',hideOdds);
+
+/* Aviso de "é sua vez" no online: título piscando + sinal sonoro, com botão de silenciar */
+var wasMyTurn=false,titleTimer=null,baseTitle=document.title,audioCtx=null,soundOn=true;
+try{soundOn=localStorage.getItem('war2-sound')!=='off'}catch{}
+function chime(){
+  if(!soundOn)return;
+  try{audioCtx??=new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume?.();
+    [[660,0],[880,.16]].forEach(([f,t])=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain(),at=audioCtx.currentTime+t;
+      o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(.0001,at);g.gain.exponentialRampToValueAtTime(.18,at+.02);g.gain.exponentialRampToValueAtTime(.0001,at+.28);
+      o.connect(g).connect(audioCtx.destination);o.start(at);o.stop(at+.3)})}catch{}
+}
+function stopBlink(){clearInterval(titleTimer);titleTimer=null;document.title=baseTitle}
+function notifyTurn(){
+  const toggle=el('sound-toggle');
+  if(toggle){toggle.hidden=!networkGame();toggle.setAttribute('aria-pressed',String(soundOn));toggle.textContent=soundOn?'🔔':'🔕'}
+  const mine=networkGame()&&state.winner===null&&state.yourTurn===true&&joined===state.order.length;
+  if(mine&&!wasMyTurn){
+    chime();
+    if(document.hidden&&!titleTimer){let on=false;titleTimer=setInterval(()=>{on=!on;document.title=on?'⚔ É a sua vez!':baseTitle},900)}
+  }
+  if(!mine)stopBlink();
+  wasMyTurn=mine;
+}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)stopBlink()});
+el('sound-toggle').onclick=()=>{soundOn=!soundOn;try{localStorage.setItem('war2-sound',soundOn?'on':'off')}catch{}if(soundOn)chime();notifyTurn()};
+/* Revanche, link de espectador e tutorial da primeira partida */
+function paintRematch(){
+ const b=el('rematch');if(!b)return;
+ if(state.winner===null||el('victory').classList.contains('elimination')){b.hidden=true;return}
+ if(networkGame()){const votes=(state.rematch||[]).filter(Boolean).length,total=state.order.length,voted=seat>=0&&state.rematch?.[seat];
+   b.hidden=seat<0;b.disabled=Boolean(voted);b.textContent=voted?'Aguardando os outros ('+votes+'/'+total+')':'Jogar de novo ('+votes+'/'+total+')'}
+ else{b.hidden=false;b.disabled=false;b.textContent='Jogar de novo'}
+}
+el('rematch').onclick=async()=>{
+ if(networkGame()){
+   try{const d=await api('rematch',{});if(d.state.matchId!==state.matchId){startMatch('network',{state:d.state,seat,joined:d.joined,chatEnabled:lobby?.chatEnabled},d.state.order.length);return}state=d.state;render()}
+   catch(e){notice=e.message;render()}
+   return;
+ }
+ nextDifficulty=state.difficulty||'medio';startMatch(mode,null,state.order.length,state.armyColors);
+};
+function inviteLink(spectator=false){
+ const url=new URL(location.pathname,location.origin);
+ url.searchParams.set('sala',roomCode);
+ if(spectator)url.searchParams.set('assistir','1');
+ return url.href;
+}
+async function copyInvite(buttonId,value){
+ const field=el('invite-copy-value'),button=el(buttonId);
+ field.hidden=true;
+ try{
+   await navigator.clipboard.writeText(value);
+   const original=button.dataset.label||button.textContent;
+   button.dataset.label=original;button.textContent='Copiado ✓';
+   setTimeout(()=>{button.textContent=original},1800);
+ }catch{
+   field.value=value;field.hidden=false;field.focus();field.select();
+ }
+}
+el('watch-room').onclick=()=>copyInvite('watch-room',inviteLink(true));
+const coachSteps={
+ 'reforço':'Fase 1 · Reforço — clique nos seus territórios para posicionar tropas. Quando a reserva acabar, você passa a atacar.',
+ 'ataque':'Fase 2 · Ataque — clique num território seu com 2+ tropas (origem) e depois num vizinho rival (alvo). Passe o mouse no alvo para ver a chance de conquistar.',
+ 'manobra':'Fase 3 · Manobra — mova tropas entre territórios seus conectados e passe a vez. Seu objetivo secreto está no botão redondo ao lado das cartas.'
+},coachSeen=new Set();
+function coachDone(){try{return localStorage.getItem('war2-tutorial')==='done'}catch{return false}}
+function paintCoach(){
+ const box=el('coach');if(!box)return;
+ const phase=state.phase,text=mode==='solo'&&!coachDone()&&state.winner===null&&mayPlay()&&!setup.open&&!el('new-armies').open&&!el('victory').open?coachSteps[phase]:null;
+ if(!text||coachSeen.has(phase)){box.hidden=true;return}
+ el('coach-text').textContent=text;box.dataset.phase=phase;box.hidden=false;
+}
+for(const id of ['new-armies','victory'])el(id).addEventListener('close',()=>setTimeout(paintCoach,50));
+el('coach-ok').onclick=()=>{const phase=el('coach').dataset.phase;coachSeen.add(phase);if(phase==='manobra')try{localStorage.setItem('war2-tutorial','done')}catch{}paintCoach()};
+el('coach-skip').onclick=()=>{try{localStorage.setItem('war2-tutorial','done')}catch{}paintCoach()};
 graphics.onclick=e=>{const c=e.target.closest('[data-continent]');if(c){toggleContinent(c.dataset.continent);return}const g=e.target.closest('[data-i]');if(g)pick(+g.dataset.i)};
 graphics.onkeydown=e=>{
  if(!['Enter',' '].includes(e.key))return;
@@ -876,7 +976,9 @@ async function sync(){
  syncing=true;
  try{
    const d=await api('state');
-   if(match!==matchNumber||pending||d.state.rev<state.rev)return;
+   if(match!==matchNumber||pending)return;
+   if(d.state.matchId!==state.matchId){startMatch('network',{state:d.state,seat,joined:d.joined,chatEnabled:lobby?.chatEnabled},d.state.order.length);return}
+   if(d.state.rev<state.rev)return;
    paintMessages(d.messages);
    if(d.state.rev!==state.rev||joined!==d.joined){
      if(d.state.rev!==state.rev){origin=null;destination=null;quantity=1}
@@ -885,39 +987,25 @@ async function sync(){
  }catch{if(match===matchNumber)el('msg').textContent='Conexão interrompida. Tentando reconectar…'}
  finally{syncing=false}
 }
-function paintInvitation(){
- const size=Number(form.elements.size.value),turn=Number(form.elements['turn-time'].value);
- el('invite-title').textContent=el('room-name').value.trim()||'Sua sala';
- el('invite-details').textContent=size+' jogadores · '+(turn===0?'sem limite por turno':turn/60+' min por turno');
- el('invite-chips').innerHTML=Array.from({length:size},(_,i)=>'<i class="invite-chip" style="--tint:'+armyPalette[i]+'"></i>').join('');
-}
-el('room-name').addEventListener('input',paintInvitation);
 function paintSetup(){
  const choice=form.elements['play-mode'].value;
- const network=choice==='network',locked=network&&Boolean(lobby?.players);
+ const network=choice==='network',locked=network&&Boolean(lobby);
  el('offline-room-note').hidden=hosted;
  el('room-controls').hidden=!network;
  const tab=form.elements['net-tab'].value,inRoom=network&&hosted&&Boolean(roomCode),joinTab=network&&!roomCode&&tab==='join';
  el('net-tabs').hidden=!network||inRoom;
  el('join-pane').hidden=!joinTab;el('create-pane').hidden=!(network&&!roomCode&&tab==='create');
- el('room-pane').hidden=!inRoom;
+ if(!colorSetup&&inRoom&&lobby?.started){
+   el('room-controls').append(el('room-pane'));
+   el('room-pane').hidden=false;
+ }
  el('join-room').disabled=!hosted||pending;
- el('size-field').hidden=joinTab||inRoom;
+ el('size-field').hidden=network;
+ el('difficulty-field').hidden=choice!=='solo';
  el('start-game').hidden=joinTab;
  el('lineup').hidden=joinTab||inRoom;
- if(inRoom){
-   el('welcome-note').hidden=!lobby?.welcome;el('welcome-note').textContent=lobby?.welcome||'';
-   el('room-short').textContent=roomCode;el('room-title').textContent=lobby?.name||'Sala sem nome';el('room-clock').textContent=lobby?.turnSeconds===0?'⏱ Sem limite por turno':lobby?.turnSeconds?'⏱ '+lobby.turnSeconds+'s por turno':'';
-   const total=lobby?.players||0,taken=lobby?.joined||0;
-   el('room-seats').innerHTML=Array.from({length:total},(_,i)=>{const c=lobby?.slots?.[i],on=c!=null||(!lobby?.slots&&i<taken);return '<i class="'+(on?'on':'')+'"'+(c!=null?' style="--c:'+armyPalette[c]+'"':'')+'>'+(i+1)+'</i>'}).join('');
-   el('room-seats-note').textContent=loadingLobby&&!lobby?'Consultando a sala…':lobby?.started?'A partida já começou.':total?taken+' de '+total+' lugares ocupados. Envie o link para quem falta.':'Sala não encontrada.';
- }
- el('six-seats').hidden=!network;
- if(!network&&form.elements.size.value==='6')form.elements.size.value='5';
- if(locked)form.elements.size.value=String(lobby.players);
  const count=Number(form.elements.size.value);
- paintInvitation();
- el('size-field').disabled=locked||network&&loadingLobby;
+ el('size-field').disabled=network;
  el('start-game').disabled=pending||network&&(!hosted||loadingLobby||(roomCode&&!locked));
  el('start-game').classList.toggle('busy',pending||loadingLobby&&network);
  el('resume-game').hidden=!mode;
@@ -929,9 +1017,9 @@ function paintSetup(){
    if(!hosted){description='Abra a versão hospedada para jogar pela internet.';label='Criar sala online'}
    else if(loadingLobby){description='Consultando a sala…';label='Aguarde'}
    else if(locked){
-     description=lobby.joined+' de '+count+' lugares ocupados.';
-     label=lobby.started?(lobby.seat>=0?'Voltar à partida':'Assistir à partida'):'Abrir lobby de cores';
-   }else{description=roomCode?'Confira o código da sala ou volte à página inicial.':'Escolha quantas pessoas vão jogar. Depois de criar, você recebe um link para enviar aos amigos.';label=roomCode?'Abrir lobby':'Criar sala online'}
+     description='';
+     label=lobby.started?(lobby.seat>=0?'Voltar à partida':'Assistir à partida'):'Abrir lobby';
+   }else{description=roomCode?'Confira o código da sala ou volte à página inicial.':'Crie a sala para convidar pessoas e adicionar computadores.';label=roomCode?'Abrir lobby':'Criar sala online'}
  }
  el('lineup').textContent=description;el('start-game').textContent=label;
 }
@@ -948,8 +1036,9 @@ async function refreshLobby(restoreSeat=false){
    lobby=data;
    loadingLobby=false;
    if(token&&data.seat<0)forgetSeat();
-   if(restoreSeat&&data.seat>=0&&!colorSetup&&form.elements['play-mode'].value==='network'){
-     rememberSeat(token);openColorLobby('network',data.players);
+   if(restoreSeat&&!colorSetup&&form.elements['play-mode'].value==='network'){
+     if(data.seat>=0)rememberSeat(token);
+     openColorLobby('network',data.players);
    }
  }
  catch(error){
@@ -977,11 +1066,11 @@ function resume(){
 }
 function startMatch(choice,data,count,chosenColors){
  pausedAt=null;
- mode=choice;matchNumber++;feedSeen=null;celebrationReset();
+ mode=choice;matchNumber++;feedSeen=null;celebrationReset();if(el('victory').open)el('victory').close();
  clearTimeout(computerTimer);computerTimer=null;computerTurn='';attackCount=0;
  clearTimeout(battleTimer);cancelAnimationFrame(shotFrame);playing=false;impact=null;battleQueue=[];overlay.replaceChildren();closeDicePopup();
  document.querySelector('[data-pane="battle"]').innerHTML=battlePlaceholder;
- state=data?data.state:initial(count,chosenColors);
+ state=data?data.state:initial(count,chosenColors,{difficulty:nextDifficulty||form.elements.difficulty?.value||'medio'});nextDifficulty='';
  victoryShown=false;
  if(!data)state.playerNames=Array.from({length:count},(_,i)=>colorSetup?.playerNames[i]?.trim()||(choice==='solo'&&i>0?'Computador '+i:'Jogador '+(i+1)));
  const palette=state.armyColors??Array.from({length:count},(_,i)=>i);
@@ -1039,22 +1128,30 @@ el('join-room').onclick=()=>{
  openRoom(code);
 };
 el('room-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el('join-room').click()}});
-el('copy-room').onclick=async()=>{
- try{await navigator.clipboard.writeText(location.href);el('copy-room').textContent='Link copiado ✓';setTimeout(()=>{el('copy-room').textContent='Copiar link do convite'},2200)}
- catch{el('copy-room').textContent='Copie o link na barra de endereço'}
-};
+el('copy-room').onclick=()=>copyInvite('copy-room',inviteLink());
 form.onsubmit=async e=>{
  e.preventDefault();
  if(pending||el('start-game').disabled)return;
  const choice=form.elements['play-mode'].value,count=Number(form.elements.size.value);
  if(choice==='network'&&!roomCode){
    pending=true;paintSetup();
-   try{const pass=el('room-pass-new').value.trim().slice(0,12);const created=await api('create',{players:count,name:el('room-name').value.trim(),welcome:el('room-welcome').value,chatEnabled:el('room-chat-setting').value==='on',turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value),password:pass,privateChat:el('room-private').value==='on'});if(pass)sessionStorage.setItem('atlasPass:'+created.code,pass);openRoom(created.code)}
+   try{
+     const pass=el('room-pass-new').value.trim();
+     const created=await api('create',{
+       name:el('room-name').value.trim(),welcome:el('room-welcome').value,password:pass,
+       chatEnabled:el('room-chat-setting').value==='on',privateChat:el('room-private').value==='on',
+       turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value)
+     });
+     sessionStorage.setItem('atlasKey:'+created.code,created.token);
+     localStorage.setItem('atlasKey:'+created.code,created.token);
+     if(pass)sessionStorage.setItem('atlasPass:'+created.code,pass);
+     openRoom(created.code);
+   }
    catch(error){setupError(error.message)}
    finally{pending=false;paintSetup()}
    return;
  }
- openColorLobby(choice,count);
+ openColorLobby(choice,choice==='network'?lobby.players:count);
 };
 function swatch(color){
  return '<i class="lobby-swatch" aria-hidden="true" style="background:'+armyPalette[color]+'"></i>';
@@ -1071,13 +1168,16 @@ function openColorLobby(choice,count){
    const label=document.createElement('label'),input=document.createElement('input');
    label.textContent=choice==='local'?'Nome do jogador '+(i+1):'Seu nome';
    input.maxLength=32;input.placeholder='Opcional';
-   input.oninput=()=>{colorSetup.playerNames[i]=input.value};
+   if(choice==='network'&&lobby?.seat>=0)input.value=lobby.names[lobby.seat]||'';
+   colorSetup.playerNames[i]=input.value;
+   input.oninput=()=>{colorSetup.playerNames[i]=input.value;if(choice==='network')paintColorLobby()};
    label.append(input);fields.append(label);
  }
  const gated=choice==='network'&&lobby?.needsPassword&&!(lobby?.seat>=0)&&!sessionStorage.getItem('atlasPass:'+roomCode);
  el('color-lobby').classList.toggle('locked',Boolean(gated));
  el('gate-password').value='';el('gate-error').textContent='';
  if(choice==='network'&&lobby?.seat>=0)colorSetup.draft=lobby.slots[lobby.seat];
+ el('lobby-summary').before(el('room-pane'));
  form.hidden=true;el('color-lobby').hidden=false;setup.setAttribute('aria-labelledby','lobby-title');
  lobbyError('');paintColorLobby();el('lobby-title').focus();setup.scrollTop=0;
  if(choice==='network'){
@@ -1096,37 +1196,63 @@ function paintColorLobby(){
  const slots=network?(room?.players?room.slots:Array(draft.count).fill(null)):draft.colors;
  const mine=room?.seat??-1,started=Boolean(room?.started);
  const confirmed=mine>=0?slots[mine]:null;
- el('player-names').hidden=network&&(started||mine>=0);
+ el('player-names').hidden=network&&(started||watchOnly);
  if(network&&slots.some((color,i)=>i!==mine&&color!==null&&color===draft.draft))draft.draft=null;
  if(network&&draft.draft===null&&confirmed!==null)draft.draft=confirmed;
- el('lobby-summary').textContent=network?(started?'Partida em andamento.':(room?.joined||0)+' de '+draft.count+' cores confirmadas. A partida começa quando todos confirmarem.'):
-   draft.choice==='solo'?'Escolha a sua cor e as dos computadores.':'Escolha uma cor para cada jogador.';
+ const changed=network&&mine>=0&&(draft.draft!==confirmed||(draft.playerNames[0]||'').trim()!==(room.names[mine]||''));
+ const full=network&&room.players>=room.maxPlayers;
+ const host=network&&room.isHost&&!watchOnly&&!started;
+ el('room-pane').hidden=!network||started||watchOnly;
+ el('lobby-kicker').textContent=network?'Sala online':'Escolha de exércitos';
+ el('host-controls').hidden=!host;
+ if(network){
+   el('room-short').textContent=roomCode;
+   el('room-clock').textContent=room.turnSeconds?room.turnSeconds/60+' min por turno':'Sem limite por turno';
+   el('welcome-note').hidden=!room.welcome;el('welcome-note').textContent=room.welcome;
+   const missing=room.minPlayers-room.players;
+   let status='Aguardando o criador começar a partida.';
+   if(started)status='Partida em andamento.';
+   else if(host&&changed)status='Salve suas alterações de nome ou cor para começar.';
+   else if(mine<0&&!watchOnly)status=full?'Sala cheia. Aguarde uma vaga ou assista à partida.':'Escolha uma cor e confirme para entrar.';
+   else if(missing>0)status=missing===1?'Falta 1 participante para começar.':'Faltam '+missing+' participantes para começar.';
+   else if(host)status='Você já pode começar a partida.';
+   el('lobby-summary').textContent=room.players+' de '+room.maxPlayers+' participantes · '+status;
+   el('add-cpu').disabled=pending||full;
+   el('remove-cpu').disabled=pending||!room.computers;
+   el('cpu-level').hidden=!room.computers;
+   el('lobby-difficulty').value=room.difficulty;
+   el('lobby-difficulty').disabled=pending;
+   el('start-room').disabled=pending||missing>0||changed;
+ }else el('lobby-summary').textContent=draft.choice==='solo'?'Escolha a sua cor e as dos computadores.':'Escolha uma cor para cada jogador.';
  el('lobby-roster').innerHTML=slots.map((color,i)=>{
-   const person=network?(room?.names?.[i]||'Jogador '+(i+1))+(i===mine?' · você':''):draft.choice==='solo'?(i===0?'Você':'Computador '+i):'Jogador '+(i+1);
-   let field=color===null?'Vaga livre':swatch(color)+armyNames[color];
+   const person=network?(room.names[i]||'Jogador '+(i+1)).replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';'):draft.choice==='solo'?(i===0?'Você':'Computador '+i):'Jogador '+(i+1);
+   const cpu=network&&Boolean(room?.cpu?.[i]);
+   let field=cpu?(color===null?'Cor sorteada ao iniciar':swatch(color)+armyNames[color]):color===null?'Vaga livre':swatch(color)+armyNames[color];
    if(!network){
      field=swatch(color)+'<select data-slot="'+i+'" aria-label="Cor de '+person+'">'+armyNames.map((name,c)=>'<option value="'+c+'"'+(c===color?' selected':'')+'>'+name+'</option>').join('')+'</select>';
    }
-   const state=color===null?'free':(network&&i!==mine?'ready':'me'),tag=!network?'':color===null?'Vaga livre':i===mine?'Você':'Pronto';
+   const state=cpu?'cpu':color===null?'free':(network&&i!==mine?'ready':'me'),tag=!network?'':cpu?'🤖 Computador':color===null?'Vaga livre':i===0?(i===mine?'Você · criador':'Criador'):i===mine?'Você':'Pronto';
    return '<div class="lobby-row" data-state="'+state+'"><i class="seat-shield"'+(color!==null?' style="--c:'+armyPalette[color]+'"':'')+'>'+(i+1)+'</i><span class="seat-who"><strong>'+person+'</strong><span class="lobby-army">'+field+'</span></span>'+(tag?'<em class="seat-tag">'+tag+'</em>':'')+'</div>';
  }).join('');
- el('lobby-roster').style.setProperty('--filled',network&&draft.count?((room?.joined||0)/draft.count):1);
- el('lobby-title').textContent=network&&room?.name?room.name:'Lobby de cores';
+ el('lobby-roster').style.setProperty('--filled',network?room.players/room.maxPlayers:1);
+ el('lobby-title').textContent=network?(room.name||'Lobby da sala'):'Lobby de cores';
  el('lobby-chat').hidden=!(network&&mine>=0&&!started&&room?.chatEnabled!==false);
  {const log=el('chat-log'),msgs=network&&room?.chat||[],stick=log.scrollTop+log.clientHeight>=log.scrollHeight-30,safe=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
  log.innerHTML=msgs.length?msgs.map(m=>'<p><i style="background:'+armyPalette[m.c]+'"></i><b>'+safe(m.who)+'</b> '+safe(m.text)+'</p>').join(''):'<p class="chat-empty">Diga oi para o pessoal…</p>';
  if(stick||!msgs.length)log.scrollTop=log.scrollHeight}
- el('lobby-palette').hidden=!network||started;
+ el('lobby-palette').hidden=!network||started||watchOnly;
  if(network&&!started){
    el('lobby-options').innerHTML=armyNames.map((name,c)=>{
      const occupied=slots.includes(c)&&confirmed!==c;
      return '<button type="button" data-color="'+c+'" aria-pressed="'+(draft.draft===c)+'" '+(occupied||pending?'disabled':'')+'>'+swatch(c)+'<b>'+name+'</b>'+(occupied?'<small>em uso</small>':'')+'</button>';
    }).join('');
  }
- const waiting=network&&mine>=0&&draft.draft===confirmed;
- el('confirm-colors').textContent=!network?'Iniciar partida':started?(mine>=0?'Entrar na partida':'Assistir à partida'):waiting?'Aguardando jogadores…':mine>=0?'Alterar minha cor':'Confirmar minha cor';
- el('confirm-colors').disabled=pending||network&&!started&&(waiting||draft.draft===null);
- el('leave-lobby').textContent=network&&mine>=0&&!started?'Sair e liberar minha vaga':'Voltar';
+ const waiting=network&&mine>=0&&!changed;
+ el('confirm-colors').hidden=network&&waiting&&!watchOnly&&!started;
+ el('confirm-colors').textContent=!network?'Iniciar partida':started?(mine>=0?'Entrar na partida':'Assistir à partida'):waiting?'Aguardando jogadores…':mine>=0?'Salvar minhas alterações':'Confirmar minha cor';
+ el('confirm-colors').disabled=pending||network&&!started&&(waiting||draft.draft===null||mine<0&&full);
+ if(watchOnly&&network&&!started){el('confirm-colors').textContent='Aguardando a partida começar…';el('confirm-colors').disabled=true}
+ el('leave-lobby').textContent=!network?'Voltar':host?'Voltar ao menu':mine>=0&&!started?'Sair e liberar minha vaga':'Voltar';
  el('leave-lobby').disabled=pending;
 }
 el('lobby-roster').onchange=e=>{
@@ -1150,7 +1276,7 @@ async function pollColorLobby(){
    if(colorSetup!==draft||pending||revision!==lobbyRequest)return;
    if(draft.connectionFailed){draft.connectionFailed=false;lobbyError('')}
    if(JSON.stringify(data)!==JSON.stringify(lobby)){lobby=data;paintColorLobby()}
-   if(data.started&&data.seat>=0)await confirmColors();
+   if(data.started&&(data.seat>=0||watchOnly))await confirmColors();
  }catch{if(colorSetup===draft){draft.connectionFailed=true;lobbyError('Aguardando conexão com o anfitrião…')}}
  finally{pollingColors=false}
 }
@@ -1166,7 +1292,7 @@ async function confirmColors(){
  }
  pending=true;lobbyRequest++;lobbyError('');paintColorLobby();
  try{
-   const data=await api('join',started?{}:{players:draft.count,color:draft.draft,name:draft.playerNames[0],password:(el('room-password')?.value||'').trim()||sessionStorage.getItem('atlasPass:'+roomCode)||''});
+   const data=await api('join',started?{}:{color:draft.draft,name:draft.playerNames[0],password:sessionStorage.getItem('atlasPass:'+roomCode)||''});
    if(data.seat>=0&&data.token)rememberSeat(data.token);
    if(data.state){pending=false;startMatch('network',data,data.players);return}
    const {state:unusedState,token:unusedToken,...room}=data;
@@ -1176,9 +1302,23 @@ async function confirmColors(){
    try{lobby=await api('lobby')}catch{}
  }finally{pending=false;paintColorLobby()}
 }
+async function hostAction(path,options={}){
+ if(!lobby?.isHost||watchOnly||pending)return;
+ pending=true;lobbyRequest++;lobbyError('');paintColorLobby();
+ try{
+   const data=await api(path,options);
+   if(data.state){pending=false;startMatch('network',data,data.players);return}
+   lobby=data;
+ }catch(err){lobbyError(err.message)}
+ finally{pending=false;paintColorLobby()}
+}
+el('add-cpu').onclick=()=>hostAction('computers',{computers:lobby.computers+1});
+el('remove-cpu').onclick=()=>hostAction('computers',{computers:lobby.computers-1});
+el('lobby-difficulty').onchange=e=>hostAction('computers',{difficulty:e.target.value});
+el('start-room').onclick=()=>hostAction('start');
 async function leaveColorLobby(){
  if(!colorSetup||pending)return;
- if(colorSetup.choice==='network'&&lobby?.seat>=0&&!lobby.started){
+ if(colorSetup.choice==='network'&&lobby?.seat>0&&!lobby.started){
    pending=true;lobbyRequest++;paintColorLobby();
    try{
      lobby=await api('leave');
@@ -1187,6 +1327,7 @@ async function leaveColorLobby(){
    catch(err){lobbyError(err.message);return}
    finally{pending=false;paintColorLobby()}
  }
+ if(colorSetup.choice==='network'&&!mode){location.assign(location.pathname);return}
  closeColorLobby();paintSetup();el('start-game').focus();
 }
 el('chat-form').onsubmit=async e=>{e.preventDefault();const input=el('chat-input'),text=input.value.trim();if(!text)return;input.value='';try{lobby=await api('chat',{text});paintColorLobby()}catch(err){lobbyError(err.message)}};
@@ -1224,8 +1365,15 @@ el('surrender').onclick=()=>{
  if(!confirm('Desistir da partida? Seus territórios viram neutros, com 1 tropa cada, e você sai do turno.'))return;
  act('desistir',null,null,1);
 };
-el('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(roomCode);el('copy-code').textContent='Código copiado ✓';setTimeout(()=>{el('copy-code').textContent='Copiar código'},1800)}catch{el('room-seats-note').textContent='Código da sala: '+roomCode}};
-el('share-room').onclick=async()=>{const text='Entra na minha sala de WAR 2'+(lobby?.name?' — '+lobby.name:'')+': '+location.href;if(navigator.share){try{await navigator.share({title:'WAR 2',text,url:location.href});return}catch{}}window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')};
+el('copy-code').onclick=()=>copyInvite('copy-code',roomCode);
+el('share-room').onclick=async()=>{
+ const url=inviteLink(),text='Entra na minha sala de WAR 2'+(lobby?.name?' — '+lobby.name:'');
+ if(navigator.share){
+   try{await navigator.share({title:'WAR 2',text,url});return}
+   catch(err){if(err.name==='AbortError')return}
+ }
+ window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank','noopener');
+};
 el('confirm-colors').onclick=confirmColors;el('leave-lobby').onclick=leaveColorLobby;
 const continentalNames=Object.keys(continentBonuses);
 el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalette[continentalNames.indexOf(regions[i].continent)]+'" stroke="#192035" stroke-width="1.5"/>').join('')
@@ -1234,7 +1382,7 @@ el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalet
 if(hosted&&roomCode){
  form.elements['play-mode'].value='network';
 }
-magnify(1);openSetup(Boolean(token));render();
+magnify(1);openSetup(Boolean(roomCode));render();
 setInterval(()=>{if(!checkLocalTimeout())paintClock()},150);
 if(hosted){
  setInterval(sync,650);setInterval(pollColorLobby,900);

@@ -1,17 +1,35 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{randomUUID,randomInt}=require('node:crypto');
-const {initial,move,visibleState,armyNames,expireTurn,turnLength}=require('./engine');
+const {initial,move,visibleState,armyNames,expireTurn,turnLength,computerMove}=require('./engine');
+const afkMs=Number(process.env.ATLAS_AFK_MS||45000),botMs=Number(process.env.ATLAS_BOT_MS||900);
+function syncMeta(room){const s=room.state;if(!s)return;s.bots=room.seats.map(x=>Boolean(x?.bot));s.rematch=room.seats.map(x=>Boolean(x?.rematch||x?.bot))}
+// Quem some da sala tem o assento assumido por um computador até voltar.
+function botStep(room){
+  const {state,seats}=room;if(!state||state.winner!==null)return;
+  const p=state.turn,mine=seats[p];if(!mine)return;
+  if(!mine.bot&&Date.now()-(mine.seen||0)>afkMs){mine.bot=true;state.log=(state.playerNames?.[p]||'Jogador '+(p+1))+' desconectou. O computador assumiu a vez.';state.rev++;syncMeta(room)}
+  if(!mine.bot)return;
+  for(let n=0;n<(botMs<50?60:1);n++){
+    if(Date.now()<(room.botAt||0)||state.winner!==null||state.turn!==p&&n>0&&!seats[state.turn]?.bot)break;
+    const q=state.turn;if(!seats[q]?.bot)break;
+    room.botAt=Date.now()+botMs;
+    const key=state.round+'/'+q;if(room.botTurn!==key){room.botTurn=key;room.botAttacks=0}
+    try{const [action,...args]=computerMove(state,room.botAttacks);move(state,q,action,...args);if(action==='terra'||action==='ar')room.botAttacks++;state.rev++}
+    catch{state.turnEndsAt=0;expireTurn(state);state.rev++}
+  }
+}
+const minPlayers=3,maxPlayers=6;
 const rooms=new Map();
 const roomLifetime=24*60*60*1000;
 setInterval(()=>{
   for(const [code,room] of rooms){
     if(Date.now()-room.lastSeen>roomLifetime)rooms.delete(code);
-    else if(room.state)expireTurn(room.state);
+    else if(room.state){botStep(room);expireTurn(room.state);syncMeta(room)}
   }
 },200).unref();
 function visibleMessages(room,seat){return (room.messages||[]).filter(m=>m.to==null||m.from===seat||m.to===seat)}
 function lobbyInfo(room,seat){
   const {state,seats}=room;
-  return {needsPassword:Boolean(room.password),privateChat:room.privateChat!==false,players:seats.length,joined:seats.filter(Boolean).length,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),started:Boolean(state),name:room.name||'',welcome:room.welcome||'',chatEnabled:room.chatEnabled!==false,turnSeconds:(room.turnMs??120000)/1000,chat:room.chat||[]};
+  return {needsPassword:Boolean(room.password),privateChat:room.privateChat!==false,players:seats.length,joined:seats.length,minPlayers,maxPlayers,isHost:seat===0,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),computers:seats.filter(s=>s.cpu).length,cpu:seats.map(s=>Boolean(s?.cpu)),difficulty:room.difficulty||'medio',started:Boolean(state),name:room.name||'',welcome:room.welcome||'',chatEnabled:room.chatEnabled!==false,turnSeconds:(room.turnMs??120000)/1000,chat:room.chat||[]};
 }
 const server=http.createServer(async(req,res)=>{function json(code,o){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
 try{if(req.method==='GET'){
@@ -24,14 +42,16 @@ try{if(req.method==='GET'){
 if(req.method!=='POST'||req.headers['content-type']!=='application/json')return json(400,{error:'Pedido inválido.'});let raw='';for await(const chunk of req){raw+=chunk;if(raw.length>2048)return json(413,{error:'Pedido muito grande.'})}
 const d=JSON.parse(raw);
 if(req.url==='/create'){
-  if(![3,4,5,6].includes(d.players))return json(400,{error:'Escolha entre 3 e 6 jogadores.'});
+  if(d.computers)return json(400,{error:'Adicione os computadores no lobby da sala.'});
   if(rooms.size>=500)return json(503,{error:'Limite de salas atingido. Tente mais tarde.'});
   let code;
   do{code=String(randomInt(10000,100000))}while(rooms.has(code));
   const jokers=[0,2,3,5].includes(d.jokers)?d.jokers:3;
   const password=typeof d.password==='string'?d.password.trim().slice(0,12):'';
-  rooms.set(code,{jokers,password,privateChat:d.privateChat!==false,state:null,seats:Array(d.players).fill(null),lastSeen:Date.now(),welcome:typeof d.welcome==='string'?d.welcome.trim().slice(0,100):'',chatEnabled:d.chatEnabled!==false,name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([0,60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
-  return json(201,{code});
+  const token=randomUUID().replaceAll('-','');
+  const seats=[{token,color:0,seen:Date.now()}];
+  rooms.set(code,{jokers,difficulty:'medio',password,privateChat:d.privateChat!==false,state:null,seats,lastSeen:Date.now(),welcome:typeof d.welcome==='string'?d.welcome.trim().slice(0,100):'',chatEnabled:d.chatEnabled!==false,name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([0,60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
+  return json(201,{code,token});
 }
 const room=rooms.get(d.room);
 if(!room)return json(404,{error:'Sala não encontrada. Confira o código do convite.'});
@@ -39,7 +59,9 @@ const {seats}=room;
 let {state}=room;
 room.lastSeen=Date.now();
 if(state)expireTurn(state);
-let seat=seats.findIndex(s=>s&&s.token===d.token);
+let seat=seats.findIndex(s=>s&&s.token&&s.token===d.token);
+if(seat>=0){seats[seat].seen=Date.now();if(seats[seat].bot&&state){seats[seat].bot=false;state.rev++;state.log=(state.playerNames?.[seat]||'Jogador '+(seat+1))+' voltou e reassumiu o comando.'}}
+syncMeta(room);
 if(req.url==='/lobby')return json(200,lobbyInfo(room,seat));
 if(req.url==='/unlock'){
   if(seat<0&&room.password&&d.password!==room.password)return json(403,{error:'Senha incorreta.'});
@@ -54,33 +76,53 @@ if(req.url==='/chat'){
 }
 if(req.url==='/leave'){
   if(state)return json(409,{error:'A partida já começou.'});
-  if(seat>=0)seats[seat]=null;
+  if(seat===0)return json(409,{error:'A vaga do criador fica reservada até a partida.'});
+  if(seat>0)seats.splice(seat,1);
   return json(200,lobbyInfo(room,-1));
+}
+if(req.url==='/computers'||req.url==='/start'){
+  if(seat!==0)return json(403,{error:'Apenas o criador pode fazer isso.'});
+  if(state)return json(409,{error:'A partida já começou.'});
+  if(req.url==='/computers'){
+    const current=seats.filter(s=>s.cpu).length;
+    const count=d.computers??current;
+    if(!Number.isInteger(count)||count<0||seats.length-current+count>maxPlayers)
+      return json(409,{error:'A sala comporta até seis participantes.'});
+    if(d.difficulty!==undefined&&!['facil','medio','dificil'].includes(d.difficulty))
+      return json(400,{error:'Dificuldade inválida.'});
+    if(d.difficulty!==undefined)room.difficulty=d.difficulty;
+    for(let i=current;i<count;i++)seats.push({cpu:true,bot:true,name:'Computador '+(i+1)});
+    for(let i=current;i>count;i--)seats.splice(seats.findLastIndex(s=>s.cpu),1);
+    return json(200,lobbyInfo(room,seat));
+  }
+  if(seats.length<minPlayers)return json(409,{error:'São necessários ao menos três participantes.'});
+  const free=armyNames.map((_,c)=>c).filter(c=>!seats.some(s=>s.color===c));
+  for(const s of seats)if(s.cpu)s.color=free.splice(randomInt(free.length),1)[0];
+  state=room.state=initial(seats.length,seats.map(s=>s.color),{jokers:room.jokers,difficulty:room.difficulty});
+  state.turnMs=room.turnMs;state.turnEndsAt=Date.now()+turnLength(state);
+  state.playerNames=seats.map((s,i)=>s.name||'Jogador '+(i+1));
+  seats.forEach(s=>{s.seen=Date.now()});
+  syncMeta(room);
+  return json(200,{...lobbyInfo(room,seat),state:visibleState(state,seat),serverNow:Date.now()});
 }
 if(req.url==='/join'){
   if(state){
-    if(seat<0&&d.color!==undefined)return json(409,{error:'A última vaga já foi preenchida. Você pode assistir à partida.'});
+    if(seat<0&&d.color!==undefined)return json(409,{error:'A partida já começou. Você pode assistir.'});
   }else{
-    if(![3,4,5,6].includes(d.players))return json(400,{error:'Escolha entre 3 e 6 jogadores.'});
-    if(seats.length&&d.players!==seats.length)return json(409,{error:'A sala foi criada com '+seats.length+' vagas.'});
+    if(seat<0&&seats.length>=maxPlayers)return json(409,{error:'A sala está cheia.'});
     if(seat<0&&room.password&&d.password!==room.password)return json(403,{error:'Senha incorreta.'});
     if(!Number.isInteger(d.color)||d.color<0||d.color>=armyNames.length)return json(400,{error:'Escolha uma cor disponível.'});
     if(seats.some((s,i)=>i!==seat&&s?.color===d.color))return json(409,{error:'Outra pessoa já escolheu essa cor. Escolha uma das cores livres.'});
     if(seat<0){
-      seat=seats.indexOf(null);
+      seat=seats.length;
       const key=typeof d.token==='string'&&/^[a-f0-9]{32}$/i.test(d.token)?d.token:randomUUID();
-      seats[seat]={token:key,color:d.color};
+      seats[seat]={token:key,color:d.color,seen:Date.now()};
     }else seats[seat].color=d.color;
     if(typeof d.name==='string')seats[seat].name=d.name.trim().slice(0,32);
-    if(seats.every(Boolean)){
-      state=initial(seats.length,seats.map(s=>s.color),{jokers:room.jokers??3});
-      room.state=state;state.turnMs=room.turnMs??120000;state.turnEndsAt=Date.now()+turnLength(state);
-      state.playerNames=seats.map((s,i)=>s.name||'Jogador '+(i+1));
-    }
   }
   return json(200,{...lobbyInfo(room,seat),token:seats[seat]?.token||'',state:state?visibleState(state,seat):null,serverNow:Date.now()});
 }
-if(!state)return json(409,{error:seats.length?'Aguardando todos os jogadores confirmarem as cores.':'Abra o menu para criar a sala.'});
+if(!state)return json(409,{error:'Aguardando o criador iniciar a partida.'});
 if(req.url==='/match-chat'){
   if(seat<0||room.chatEnabled===false)return json(403,{error:'Chat indisponível.'});
   const text=typeof d.text==='string'?d.text.trim().slice(0,200):'';
@@ -92,6 +134,20 @@ if(req.url==='/match-chat'){
   messages.push({id:(messages.at(-1)?.id||0)+1,from:seat,to,who:state.playerNames[seat],text});
   if(messages.length>80)messages.shift();
   return json(200,{messages:visibleMessages(room,seat)});
+}
+if(req.url==='/rematch'){
+  if(seat<0)return json(403,{error:'Só quem jogou pode pedir revanche.'});
+  if(state.winner===null)return json(409,{error:'A partida ainda não terminou.'});
+  seats[seat].rematch=true;state.rev++;
+  if(seats.every(s=>s.rematch||s.bot)){
+    room.matchId=(room.matchId||0)+1;
+    state=room.state=initial(seats.length,seats.map(s=>s.color),{jokers:room.jokers??3,difficulty:room.difficulty,matchId:room.matchId});
+    state.turnMs=room.turnMs??120000;state.turnEndsAt=Date.now()+turnLength(state);
+    state.playerNames=seats.map((s,i)=>s.name||'Jogador '+(i+1));
+    seats.forEach(s=>{delete s.rematch;s.bot=Boolean(s.cpu);s.seen=Date.now()});room.messages=[];
+  }
+  syncMeta(room);
+  return json(200,{state:visibleState(state,seat),joined:seats.length,messages:[],serverNow:Date.now()});
 }
 if(req.url==='/move'){
   if(seats.length!==state.order.length||seat<0||d.rev!==state.rev)return json(409,{error:'Aguarde a atualização da sala.'});
