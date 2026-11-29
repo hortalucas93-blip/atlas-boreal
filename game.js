@@ -491,6 +491,25 @@ function paintScoreboard(territoryCounts,waiting){
 }
 let victoryShown=false;
 let announcedTurn='';
+function paintTurnRecap(){
+ const recap=state.turnRecap;
+ el('turn-recap').hidden=!recap?.turns.length;
+ if(!recap?.turns.length)return;
+ const lines=recap.turns.map(report=>{
+   const actor=commander(report.player);
+   const actions=[];
+   if(report.reinforcements)actions.push('posicionou '+report.reinforcements+(report.reinforcements===1?' reforço':' reforços'));
+   if(report.conquered)actions.push('conquistou '+report.conquered+(report.conquered===1?' território':' territórios'));
+   if(report.surrendered)actions.push('desistiu da partida');
+   let line=actor+' '+(actions.join(' e ')||'encerrou a vez')+'.';
+   if(report.losses.length)line+=' Você perdeu '+report.losses.map(i=>regions[i].name).join(', ')+' nesse turno.';
+   return line;
+ });
+ for(const rival of recap.newBorders)lines.push('Você passou a fazer fronteira com '+commander(rival)+'.');
+ el('recap-events').replaceChildren(...lines.map(text=>{
+   const item=document.createElement('li');item.textContent=text;return item;
+ }));
+}
 function announceTurn(){
  const dialog=el('new-armies');
  if(!mayPlay()||state.phase!=='reforço'||(networkGame()&&!state.yourTurn)){
@@ -513,6 +532,7 @@ function announceTurn(){
    const row=document.createElement('p');row.textContent=line;return row;
  }));
  el('armies-total').textContent=state.reserve+(state.reserve===1?' exército para posicionar':' exércitos para posicionar');
+ paintTurnRecap();
  if(!dialog.open)dialog.showModal();
 }
 // Match summary and wins per name (kept in this browser only).
@@ -1210,7 +1230,7 @@ function paintColorLobby(){
    el('room-clock').textContent=room.turnSeconds?room.turnSeconds/60+' min por turno':'Sem limite por turno';
    el('welcome-note').hidden=!room.welcome;el('welcome-note').textContent=room.welcome;
    const missing=room.minPlayers-room.players;
-   let status='Aguardando o criador começar a partida.';
+   let status='Aguardando o anfitrião começar a partida.';
    if(started)status='Partida em andamento.';
    else if(host&&changed)status='Salve suas alterações de nome ou cor para começar.';
    else if(mine<0&&!watchOnly)status=full?'Sala cheia. Aguarde uma vaga ou assista à partida.':'Escolha uma cor e confirme para entrar.';
@@ -1223,6 +1243,16 @@ function paintColorLobby(){
    el('lobby-difficulty').value=room.difficulty;
    el('lobby-difficulty').disabled=pending;
    el('start-room').disabled=pending||missing>0||changed;
+   const select=el('next-host'),selected=select.value;
+   const options=[];
+   if(host)room.memberIds.forEach((id,i)=>{
+     if(id&&i!==mine)options.push(new Option((room.names[i]||'Jogador '+(i+1))+' · '+armyNames[slots[i]],id));
+   });
+   el('host-transfer').hidden=!options.length;
+   select.replaceChildren(new Option('Escolha uma pessoa',''),...options);
+   select.value=options.some(option=>option.value===selected)?selected:'';
+   select.disabled=pending;
+   el('transfer-host').disabled=pending||!select.value;
  }else el('lobby-summary').textContent=draft.choice==='solo'?'Escolha a sua cor e as dos computadores.':'Escolha uma cor para cada jogador.';
  el('lobby-roster').innerHTML=slots.map((color,i)=>{
    const person=network?(room.names[i]||'Jogador '+(i+1)).replace(/[&<>]/g,c=>'&#'+c.charCodeAt(0)+';'):draft.choice==='solo'?(i===0?'Você':'Computador '+i):'Jogador '+(i+1);
@@ -1231,7 +1261,7 @@ function paintColorLobby(){
    if(!network){
      field=swatch(color)+'<select data-slot="'+i+'" aria-label="Cor de '+person+'">'+armyNames.map((name,c)=>'<option value="'+c+'"'+(c===color?' selected':'')+'>'+name+'</option>').join('')+'</select>';
    }
-   const state=cpu?'cpu':color===null?'free':(network&&i!==mine?'ready':'me'),tag=!network?'':cpu?'🤖 Computador':color===null?'Vaga livre':i===0?(i===mine?'Você · criador':'Criador'):i===mine?'Você':'Pronto';
+   const state=cpu?'cpu':color===null?'free':(network&&i!==mine?'ready':'me'),tag=!network?'':cpu?'🤖 Computador':color===null?'Vaga livre':i===room.hostSeat?(i===mine?'Você · anfitrião':'Anfitrião'):i===mine?'Você':'Pronto';
    return '<div class="lobby-row" data-state="'+state+'"><i class="seat-shield"'+(color!==null?' style="--c:'+armyPalette[color]+'"':'')+'>'+(i+1)+'</i><span class="seat-who"><strong>'+person+'</strong><span class="lobby-army">'+field+'</span></span>'+(tag?'<em class="seat-tag">'+tag+'</em>':'')+'</div>';
  }).join('');
  el('lobby-roster').style.setProperty('--filled',network?room.players/room.maxPlayers:1);
@@ -1316,9 +1346,11 @@ el('add-cpu').onclick=()=>hostAction('computers',{computers:lobby.computers+1});
 el('remove-cpu').onclick=()=>hostAction('computers',{computers:lobby.computers-1});
 el('lobby-difficulty').onchange=e=>hostAction('computers',{difficulty:e.target.value});
 el('start-room').onclick=()=>hostAction('start');
+el('next-host').onchange=e=>{el('transfer-host').disabled=pending||!e.target.value};
+el('transfer-host').onclick=()=>hostAction('transfer-host',{memberId:el('next-host').value});
 async function leaveColorLobby(){
  if(!colorSetup||pending)return;
- if(colorSetup.choice==='network'&&lobby?.seat>0&&!lobby.started){
+ if(colorSetup.choice==='network'&&lobby?.seat>=0&&!lobby.isHost&&!lobby.started){
    pending=true;lobbyRequest++;paintColorLobby();
    try{
      lobby=await api('leave');

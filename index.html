@@ -158,7 +158,7 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     </section>
     <p id="lobby-summary" aria-live="polite"></p>
     <div id="lobby-roster"></div>
-    <section id="host-controls" aria-label="Controles do criador" hidden>
+    <section id="host-controls" aria-label="Controles do anfitrião" hidden>
       <div class="cpu-actions">
         <button id="add-cpu" type="button">Adicionar computador</button>
         <button id="remove-cpu" type="button">Remover computador</button>
@@ -167,6 +167,11 @@ tr[aria-current=step] .score-status{color:#ffdc91}
         <select id="lobby-difficulty"><option value="facil">Fácil</option><option value="medio">Médio</option><option value="dificil">Difícil</option></select>
       </label>
       <button id="start-room" type="button" class="primary">Começar partida</button>
+      <div id="host-transfer" hidden>
+        <label for="next-host">Novo anfitrião</label>
+        <select id="next-host"><option value="">Escolha uma pessoa</option></select>
+        <button id="transfer-host" type="button" disabled>Passar o comando</button>
+      </div>
     </section>
     <section id="lobby-chat" hidden aria-label="Conversa da sala"><div id="chat-log" aria-live="polite"></div><form id="chat-form" autocomplete="off"><input id="chat-input" maxlength="200" placeholder="Mensagem para a sala"><button>Enviar</button></form></section>
     <div id="player-names"></div>
@@ -184,6 +189,10 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <p id="armies-player"></p>
     <div id="armies-breakdown"></div>
     <p id="armies-total"></p>
+    <section id="turn-recap" aria-labelledby="recap-title" hidden>
+      <h3 id="recap-title">O que aconteceu antes da sua vez</h3>
+      <ul id="recap-events"></ul>
+    </section>
     <button class="armies-ok" autofocus>OK</button>
   </form>
 </dialog>

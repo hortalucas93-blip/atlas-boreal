@@ -122,8 +122,8 @@ function initial(count=5,chosenColors,options={}){
   s.occupation=null;s.turnEndsAt=Date.now()+turnLength(s);s.history=[];s.historyCount=0;s.logSeen=null;recordHistory(s,null);refreshReserve(s);return s;
 }
 function visibleState(s,seat){
-  const {hands,deck,discard,missions,pendingCards,...publicState}=s;
-  return {...publicState,yourTurn:seat===s.turn,mission:missions[seat]||null,hand:hands[seat]||[],handCounts:hands.map(hand=>hand.length)};
+  const {hands,deck,discard,missions,pendingCards,currentReport,recentTurns,turnRecap,...publicState}=s;
+  return {...publicState,turnRecap:seat===s.turn?turnRecap??null:null,yourTurn:seat===s.turn,mission:missions[seat]||null,hand:hands[seat]||[],handCounts:hands.map(hand=>hand.length)};
 }
 function receiveCards(s,p,cards){
   s.pendingCards??=[];
@@ -174,13 +174,43 @@ function surrender(s,p){
   }
   nextTurn(s);
 }
+function turnReport(s){
+  return s.currentReport??={player:s.turn,reinforcements:0,conquests:[]};
+}
+function borderingArmies(s,player){
+  const rivals=new Set();
+  s.owner.forEach((owner,i)=>{
+    if(owner!==player)return;
+    for(const n of neighbors[i]){
+      const rival=s.owner[n];
+      if(rival!==player&&rival<s.armyColors.length)rivals.add(rival);
+    }
+  });
+  return [...rivals];
+}
 function nextTurn(s){
+  const finished=turnReport(s);
+  finished.borders=borderingArmies(s,s.turn);
+  finished.surrendered=Boolean(s.surrendered?.[s.turn]);
+  const recent=s.recentTurns??=[];
+  recent.push(finished);
+  if(recent.length>s.order.length)recent.shift();
+  s.currentReport=null;
   let index=s.order.indexOf(s.turn);
   do{
     index=(index+1)%s.order.length;
     if(index===0)s.round++;
     s.turn=s.order[index];
   }while(!s.owner.includes(s.turn));
+  const previous=recent.findLastIndex(report=>report.player===s.turn);
+  const oldBorders=recent[previous]?.borders;
+  s.turnRecap={
+    turns:recent.slice(previous+1).map(({player,reinforcements,conquests,surrendered})=>({
+      player,reinforcements,conquered:conquests.length,surrendered,
+      losses:conquests.filter(c=>c.from===s.turn).map(c=>c.territory)
+    })),
+    newBorders:oldBorders?borderingArmies(s,s.turn).filter(p=>!oldBorders.includes(p)):[]
+  };
   s.phase='reforço';s.movable=null;s.airTarget=null;s.turnEndsAt=Date.now()+turnLength(s);refreshReserve(s);
   if(s.savedCardBonus){s.reserve+=s.savedCardBonus[s.turn]||0;s.savedCardBonus[s.turn]=0}
 }
@@ -268,6 +298,7 @@ function applyMove(s,p,m,a,b,count){
     const continent=territories[a].continent;
     if(s.continentReserve?.[continent])s.continentReserve[continent]-=Math.min(amount,s.continentReserve[continent]);
     s.troops[a]+=amount;s.reserve-=amount;
+    turnReport(s).reinforcements+=amount;
     s.lastDeployment={id:(s.lastDeployment?.id||0)+1,territory:a,amount};
     s.log=territories[a].name+' recebeu '+amount+(amount===1?' tropa.':' tropas.');
     if(!s.reserve){
@@ -299,6 +330,7 @@ function applyMove(s,p,m,a,b,count){
   s.troops[a]-=attackLoss;s.troops[b]-=defenseLoss;
   let result='Baixas: ataque '+attackLoss+' · defesa '+defenseLoss;
   if(s.troops[b]===0){
+    turnReport(s).conquests.push({territory:b,from:defender});
     s.owner[b]=p;s.troops[b]=1;s.troops[a]--;s.conquered=true;result='Território conquistado';st.conquests[p]=(st.conquests[p]||0)+1;
     if(s.troops[a]>=2)s.occupation={from:a,to:b};
     if(defender<s.armyColors.length&&!s.owner.includes(defender)){s.eliminatedBy[defender]=p;receiveCards(s,p,s.hands[defender].splice(0))}

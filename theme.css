@@ -385,3 +385,11 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 #setup.menu2 #cpu-level{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;color:var(--m-dim)}
 #setup.menu2 #start-room:disabled{background:var(--m-panel)!important;color:var(--m-dim)!important;box-shadow:none!important;opacity:.65}
 .lobby-row[data-state=cpu] .seat-tag{opacity:.85}
+#host-transfer:not([hidden]){display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--m-line)}
+#host-transfer label{width:100%;color:var(--m-dim)}
+#next-host{min-height:44px;min-width:0;max-width:100%;flex:1 1 150px}
+#turn-recap{margin:16px 0;text-align:left;border-top:1px solid var(--m-line);padding-top:12px}
+#turn-recap h3{margin:0 0 8px;font-size:17px}
+#recap-events{padding-left:20px;margin:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
+#recap-events li+li{margin-top:6px}
+#new-armies{max-height:90dvh;overflow:auto}
