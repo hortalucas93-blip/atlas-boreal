@@ -341,7 +341,7 @@ g[data-i],.target-mark{transform-box:fill-box;transform-origin:center}
 
 #setup.menu2 .board-options {
   display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-columns:repeat(2,minmax(0,1fr));
   gap:8px;
 }
 #setup.menu2 .board-options label {position:relative;cursor:pointer}

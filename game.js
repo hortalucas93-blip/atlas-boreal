@@ -79,13 +79,12 @@ const labelOffsets={
    24:[33,23],28:[0,22],29:[33,5],30:[29,23],31:[-10,21],32:[15,-16],
    35:[-17,-16],36:[16,21],37:[28,10],38:[17,-16],39:[19,21],40:[9,21],41:[-5,21]
  },
- europa:{7:[-48,5],8:[-28,4],9:[-29,5],12:[-36,5],15:[-29,5],16:[-18,20],28:[40,-4],29:[29,5],34:[-35,5]},
- 'europa-classica':{7:[-36,5],12:[-34,8],15:[-27,7],28:[-33,5],29:[27,6],34:[-32,7]}
+ europa:{7:[-48,5],8:[-28,4],9:[-29,5],12:[-36,5],15:[-29,5],16:[-18,20],28:[40,-4],29:[29,5],34:[-35,5]}
 }[gameMode];
 let selectedContinent=null;
 // Place the captions beside the land so that troop counters remain clickable.
 const continentCaptions=european?Object.fromEntries(Object.keys(continentBonuses).map((name,i)=>[
- name,geographicEurope?[i<3?268:908,(i<3?154:324)+(i%3)*48,154]:[i<3?114:1090,135+(i%3)*120,184]
+ name,[i<3?268:908,(i<3?154:324)+(i%3)*48,154]
 ])):{
  'América do Norte':[151,291,154],'América do Sul':[231,385,140],
  'Europa':[583,65,90],'África':[561,483,87],
@@ -111,7 +110,7 @@ function pathBetween(a,b){
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-const background=geographicEurope?'<rect width="1200" height="525" fill="#10253c"/><path d="'+selectedMap.context+'" fill="#20374a" fill-rule="evenodd" pointer-events="none"/>':european?'<rect width="1200" height="525" fill="#10253c"/>':'<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>';
+const background=european?'<rect width="1200" height="525" fill="#10253c"/><path d="'+selectedMap.context+'" fill="#20374a" fill-rule="evenodd" pointer-events="none"/>':'<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>';
 const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#f0cf8a" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round"/>').join('');
 const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
  +'<defs><path id="raised-territory"/></defs>'
@@ -1437,7 +1436,7 @@ el('share-room').onclick=async()=>{
  window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank','noopener');
 };
 el('confirm-colors').onclick=confirmColors;el('leave-lobby').onclick=leaveColorLobby;
-if(geographicEurope){
+if(european){
  for(const id of ['map','overlay','cover-map'])el(id).setAttribute('viewBox','185 0 830 525');
  el('sheet').classList.add('europe-sheet');
 }

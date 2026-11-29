@@ -1,7 +1,6 @@
 const gameModes = {
   mundo: {name:'Mundo clássico',maxPlayers:6},
-  europa: {name:'Europa',maxPlayers:4},
-  'europa-classica': {name:'Europa anterior',maxPlayers:6}
+  europa: {name:'Europa',maxPlayers:4}
 };
 
 function normalizeGameMode(id){

@@ -4,13 +4,11 @@ function modeOption(page,id){
   return page.locator('#board-mode label').filter({has:page.locator('input[value="'+id+'"]')});
 }
 
-test('menu mantém os tabuleiros anteriores e limita Europa no solo e na mesa compartilhada',async({page})=>{
+test('menu oferece apenas Mundo e Europa e limita Europa no solo e na mesa compartilhada',async({page})=>{
   await page.goto('/');
+  await expect(page.locator('#board-mode label')).toHaveCount(2);
   await expect(modeOption(page,'mundo').locator('input')).toBeChecked();
   await expect(page.locator('#cover-territories')).toHaveText('42');
-  await modeOption(page,'europa-classica').click();
-  await expect(page).toHaveURL(/mapa=europa-classica$/);
-  expect(await page.evaluate(()=>selectedMap===classicEuropeMap)).toBe(true);
   await expect(page.locator('#cover-capacity')).toHaveText('3–6');
 
   await modeOption(page,'europa').click();

@@ -211,10 +211,10 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <button id="dismiss-victory">Ver tabuleiro</button>
   </div>
 </dialog>
-<script src="game-modes.js"></script><script src="world.js"></script><script src="europe-classic.js"></script><script src="europe-geometry.js"></script><script src="europe.js"></script>
+<script src="game-modes.js"></script><script src="world.js"></script><script src="europe-geometry.js"></script><script src="europe.js"></script>
 <script>
 const gameMode=normalizeGameMode(new URLSearchParams(location.search).get('mapa'));
-const european=gameMode!=='mundo',geographicEurope=gameMode==='europa';
-const selectedMap={mundo:worldMap,'europa-classica':classicEuropeMap,europa:europeMap}[gameMode];
+const european=gameMode==='europa';
+const selectedMap=european?europeMap:worldMap;
 const {regions,links,passages,outlines,continentBorders,eurasiaBoundary}=selectedMap;
 </script><script src="engine.js"></script><script src="game.js"></script></html>
