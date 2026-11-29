@@ -513,6 +513,25 @@ function announceTurn(){
  el('armies-total').textContent=state.reserve+(state.reserve===1?' exército para posicionar':' exércitos para posicionar');
  if(!dialog.open)dialog.showModal();
 }
+// Match summary and wins per name (kept in this browser only).
+function playerLabel(p){return state.playerNames?.[p]||'Jogador '+(p+1)}
+function readWins(){try{return JSON.parse(localStorage.getItem('war2Wins')||'{}')}catch{return{}}}
+function recordWin(p){
+ const wins=readWins(),name=playerLabel(p);
+ wins[name]=(wins[name]||0)+1;
+ try{localStorage.setItem('war2Wins',JSON.stringify(wins))}catch{}
+}
+function summaryHtml(winner){
+ const rows=state.order.map(p=>{
+   const battles=state.battles.filter(b=>b.p===p||b.defender===p).length;
+   const territories=state.owner.filter(o=>o===p).length;
+   const troops=state.owner.reduce((sum,o,i)=>o===p?sum+state.troops[i]:sum,0);
+   const cards=networkGame()?(state.handCounts?.[p]??0):(state.hands?.[p]?.length??0);
+   return '<tr'+(p===winner?' class="win"':'')+'><th scope="row"><i style="--tint:'+armyPalette[p]+'"></i>'+escapeText(playerLabel(p))+'</th><td>'+battles+'</td><td>'+territories+'</td><td>'+troops+'</td><td>'+cards+'</td></tr>';
+ }).join('');
+ const wins=Object.entries(readWins()).sort((a,b)=>b[1]-a[1]).slice(0,5).map(([n,c])=>'<li>'+escapeText(n)+' · '+c+(c===1?' vitória':' vitórias')+'</li>').join('');
+ return '<table class="summary-table"><thead><tr><th scope="col">Exército</th><th scope="col">Batalhas</th><th scope="col">Territórios</th><th scope="col">Tropas</th><th scope="col">Cartas</th></tr></thead><tbody>'+rows+'</tbody></table>'+(wins?'<p class="wins-title">Vitórias neste navegador</p><ol class="wins-list">'+wins+'</ol>':'');
+}
 // Eliminations use the victory dialog: same seal, same rise and ring animation, in the eliminated army's colour.
 function queueEliminations(){
  if(!mode||setup.open||!state.eliminatedBy)return;
@@ -525,21 +544,22 @@ function showNextCelebration(){
  if(dialog.open)return;
  const next=celebrationQueue.shift();
  if(!next)return;
- const elimination=next.kind==='elimination',p=next.p;
+ const elimination=next.kind==='elimination',p=next.p,draw=next.kind==='victory'&&p<0;
  dialog.classList.toggle('elimination',elimination);
- dialog.style.setProperty('--winner-color',colors[p]);
- el('victory-label').textContent=elimination?'Eliminado':'Vitória';
- el('victory-seal').textContent=elimination?'✕':'✦';
- el('victory-name').textContent=state.playerNames?.[p]||'Jogador '+(p+1);
- el('victory-army').textContent='Exército '+names[p];
+ dialog.style.setProperty('--winner-color',draw?'#c9b26b':colors[p]);
+ el('victory-label').textContent=elimination?'Eliminado':draw?'Empate':'Vitória';
+ el('victory-seal').textContent=elimination?'✕':draw?'≡':'✦';
+ el('victory-name').textContent=draw?'Empate':(state.playerNames?.[p]||'Jogador '+(p+1));
+ el('victory-army').textContent=draw?'Todos os exércitos aceitaram':'Exército '+names[p];
  el('victory-goal').textContent=elimination?'Sem territórios. Eliminado por '+(state.playerNames?.[next.by]||'Jogador '+(next.by+1))+' ('+names[next.by]+').':state.victoryReason;
  el('dismiss-victory').textContent=elimination?'Continuar':'Ver tabuleiro';
+ el('victory-stats').innerHTML=elimination?'':summaryHtml(p);el('victory-stats').hidden=elimination;
  dialog.showModal();
 }
 function celebrateVictory(){
  if(state.winner===null||victoryShown||setup.open||!mode)return;
  victoryShown=true;
- celebrationQueue.push({kind:'victory',p:state.winner});
+ celebrationQueue.push({kind:'victory',p:state.winner});if(state.winner>=0)recordWin(state.winner);
  showNextCelebration();
 }
 // Chat recipients: "Todos da sala" or one player of the match (not yourself).
@@ -659,7 +679,7 @@ function render(){
    el('phase-help').textContent=turboRun?'Ataque em andamento. Clique em Parar turbo para interromper.':origin===null?'Turbo ligado. Escolha a origem e depois um alvo vizinho.':'Turbo ligado. Clique no alvo vizinho para repetir o ataque.';
    if(turboRun)for(const button of el('actions').querySelectorAll('button:not(#turbo)'))button.disabled=true;
  }
- drawMap();paintPicker();showDeployment();showMove();updateBattles();paintFeed();paintDiary();paintRecipients();scheduleComputer();announceTurn();queueEliminations();celebrateVictory();paintClock();
+ drawMap();paintPicker();showDeployment();showMove();updateBattles();paintFeed();paintDiary();paintRecipients();el('surrender').hidden=!mode||state.winner!==null||!mayPlay()||state.round===1;paintDraw();scheduleComputer();announceTurn();queueEliminations();celebrateVictory();paintClock();
 }
 let serverOffset=0,pausedAt=null;
 function paintClock(){
@@ -944,7 +964,7 @@ function startMatch(choice,data,count,chosenColors){
  victoryShown=false;
  if(!data)state.playerNames=Array.from({length:count},(_,i)=>colorSetup?.playerNames[i]?.trim()||(choice==='solo'&&i>0?'Computador '+i:'Jogador '+(i+1)));
  const palette=state.armyColors??Array.from({length:count},(_,i)=>i);
- colors=palette.map(i=>armyPalette[i]);names=palette.map(i=>armyNames[i]);
+ colors=[...palette.map(i=>armyPalette[i]),'#7c8184'];names=[...palette.map(i=>armyNames[i]),'Neutro'];
  seat=data?data.seat:-1;joined=data?data.joined:count;
  latestMessage=readMessage=0;el('match-log').replaceChildren();el('match-text').value='';el('match-chat-error').textContent='';el('chat-unread').textContent='';
  el('match-chat-button').hidden=!networkGame()||seat<0||data?.chatEnabled===false;
@@ -1149,6 +1169,40 @@ async function leaveColorLobby(){
  closeColorLobby();paintSetup();el('start-game').focus();
 }
 el('chat-form').onsubmit=async e=>{e.preventDefault();const input=el('chat-input'),text=input.value.trim();if(!text)return;input.value='';try{lobby=await api('chat',{text});paintColorLobby()}catch(err){lobbyError(err.message)}};
+document.querySelector('.reactions').onclick=async e=>{
+ const button=e.target.closest('[data-reaction]');
+ if(!button)return;
+ try{const d=await api('match-chat',{text:button.dataset.reaction,to:el('match-to').value==='all'?null:Number(el('match-to').value)});paintMessages(d.messages)}
+ catch(err){el('match-chat-error').textContent=err.message}
+};
+// Draw voting works online, where each player has their own seat.
+function paintDraw(){
+ const online=networkGame()&&state.winner===null&&state.round>1;
+ const drawing=online&&Boolean(state.draw);
+ const canPropose=online&&!drawing&&seat>=0&&state.order.includes(seat)&&!state.surrendered?.[seat]&&state.owner.includes(seat);
+ el('propose-draw').hidden=!canPropose;
+ el('draw-panel').hidden=!drawing;
+ if(!drawing)return;
+ const active=state.order.filter(q=>!state.surrendered?.[q]&&state.owner.includes(q));
+ const voted=state.draw.votes||{};
+ el('draw-text').textContent=playerLabel(state.draw.by)+' propôs empate. Aceitaram: '+active.filter(q=>voted[q]).length+' de '+active.length+'.';
+ const mine=seat>=0&&active.includes(seat)&&!voted[seat];
+ el('draw-accept').hidden=!mine;el('draw-refuse').hidden=!mine;
+}
+async function sendVote(m){
+ if(!networkGame()||pending)return;
+ pending=true;
+ try{const d=await api('move',{m,a:null,b:null,count:1,rev:state.rev});state=d.state}
+ catch(err){el('msg').textContent=err.message}
+ finally{pending=false;render()}
+}
+el('propose-draw').onclick=()=>sendVote('empate');
+el('draw-accept').onclick=()=>sendVote('aceitar_empate');
+el('draw-refuse').onclick=()=>sendVote('recusar_empate');
+el('surrender').onclick=()=>{
+ if(!confirm('Desistir da partida? Seus territórios viram neutros, com 1 tropa cada, e você sai do turno.'))return;
+ act('desistir',null,null,1);
+};
 el('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(roomCode);el('copy-code').textContent='Código copiado ✓';setTimeout(()=>{el('copy-code').textContent='Copiar código'},1800)}catch{el('room-seats-note').textContent='Código da sala: '+roomCode}};
 el('share-room').onclick=async()=>{const text='Entra na minha sala de WAR 2'+(lobby?.name?' — '+lobby.name:'')+': '+location.href;if(navigator.share){try{await navigator.share({title:'WAR 2',text,url:location.href});return}catch{}}window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')};
 el('confirm-colors').onclick=confirmColors;el('leave-lobby').onclick=leaveColorLobby;

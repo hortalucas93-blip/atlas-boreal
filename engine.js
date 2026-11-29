@@ -134,6 +134,46 @@ function receiveCards(s,p,cards){
 }
 // A full hand forces a trade only from the round after it was reached.
 function mustTrade(s,p){return s.hands[p].length>=handLimit&&(s.fullAt?.[p]??-1)<s.round}
+// Surrender: the army's territories become neutral with 1 troop each, its cards are discarded and it leaves the turn order.
+// Neutral territories use the index after the last army (armyColors.length), so they never take a turn.
+// Draw: any active army may propose it; the game ends in a draw only when every active army accepts.
+function vote(s,p,m){
+  if(s.winner!==null)throw Error('A partida já terminou.');
+  if(s.round===1)throw Error('O empate fica disponível depois da primeira rodada.');
+  const active=s.order.filter(q=>!s.surrendered?.[q]&&s.owner.includes(q));
+  if(!active.includes(p))throw Error('Só os exércitos ativos podem votar.');
+  const name=armyName(s,p);
+  if(m==='empate'){
+    if(s.draw)throw Error('Já existe uma proposta de empate.');
+    s.draw={by:p,votes:{[p]:true}};
+    s.log=name+' propôs empate. Todos os exércitos precisam aceitar.';
+    return;
+  }
+  if(!s.draw)throw Error('Não há proposta de empate.');
+  if(m==='recusar_empate'){s.draw=null;s.log=name+' recusou o empate.';return}
+  s.draw.votes[p]=true;
+  if(active.every(q=>s.draw.votes[q])){
+    s.winner=-1;s.draw=null;s.occupation=null;
+    s.victoryReason='Empate acordado por todos os exércitos.';
+    s.log='Empate: todos os exércitos aceitaram.';
+  }else s.log=name+' aceitou o empate.';
+}
+function surrender(s,p){
+  const neutral=s.armyColors.length;
+  s.draw=null;
+  for(let i=0;i<s.owner.length;i++){if(s.owner[i]===p){s.owner[i]=neutral;s.troops[i]=1}}
+  s.discard.push(...s.hands[p].splice(0));
+  s.surrendered??=[];s.surrendered[p]=true;
+  s.movable=null;s.airTarget=null;s.occupation=null;
+  const alive=s.order.filter(q=>!s.surrendered[q]&&s.owner.includes(q));
+  s.log=armyName(s,p)+' desistiu. Os territórios viraram neutros com 1 tropa cada.';
+  if(alive.length<=1){
+    s.winner=alive[0]??p;s.victoryReason='Os outros exércitos desistiram.';
+    s.log=armyName(s,s.winner)+' venceu! Os outros exércitos desistiram.';
+    return;
+  }
+  nextTurn(s);
+}
 function nextTurn(s){
   let index=s.order.indexOf(s.turn);
   do{
@@ -168,10 +208,15 @@ function makeMove(s,p,m,a,b,count){
   if(s.round===1)return;
   const active=s.turn,objective=missionStatus(s,active,s.missions[active]);
   if(objective.done)s.victoryReason='Objetivo cumprido: '+objective.text;
-  if(s.victoryReason){s.winner=active;s.occupation=null;s.log=armyName(s,active)+' venceu! '+s.victoryReason}
+  if(s.victoryReason&&s.winner===null){s.winner=active;s.occupation=null;s.log=armyName(s,active)+' venceu! '+s.victoryReason}
 }
 function applyMove(s,p,m,a,b,count){
+  if(m==='empate'||m==='aceitar_empate'||m==='recusar_empate')return vote(s,p,m);
   if(!Number.isInteger(p)||s.turn!==p||s.winner!==null)throw Error('Aguarde seu turno.');
+  if(m==='desistir'){
+    if(s.round===1)throw Error('Desistir fica disponível depois da primeira rodada.');
+    return surrender(s,p);
+  }
   if(mustTrade(s,p)&&m!=='trocar')throw Error('Com cinco cartas, a troca é obrigatória.');
   if(s.round===1&&m!=='trocar'&&m!=='reforçar')throw Error('Na primeira rodada, cada jogador posiciona sua reserva.');
   if(m==='ocupar'){
@@ -253,7 +298,7 @@ function applyMove(s,p,m,a,b,count){
   if(s.troops[b]===0){
     s.owner[b]=p;s.troops[b]=1;s.troops[a]--;s.conquered=true;result='Território conquistado';
     if(s.troops[a]>=2)s.occupation={from:a,to:b};
-    if(!s.owner.includes(defender)){s.eliminatedBy[defender]=p;receiveCards(s,p,s.hands[defender].splice(0))}
+    if(defender<s.armyColors.length&&!s.owner.includes(defender)){s.eliminatedBy[defender]=p;receiveCards(s,p,s.hands[defender].splice(0))}
   }
   s.battles.push({id:++s.battleNumber,a,b,p,defender,weapon:m,attackDice,defenseDice,attack,defense,attackLoss,defenseLoss,result});
   if(s.battles.length>20)s.battles.shift();

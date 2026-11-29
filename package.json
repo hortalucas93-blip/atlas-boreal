@@ -1,0 +1,15 @@
+{
+  "name": "war-2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "WAR 2 · jogo de estratégia no mapa-múndi",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "playwright test",
+    "test:ui": "playwright test --headed"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.47.0"
+  }
+}
