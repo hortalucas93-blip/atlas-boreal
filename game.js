@@ -73,14 +73,14 @@ el('hand').onclick=e=>{
 };
 el('trade').onclick=()=>act('trocar',[...selectedCards]);
 // Offsets around tightly grouped counters and continent captions.
-const labelOffsets={
+const labelOffsets=european?{7:[-36,5],12:[-34,8],15:[-27,7],28:[-33,5],29:[27,6],34:[-32,7]}:{
  7:[0,42],11:[-40,-6],12:[-37,14],13:[6,21],14:[-5,-16],15:[18,21],17:[-5,22],
  24:[33,23],28:[0,22],29:[33,5],30:[29,23],31:[-10,21],32:[15,-16],
  35:[-17,-16],36:[16,21],37:[28,10],38:[17,-16],39:[19,21],40:[9,21],41:[-5,21]
 };
 let selectedContinent=null;
 // Place the captions beside the land so that troop counters remain clickable.
-const continentCaptions={
+const continentCaptions=european?Object.fromEntries(Object.keys(continentBonuses).map((name,i)=>[name,[i<3?114:1090,135+(i%3)*120,184]])):{
  'América do Norte':[151,291,154],'América do Sul':[231,385,140],
  'Europa':[583,65,90],'África':[561,483,87],
  'Ásia':[1138,169,78],'Oceania':[1057,477,98]
@@ -105,7 +105,7 @@ function pathBetween(a,b){
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-const background='<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>';
+const background=european?'<rect width="1200" height="525" fill="#10253c"/>':'<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>';
 const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#f0cf8a" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round"/>').join('');
 const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
  +'<defs><path id="raised-territory"/></defs>'
@@ -848,7 +848,7 @@ el('rematch').onclick=async()=>{
  nextDifficulty=state.difficulty||'medio';startMatch(mode,null,state.order.length,state.armyColors);
 };
 function inviteLink(spectator=false){
- const url=new URL(location.pathname,location.origin);
+ const url=new URL(location.pathname,location.origin);if(european)url.searchParams.set("mapa","europa");
  url.searchParams.set('sala',roomCode);
  if(spectator)url.searchParams.set('assistir','1');
  return url.href;
@@ -1166,7 +1166,7 @@ form.onsubmit=async e=>{
    pending=true;paintSetup();
    try{
      const pass=el('room-pass-new').value.trim();
-     const created=await api('create',{
+     const created=await api('create',{map:european?'europa':'mundo',
        name:el('room-name').value.trim(),welcome:el('room-welcome').value,password:pass,
        chatEnabled:el('room-chat-setting').value==='on',privateChat:el('room-private').value==='on',
        turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value)
@@ -1418,8 +1418,8 @@ el('share-room').onclick=async()=>{
 el('confirm-colors').onclick=confirmColors;el('leave-lobby').onclick=leaveColorLobby;
 const continentalNames=Object.keys(continentBonuses);
 el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalette[continentalNames.indexOf(regions[i].continent)]+'" stroke="#192035" stroke-width="1.5"/>').join('')
- +'<g fill="none" stroke="#f1c16e" stroke-width="3" stroke-dasharray="7 8"><path d="M245 155Q410 27 571 102T876 249"/></g>'
- +[[245,155],[571,102],[876,249]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="13" fill="#214849" stroke="#edce89" stroke-width="2"/><circle r="5" fill="#f4cd7e"/></g>').join('');
+ +(european?routes:'<g fill="none" stroke="#f1c16e" stroke-width="3" stroke-dasharray="7 8"><path d="M245 155Q410 27 571 102T876 249"/></g>'
+ +[[245,155],[571,102],[876,249]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="13" fill="#214849" stroke="#edce89" stroke-width="2"/><circle r="5" fill="#f4cd7e"/></g>').join(''));
 if(hosted&&roomCode){
  form.elements['play-mode'].value='network';
 }
@@ -1441,3 +1441,9 @@ el('gate-enter').onclick=async()=>{
  }catch(err){el('gate-error').textContent=err.message}
 };
 el('gate-password').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el('gate-enter').click()}});
+
+const boardMode=document.getElementById('board-mode');
+boardMode.value=european?'europa':'mundo';
+boardMode.disabled=Boolean(roomCode);
+boardMode.onchange=()=>{const url=new URL(location.href);url.searchParams.set('mapa',boardMode.value);location.assign(url)};
+if(european)el('map').setAttribute('aria-label','Europa · territórios clicáveis');

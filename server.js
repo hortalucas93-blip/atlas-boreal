@@ -1,9 +1,12 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{randomUUID,randomInt}=require('node:crypto');
-const {initial,move,visibleState,armyNames,expireTurn,turnLength,computerMove}=require('./engine');
+const worldEngine=require('./engine');
+const europeanEngine=worldEngine.createEngine(require('./europe'));
+const engineFor=room=>room.map==='europa'?europeanEngine:worldEngine;
 const afkMs=Number(process.env.ATLAS_AFK_MS||45000),botMs=Number(process.env.ATLAS_BOT_MS||900);
 function syncMeta(room){const s=room.state;if(!s)return;s.bots=room.seats.map(x=>Boolean(x?.bot));s.rematch=room.seats.map(x=>Boolean(x?.rematch||x?.bot))}
 // Quem some da sala tem o assento assumido por um computador até voltar.
 function botStep(room){
+  const {computerMove,move,expireTurn}=engineFor(room);
   const {state,seats}=room;if(!state||state.winner!==null)return;
   const p=state.turn,mine=seats[p];if(!mine)return;
   if(!mine.bot&&Date.now()-(mine.seen||0)>afkMs){mine.bot=true;state.log=(state.playerNames?.[p]||'Jogador '+(p+1))+' desconectou. O computador assumiu a vez.';state.rev++;syncMeta(room)}
@@ -23,20 +26,24 @@ const roomLifetime=24*60*60*1000;
 setInterval(()=>{
   for(const [code,room] of rooms){
     if(Date.now()-room.lastSeen>roomLifetime)rooms.delete(code);
-    else if(room.state){botStep(room);expireTurn(room.state);syncMeta(room)}
+    else if(room.state){botStep(room);engineFor(room).expireTurn(room.state);syncMeta(room)}
   }
 },200).unref();
 function visibleMessages(room,seat){return (room.messages||[]).filter(m=>m.to==null||m.from===seat||m.to===seat)}
 function lobbyInfo(room,seat){
   const {state,seats}=room;
   const hostSeat=seats.findIndex(s=>s.id===room.hostId);
-  return {hostSeat,memberIds:seats.map(s=>s.id??null),isHost:seat>=0&&seat===hostSeat,
+  return {map:room.map,hostSeat,memberIds:seats.map(s=>s.id??null),isHost:seat>=0&&seat===hostSeat,
     needsPassword:Boolean(room.password),privateChat:room.privateChat!==false,players:seats.length,joined:seats.length,minPlayers,maxPlayers,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),computers:seats.filter(s=>s.cpu).length,cpu:seats.map(s=>Boolean(s?.cpu)),difficulty:room.difficulty||'medio',started:Boolean(state),name:room.name||'',welcome:room.welcome||'',chatEnabled:room.chatEnabled!==false,turnSeconds:(room.turnMs??120000)/1000,chat:room.chat||[]};
 }
 const server=http.createServer(async(req,res)=>{function json(code,o){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
 try{if(req.method==='GET'){
-  const pathname=new URL(req.url,'http://localhost').pathname;
-  const file={'/':'index.html','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css','/theme.css':'theme.css'}[pathname];
+  const url=new URL(req.url,'http://localhost'),pathname=url.pathname;
+  const room=pathname==='/'&&rooms.get(url.searchParams.get('sala'));
+  if(room&&(url.searchParams.get('mapa')==='europa')!==(room.map==='europa')){
+    url.searchParams.set('mapa',room.map);res.writeHead(302,{Location:'/'+url.search,'Cache-Control':'no-store'});return res.end();
+  }
+  const file={'/':'index.html','/europe.js':'europe.js','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css','/theme.css':'theme.css'}[pathname];
   if(typeof file!=='string')return json(404,{});
   res.writeHead(200,{'Content-Type':file.endsWith('js')?'text/javascript':file.endsWith('css')?'text/css':'text/html; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(fs.readFileSync(path.join(__dirname,file)));
@@ -53,11 +60,12 @@ if(req.url==='/create'){
   const token=randomUUID().replaceAll('-','');
   const hostId=randomUUID();
   const seats=[{id:hostId,token,color:0,seen:Date.now()}];
-  rooms.set(code,{hostId,jokers,difficulty:'medio',password,privateChat:d.privateChat!==false,state:null,seats,lastSeen:Date.now(),welcome:typeof d.welcome==='string'?d.welcome.trim().slice(0,100):'',chatEnabled:d.chatEnabled!==false,name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([0,60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
+  rooms.set(code,{map:d.map==='europa'?'europa':'mundo',hostId,jokers,difficulty:'medio',password,privateChat:d.privateChat!==false,state:null,seats,lastSeen:Date.now(),welcome:typeof d.welcome==='string'?d.welcome.trim().slice(0,100):'',chatEnabled:d.chatEnabled!==false,name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([0,60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
   return json(201,{code,token});
 }
 const room=rooms.get(d.room);
 if(!room)return json(404,{error:'Sala não encontrada. Confira o código do convite.'});
+const {initial,move,visibleState,armyNames,expireTurn,turnLength}=engineFor(room);
 const {seats}=room;
 let {state}=room;
 room.lastSeen=Date.now();

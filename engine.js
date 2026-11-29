@@ -1,4 +1,4 @@
-const geography = typeof module === 'undefined' ? {regions, links} : require('./world');
+function createEngine(geography){
 const territories = geography.regions;
 const handLimit=5;
 const replacementGoal = 24;
@@ -13,7 +13,7 @@ function reachable(a,b,weapon){
   if(neighbors[a].has(b))return true;
   return weapon==='ar' && [...neighbors[a]].some(n=>neighbors[n].has(b));
 }
-const continentBonuses={'América do Norte':5,'América do Sul':2,'África':3,'Oceania':2,'Ásia':7,'Europa':5};
+const continentBonuses=geography.bonuses||{'América do Norte':5,'América do Sul':2,'África':3,'Oceania':2,'Ásia':7,'Europa':5};
 function continentalControl(s){
   return Object.entries(continentBonuses).map(([name,bonus])=>{
     const owners=territories.flatMap((r,i)=>r.continent===name?[s.owner[i]]:[]);
@@ -63,6 +63,11 @@ function dealMissions(players){
     ...[['Ásia','Oceania'],['Ásia','África'],['Europa','Oceania'],['América do Norte','América do Sul'],['Europa','América do Sul']].map(pair=>({type:'continents',pair,extra:true})),
     {type:'territories',count:24},...(players.length===3?[]:[{type:'fortify'}]),...players.map(target=>({type:'eliminate',target}))
   ];
+  if(geography.bonuses){
+    const groups=Object.keys(geography.bonuses);
+    const equivalent={'América do Norte':groups[3],'África':groups[4],'Oceania':groups[0],'Europa':groups[2],'Ásia':groups[5],'América do Sul':groups[1]};
+    for(const mission of pool)if(mission.pair)mission.pair=mission.pair.map(name=>equivalent[name]);
+  }
   shuffle(pool);
   const missions=[];
   shuffle([...players]).forEach(player=>{
@@ -425,4 +430,8 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
   }
   return best||['manobrar'];
 }
-if(typeof module!=='undefined')module.exports={attackOdds,initial,move,reachable,visibleState,computerMove,armyNames,expireTurn,turnLength};
+return {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove};
+}
+const activeEngine=createEngine(typeof module==="undefined"?selectedMap:require("./world"));
+const {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine;
+if(typeof module!=="undefined")module.exports={...activeEngine,createEngine};
