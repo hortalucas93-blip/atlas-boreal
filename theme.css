@@ -171,7 +171,7 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 #setup.menu2 #invite-details{font:600 13px var(--f-ui);color:var(--m-teal)}
 #setup.menu2 #room-short{font-size:clamp(12px,2.3vw,17px);letter-spacing:.04em;overflow-wrap:anywhere;user-select:all}
 
-#setup.menu2 #room-welcome,#setup.menu2 #room-chat-setting{position:static;opacity:1;width:100%;height:44px;padding:0 12px;border:1px solid var(--m-line);border-radius:12px;background:var(--m-bg);color:var(--m-ink);font:600 15px var(--f-ui)}
+#setup.menu2 #room-welcome,#setup.menu2 #room-chat-setting,#setup.menu2 #room-pass-new,#setup.menu2 #room-password,#setup.menu2 #room-jokers,#setup.menu2 #room-private{position:static;opacity:1;width:100%;height:44px;padding:0 12px;border:1px solid var(--m-line);border-radius:12px;background:var(--m-bg);color:var(--m-ink);font:600 15px var(--f-ui)}
 #setup.menu2 #welcome-note{margin:6px 0;color:var(--m-teal);overflow-wrap:anywhere}
 
 #match-chat-button[hidden]{display:none}#match-log{max-height:30vh;overflow:auto;overflow-wrap:anywhere}#match-log strong{color:#e6bb68}#match-log:empty::before{content:"Nenhuma mensagem ainda.";color:#b2bdc7}#match-chat-form{display:flex;gap:6px;margin-top:12px}#match-text{min-width:0;flex:1;padding:9px;border:1px solid #50616d;border-radius:7px;background:#101923;color:#fff}
