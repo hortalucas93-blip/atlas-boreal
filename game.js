@@ -828,8 +828,28 @@ function scheduleComputer(){
    state.rev++;notice='';render();
  },playing?1000:520);
 }
+let bubblesReady=false;
+// Speech bubble under the chat button when someone writes and the chat is closed.
+function showChatBubble(m){
+ const box=el('chat-bubbles');
+ while(box.children.length>=3)box.firstElementChild.remove();
+ const bubble=document.createElement('button'),head=document.createElement('span'),dot=document.createElement('i'),who=document.createElement('strong'),text=document.createElement('span');
+ bubble.type='button';bubble.className='chat-bubble';bubble.setAttribute('role','status');
+ head.className='bubble-head';dot.style.background=colors[m.from]||'#e6bb68';
+ who.textContent=m.who||'Jogador';head.append(dot,who);
+ if(m.to!=null){const tag=document.createElement('em');tag.textContent='privado';head.append(tag)}
+ text.className='bubble-text';text.textContent=m.text;
+ bubble.append(head,text);
+ const close=()=>{bubble.classList.add('leaving');setTimeout(()=>bubble.remove(),220)};
+ bubble.onclick=()=>{bubble.remove();setPane('chat');el('match-text').focus()};
+ let timer=setTimeout(close,7000);
+ bubble.onmouseenter=()=>clearTimeout(timer);bubble.onmouseleave=()=>{timer=setTimeout(close,2500)};
+ box.append(bubble);
+}
 function paintMessages(messages){
+ const firstPaint=!bubblesReady;bubblesReady=true;
  const last=messages?.at(-1)?.id||0;if(last<=latestMessage)return;
+ const fresh=firstPaint?[]:messages.filter(m=>m.id>latestMessage&&m.from!==seat);
  const log=el('match-log'),follow=log.scrollHeight-log.scrollTop-log.clientHeight<30;
  latestMessage=last;
  log.replaceChildren(...messages.map(m=>{
@@ -839,6 +859,7 @@ function paintMessages(messages){
    p.append(who,m.text);return p;
  }));
  if(openedPane==='chat'){readMessage=last;if(follow)log.scrollTop=log.scrollHeight}
+ else fresh.slice(-3).forEach(showChatBubble);
  el('chat-unread').textContent=last>readMessage?String(Math.min(messages.length,last-readMessage)):'';
 }
 el('match-chat-form').onsubmit=async e=>{
@@ -966,7 +987,7 @@ function startMatch(choice,data,count,chosenColors){
  const palette=state.armyColors??Array.from({length:count},(_,i)=>i);
  colors=[...palette.map(i=>armyPalette[i]),'#7c8184'];names=[...palette.map(i=>armyNames[i]),'Neutro'];
  seat=data?data.seat:-1;joined=data?data.joined:count;
- latestMessage=readMessage=0;el('match-log').replaceChildren();el('match-text').value='';el('match-chat-error').textContent='';el('chat-unread').textContent='';
+ latestMessage=readMessage=0;bubblesReady=false;el('chat-bubbles').replaceChildren();el('match-log').replaceChildren();el('match-text').value='';el('match-chat-error').textContent='';el('chat-unread').textContent='';
  el('match-chat-button').hidden=!networkGame()||seat<0||data?.chatEnabled===false;
  closeColorLobby();
  lastTurn=null;origin=null;destination=null;quantity=1;selectedCards=[];selectedContinent=null;weapon='terra';notice='';

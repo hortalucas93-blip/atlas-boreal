@@ -289,3 +289,48 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 .draw-actions{display:flex;gap:8px;flex-wrap:wrap}
 .draw-actions button{padding:8px 12px;border-radius:9px;font:600 13px/1 Manrope,system-ui,sans-serif;cursor:pointer;border:1px solid var(--m-line2);background:var(--m-panel);color:var(--m-ink)}
 .draw-actions button[hidden]{display:none}
+
+/* ===== Ações da partida sempre à vista (chat, empate, desistir) ===== */
+.match-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.match-actions + #open-menu{margin-left:0}
+.appbar #mode:has(+ .match-actions){margin-left:0}
+.match-actions button{position:relative;display:inline-flex;align-items:center;gap:8px;min-height:36px;margin:0;padding:0 14px 0 11px;border-radius:999px;font:700 13px/1 var(--f-ui);letter-spacing:.01em;white-space:nowrap;box-shadow:0 1px 0 #ffffff1a inset,0 4px 14px #0007}
+.match-actions button[hidden]{display:none}
+.match-actions svg{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.match-actions #match-chat-button{background:linear-gradient(#1d5552,#12403e);border:1px solid #47a79a;color:#d4fbf3}
+.match-actions #match-chat-button:hover{border-color:#8de6d6;filter:brightness(1.1)}
+.match-actions #match-chat-button[aria-expanded=true]{background:linear-gradient(#2a756f,#1b5853);border-color:#a6f2e5}
+.match-actions #propose-draw{background:linear-gradient(#233a66,#182a4d);border:1px solid #5f82c9;color:#dfeaff;margin:0}
+.match-actions #propose-draw:hover{border-color:#a6c0f5;filter:brightness(1.1)}
+.match-actions #surrender{background:linear-gradient(#5c2420,#431a18);border:1px solid #c4624f;color:#ffe0d8;padding:0 14px 0 11px}
+.match-actions #surrender:hover{border-color:#ff9c85;filter:brightness(1.12)}
+#chat-unread:not(:empty){display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;margin-left:1px;border-radius:99px;background:#ff6a4d;color:#fff;font:800 11px/1 var(--f-ui);box-shadow:0 0 0 2px #0b1a1a;animation:unread-pulse 1.6s ease-in-out infinite}
+@keyframes unread-pulse{50%{transform:scale(1.18)}}
+@media(max-width:1100px){.match-actions .lbl{display:none}.match-actions button{padding:0 10px;min-width:38px;justify-content:center}.match-actions #surrender,.match-actions #propose-draw{padding:0 10px}}
+@media(max-width:600px){.match-actions{gap:5px}.appbar #round{display:none}}
+
+/* proposta de empate: aviso flutuante no topo do mapa */
+#draw-panel.draw-panel{position:absolute;z-index:9;top:14px;left:50%;transform:translateX(-50%);display:flex;gap:14px;align-items:flex-start;width:min(440px,calc(100% - 24px));margin:0;padding:14px 16px;border-radius:16px;background:linear-gradient(#18274a,#101a33);border:1px solid #5f82c9;box-shadow:0 20px 60px #000c,0 0 0 4px #5f82c91f;animation:draw-in .35s cubic-bezier(.2,1.2,.4,1) both}
+#draw-panel[hidden]{display:none}
+.draw-icon{font-size:30px;line-height:1;filter:drop-shadow(0 2px 6px #0008)}
+.draw-body{min-width:0;flex:1}
+.draw-body strong{display:block;font:600 19px/1.2 var(--f-display);color:#fff6dd;margin-bottom:3px}
+#draw-panel p{margin:0 0 10px;color:#c9d6f2}
+#draw-panel .draw-actions button{min-height:38px;padding:0 16px;border-radius:10px;border:1px solid #5f82c9;background:#14203d;color:#e4ecff}
+#draw-panel .draw-actions .primary{border:0}
+@keyframes draw-in{from{opacity:0;transform:translate(-50%,-14px) scale(.95)}}
+
+/* balão de fala do chat */
+#chat-bubbles{position:absolute;z-index:8;top:16px;right:12px;display:flex;flex-direction:column;gap:12px;width:min(320px,calc(100% - 24px));pointer-events:none}
+.chat-bubble{position:relative;display:block;width:100%;text-align:left;pointer-events:auto;cursor:pointer;padding:11px 14px 12px;border-radius:18px 4px 18px 18px;background:#fbf4de;color:#1c2233;border:0;box-shadow:0 14px 34px #000a,0 0 0 1px #ffffff40 inset;font:500 14px/1.4 var(--f-ui);transform-origin:calc(100% - 40px) -10px;animation:bubble-pop .42s cubic-bezier(.2,1.5,.4,1) both}
+.chat-bubble:first-child::before{content:"";position:absolute;top:-9px;right:26px;width:18px;height:18px;background:#fbf4de;clip-path:polygon(0 100%,100% 100%,100% 0);transform:skewX(-20deg)}
+.chat-bubble:hover{filter:brightness(1.04)}
+.chat-bubble.leaving{animation:bubble-out .22s ease-in both}
+.bubble-head{display:flex;align-items:center;gap:7px;margin-bottom:3px;font:700 12px/1.2 var(--f-ui);letter-spacing:.02em;color:#5b4a20}
+.bubble-head i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px #fbf4de,0 0 0 3px #00000040}
+.bubble-head em{margin-left:auto;padding:2px 7px;border-radius:99px;background:#1c2233;color:#ffdc8c;font:700 10px/1.3 var(--f-mono);letter-spacing:.08em;text-transform:uppercase;font-style:normal}
+.bubble-text{display:block;overflow-wrap:anywhere;font-size:15px}
+@keyframes bubble-pop{0%{opacity:0;transform:translateY(-10px) scale(.6) rotate(-2deg)}100%{opacity:1;transform:none}}
+@keyframes bubble-out{to{opacity:0;transform:translateY(-8px) scale(.92)}}
+@media(prefers-reduced-motion:reduce){.chat-bubble,#draw-panel.draw-panel,#chat-unread:not(:empty){animation:none}}
+@media(max-width:600px){.appbar .brand{font-size:0;gap:0}.appbar .brand b{font-size:24px}.appbar .zoom #scale{display:none}.appbar{gap:6px;padding-inline:10px}.match-actions button{min-width:36px;padding:0 9px}}
