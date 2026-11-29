@@ -38,6 +38,7 @@ button.primary,#advance-phase,.armies-ok,#dismiss-victory,#picker-apply,#turbo{b
 /* mapa */
 .chart{background:#070b14}
 .viewport{background-color:#08101c;background-image:radial-gradient(ellipse at 50% 40%,#10203a 0,#08101c 70%)}
+#map:focus:not(:focus-visible){outline:none}
 #map .land{transition:filter .15s,stroke .15s}
 #map .zone:hover .land,#map .zone:focus-visible .land{filter:brightness(1.18)}
 #map .sea{fill:#6f86ad;font:italic 400 15px var(--f-display);letter-spacing:.35em;opacity:.55;text-transform:uppercase}

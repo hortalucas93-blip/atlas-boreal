@@ -21,6 +21,26 @@ async function openBattle(page) {
   });
 }
 
+test('clicar no oceano não contorna o mapa e Tab destaca o próximo território', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    startMatch('local', null, 3);
+    document.querySelector('#new-armies').close();
+  });
+  const map = page.locator('#map');
+  const ocean = await map.evaluate(svg => {
+    const point = new DOMPoint(57, 220).matrixTransform(svg.getScreenCTM());
+    return {x:point.x, y:point.y};
+  });
+  await page.mouse.click(ocean.x, ocean.y);
+  await expect(map).toBeFocused();
+  await expect(map).toHaveCSS('outline-style', 'none');
+  await page.keyboard.press('Tab');
+  const territory = page.locator('#map .zone:focus-visible');
+  await expect(territory).toBeFocused();
+  await expect(territory).toHaveCSS('outline-style', 'solid');
+});
+
 test('o radar mantém a área de clique durante a pressão do mouse', async ({ page }) => {
   await openBattle(page);
   const radar = page.locator('#radar');
