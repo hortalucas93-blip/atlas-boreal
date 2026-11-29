@@ -1033,6 +1033,12 @@ function openColorLobby(choice,count){
    input.oninput=()=>{colorSetup.playerNames[i]=input.value};
    label.append(input);fields.append(label);
  }
+ if(choice==='network'&&lobby?.needsPassword&&!(lobby?.seat>=0)){
+   const label=document.createElement('label'),input=document.createElement('input');
+   label.textContent='Senha da sala';
+   input.id='lobby-password';input.type='password';input.maxLength=12;input.autocomplete='off';input.placeholder='Digite a senha';
+   label.append(input);fields.append(label);
+ }
  if(choice==='network'&&lobby?.seat>=0)colorSetup.draft=lobby.slots[lobby.seat];
  form.hidden=true;el('color-lobby').hidden=false;setup.setAttribute('aria-labelledby','lobby-title');
  lobbyError('');paintColorLobby();el('lobby-title').focus();setup.scrollTop=0;
@@ -1122,7 +1128,7 @@ async function confirmColors(){
  }
  pending=true;lobbyRequest++;lobbyError('');paintColorLobby();
  try{
-   const data=await api('join',started?{}:{players:draft.count,color:draft.draft,name:draft.playerNames[0],password:el('room-password').value.trim()||sessionStorage.getItem('atlasPass:'+roomCode)||''});
+   const data=await api('join',started?{}:{players:draft.count,color:draft.draft,name:draft.playerNames[0],password:((el('lobby-password')?.value||el('room-password')?.value||'').trim())||sessionStorage.getItem('atlasPass:'+roomCode)||''});
    if(data.seat>=0&&data.token)rememberSeat(data.token);
    if(data.state){pending=false;startMatch('network',data,data.players);return}
    const {state:unusedState,token:unusedToken,...room}=data;
