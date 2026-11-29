@@ -1,7 +1,12 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{randomUUID,randomInt}=require('node:crypto');
 const worldEngine=require('./engine');
-const europeanEngine=worldEngine.createEngine(require('./europe'));
-const engineFor=room=>room.map==='europa'?europeanEngine:worldEngine;
+const {gameModes,normalizeGameMode,setGameModeParam}=require('./game-modes');
+const engines={
+  mundo:worldEngine,
+  'europa-classica':worldEngine.createEngine(require('./europe-classic'),gameModes['europa-classica'].maxPlayers),
+  europa:worldEngine.createEngine(require('./europe'),gameModes.europa.maxPlayers)
+};
+const engineFor=room=>engines[room.map];
 const afkMs=Number(process.env.ATLAS_AFK_MS||45000),botMs=Number(process.env.ATLAS_BOT_MS||900);
 function syncMeta(room){const s=room.state;if(!s)return;s.bots=room.seats.map(x=>Boolean(x?.bot));s.rematch=room.seats.map(x=>Boolean(x?.rematch||x?.bot))}
 // Quem some da sala tem o assento assumido por um computador até voltar.
@@ -20,7 +25,7 @@ function botStep(room){
     catch{state.turnEndsAt=0;expireTurn(state);state.rev++}
   }
 }
-const minPlayers=3,maxPlayers=6;
+const minPlayers=3;
 const rooms=new Map();
 const roomLifetime=24*60*60*1000;
 setInterval(()=>{
@@ -34,16 +39,16 @@ function lobbyInfo(room,seat){
   const {state,seats}=room;
   const hostSeat=seats.findIndex(s=>s.id===room.hostId);
   return {map:room.map,hostSeat,memberIds:seats.map(s=>s.id??null),isHost:seat>=0&&seat===hostSeat,
-    needsPassword:Boolean(room.password),privateChat:room.privateChat!==false,players:seats.length,joined:seats.length,minPlayers,maxPlayers,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),computers:seats.filter(s=>s.cpu).length,cpu:seats.map(s=>Boolean(s?.cpu)),difficulty:room.difficulty||'medio',started:Boolean(state),name:room.name||'',welcome:room.welcome||'',chatEnabled:room.chatEnabled!==false,turnSeconds:(room.turnMs??120000)/1000,chat:room.chat||[]};
+    needsPassword:Boolean(room.password),privateChat:room.privateChat!==false,players:seats.length,joined:seats.length,minPlayers,maxPlayers:gameModes[room.map].maxPlayers,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),computers:seats.filter(s=>s.cpu).length,cpu:seats.map(s=>Boolean(s?.cpu)),difficulty:room.difficulty||'medio',started:Boolean(state),name:room.name||'',welcome:room.welcome||'',chatEnabled:room.chatEnabled!==false,turnSeconds:(room.turnMs??120000)/1000,chat:room.chat||[]};
 }
 const server=http.createServer(async(req,res)=>{function json(code,o){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
 try{if(req.method==='GET'){
   const url=new URL(req.url,'http://localhost'),pathname=url.pathname;
   const room=pathname==='/'&&rooms.get(url.searchParams.get('sala'));
-  if(room&&(url.searchParams.get('mapa')==='europa')!==(room.map==='europa')){
-    url.searchParams.set('mapa',room.map);res.writeHead(302,{Location:'/'+url.search,'Cache-Control':'no-store'});return res.end();
+  if(room&&normalizeGameMode(url.searchParams.get('mapa'))!==room.map){
+    setGameModeParam(url,room.map);res.writeHead(302,{Location:'/'+url.search,'Cache-Control':'no-store'});return res.end();
   }
-  const file={'/':'index.html','/europe.js':'europe.js','/europe-geometry.js':'europe-geometry.js','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css','/theme.css':'theme.css'}[pathname];
+  const file={'/':'index.html','/game-modes.js':'game-modes.js','/europe.js':'europe.js','/europe-classic.js':'europe-classic.js','/europe-geometry.js':'europe-geometry.js','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css','/theme.css':'theme.css'}[pathname];
   if(typeof file!=='string')return json(404,{});
   res.writeHead(200,{'Content-Type':file.endsWith('js')?'text/javascript':file.endsWith('css')?'text/css':'text/html; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(fs.readFileSync(path.join(__dirname,file)));
@@ -60,11 +65,12 @@ if(req.url==='/create'){
   const token=randomUUID().replaceAll('-','');
   const hostId=randomUUID();
   const seats=[{id:hostId,token,color:0,seen:Date.now()}];
-  rooms.set(code,{map:d.map==='europa'?'europa':'mundo',hostId,jokers,difficulty:'medio',password,privateChat:d.privateChat!==false,state:null,seats,lastSeen:Date.now(),welcome:typeof d.welcome==='string'?d.welcome.trim().slice(0,100):'',chatEnabled:d.chatEnabled!==false,name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([0,60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
+  rooms.set(code,{map:normalizeGameMode(d.map),hostId,jokers,difficulty:'medio',password,privateChat:d.privateChat!==false,state:null,seats,lastSeen:Date.now(),welcome:typeof d.welcome==='string'?d.welcome.trim().slice(0,100):'',chatEnabled:d.chatEnabled!==false,name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([0,60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
   return json(201,{code,token});
 }
 const room=rooms.get(d.room);
 if(!room)return json(404,{error:'Sala não encontrada. Confira o código do convite.'});
+const {maxPlayers}=gameModes[room.map];
 const {initial,move,visibleState,armyNames,expireTurn,turnLength}=engineFor(room);
 const {seats}=room;
 let {state}=room;
@@ -104,7 +110,7 @@ if(req.url==='/computers'||req.url==='/start'||req.url==='/transfer-host'){
     const current=seats.filter(s=>s.cpu).length;
     const count=d.computers??current;
     if(!Number.isInteger(count)||count<0||seats.length-current+count>maxPlayers)
-      return json(409,{error:'A sala comporta até seis participantes.'});
+      return json(409,{error:'A sala comporta até '+maxPlayers+' participantes.'});
     if(d.difficulty!==undefined&&!['facil','medio','dificil'].includes(d.difficulty))
       return json(400,{error:'Dificuldade inválida.'});
     if(d.difficulty!==undefined)room.difficulty=d.difficulty;

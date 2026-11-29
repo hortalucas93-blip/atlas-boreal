@@ -1,4 +1,4 @@
-function createEngine(geography){
+function createEngine(geography,maxPlayers=6){
 const territories = geography.regions;
 const handLimit=5;
 const replacementGoal = 24;
@@ -113,8 +113,8 @@ function missionStatus(s,p,m){
 const turnDuration=120000;
 // turnMs 0 means no time limit; a large finite value keeps the state JSON-safe.
 function turnLength(s){return s.turnMs===0?1e12:(s.turnMs??turnDuration)}
-function initial(count=5,chosenColors,options={}){
-  if(![3,4,5,6].includes(count))throw Error('Escolha entre 3 e 6 jogadores.');
+function initial(count=Math.min(5,maxPlayers),chosenColors,options={}){
+  if(!Number.isInteger(count)||count<3||count>maxPlayers)throw Error('Escolha entre 3 e '+maxPlayers+' jogadores.');
   const players=Array.from({length:count},(_,i)=>i);
   const armyColors=chosenColors??players;
   if(!Array.isArray(armyColors)||armyColors.length!==count||new Set(armyColors).size!==count||!armyColors.every(i=>Number.isInteger(i)&&i>=0&&i<armyNames.length))throw Error('Cada jogador precisa de uma cor diferente.');
@@ -432,6 +432,8 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
 }
 return {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove};
 }
-const activeEngine=createEngine(typeof module==="undefined"?selectedMap:require("./world"));
+const activeEngine=typeof module==="undefined"
+  ?createEngine(selectedMap,gameModes[gameMode].maxPlayers)
+  :createEngine(require("./world"));
 const {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine;
 if(typeof module!=="undefined")module.exports={...activeEngine,createEngine};

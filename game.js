@@ -73,14 +73,20 @@ el('hand').onclick=e=>{
 };
 el('trade').onclick=()=>act('trocar',[...selectedCards]);
 // Offsets around tightly grouped counters and continent captions.
-const labelOffsets=european?{7:[-48,5],8:[-28,4],9:[-29,5],12:[-36,5],15:[-29,5],16:[-18,20],28:[40,-4],29:[29,5],34:[-35,5]}:{
- 7:[0,42],11:[-40,-6],12:[-37,14],13:[6,21],14:[-5,-16],15:[18,21],17:[-5,22],
- 24:[33,23],28:[0,22],29:[33,5],30:[29,23],31:[-10,21],32:[15,-16],
- 35:[-17,-16],36:[16,21],37:[28,10],38:[17,-16],39:[19,21],40:[9,21],41:[-5,21]
-};
+const labelOffsets={
+ mundo:{
+   7:[0,42],11:[-40,-6],12:[-37,14],13:[6,21],14:[-5,-16],15:[18,21],17:[-5,22],
+   24:[33,23],28:[0,22],29:[33,5],30:[29,23],31:[-10,21],32:[15,-16],
+   35:[-17,-16],36:[16,21],37:[28,10],38:[17,-16],39:[19,21],40:[9,21],41:[-5,21]
+ },
+ europa:{7:[-48,5],8:[-28,4],9:[-29,5],12:[-36,5],15:[-29,5],16:[-18,20],28:[40,-4],29:[29,5],34:[-35,5]},
+ 'europa-classica':{7:[-36,5],12:[-34,8],15:[-27,7],28:[-33,5],29:[27,6],34:[-32,7]}
+}[gameMode];
 let selectedContinent=null;
 // Place the captions beside the land so that troop counters remain clickable.
-const continentCaptions=european?Object.fromEntries(Object.keys(continentBonuses).map((name,i)=>[name,[i<3?268:908,(i<3?154:324)+(i%3)*48,154]])):{
+const continentCaptions=european?Object.fromEntries(Object.keys(continentBonuses).map((name,i)=>[
+ name,geographicEurope?[i<3?268:908,(i<3?154:324)+(i%3)*48,154]:[i<3?114:1090,135+(i%3)*120,184]
+])):{
  'América do Norte':[151,291,154],'América do Sul':[231,385,140],
  'Europa':[583,65,90],'África':[561,483,87],
  'Ásia':[1138,169,78],'Oceania':[1057,477,98]
@@ -105,7 +111,7 @@ function pathBetween(a,b){
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-const background=european?'<rect width="1200" height="525" fill="#10253c"/><path d="'+selectedMap.context+'" fill="#20374a" fill-rule="evenodd" pointer-events="none"/>':'<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>';
+const background=geographicEurope?'<rect width="1200" height="525" fill="#10253c"/><path d="'+selectedMap.context+'" fill="#20374a" fill-rule="evenodd" pointer-events="none"/>':european?'<rect width="1200" height="525" fill="#10253c"/>':'<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>';
 const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#f0cf8a" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round"/>').join('');
 const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
  +'<defs><path id="raised-territory"/></defs>'
@@ -849,7 +855,8 @@ el('rematch').onclick=async()=>{
  nextDifficulty=state.difficulty||'medio';startMatch(mode,null,state.order.length,state.armyColors);
 };
 function inviteLink(spectator=false){
- const url=new URL(location.pathname,location.origin);if(european)url.searchParams.set("mapa","europa");
+ const url=new URL(location.pathname,location.origin);
+ setGameModeParam(url,gameMode);
  url.searchParams.set('sala',roomCode);
  if(spectator)url.searchParams.set('assistir','1');
  return url.href;
@@ -1017,6 +1024,8 @@ async function sync(){
  }catch{if(match===matchNumber)el('msg').textContent='Conexão interrompida. Tentando reconectar…'}
  finally{syncing=false}
 }
+const currentGameMode=gameModes[gameMode];
+const maxLocalPlayers=Math.min(5,currentGameMode.maxPlayers);
 function paintSetup(){
  const choice=form.elements['play-mode'].value;
  const network=choice==='network',locked=network&&Boolean(lobby);
@@ -1030,6 +1039,7 @@ function paintSetup(){
    el('room-pane').hidden=false;
  }
  el('join-room').disabled=!hosted||pending;
+ el('board-mode').disabled=Boolean(roomCode)||Boolean(mode)||pending;
  el('size-field').hidden=network;
  el('difficulty-field').hidden=choice!=='solo';
  el('start-game').hidden=joinTab;
@@ -1127,6 +1137,12 @@ el('exit-game').onclick=()=>{
 el('return-room').onclick=()=>{const code=localStorage.getItem(lastRoomKey);if(code)openRoom(code)};
 setup.addEventListener('cancel',e=>{e.preventDefault();if(colorSetup){if(!pending&&!(colorSetup.choice==='network'&&lobby?.seat>=0))leaveColorLobby()}else resume()});
 form.onchange=e=>{
+ if(e.target.name==='board-mode'){
+   const url=new URL(location.href);
+   setGameModeParam(url,normalizeGameMode(e.target.value));
+   location.assign(url);
+   return;
+ }
  setupError('');
  if(hosted&&e.target.name==='play-mode'&&e.target.value==='network')refreshLobby();
  else paintSetup();
@@ -1163,11 +1179,15 @@ form.onsubmit=async e=>{
  e.preventDefault();
  if(pending||el('start-game').disabled)return;
  const choice=form.elements['play-mode'].value,count=Number(form.elements.size.value);
+ if(choice!=='network'&&(!Number.isInteger(count)||count<3||count>maxLocalPlayers)){
+   setupError('Escolha entre 3 e '+maxLocalPlayers+' participantes.');
+   return;
+ }
  if(choice==='network'&&!roomCode){
    pending=true;paintSetup();
    try{
      const pass=el('room-pass-new').value.trim();
-     const created=await api('create',{map:european?'europa':'mundo',
+     const created=await api('create',{map:gameMode,
        name:el('room-name').value.trim(),welcome:el('room-welcome').value,password:pass,
        chatEnabled:el('room-chat-setting').value==='on',privateChat:el('room-private').value==='on',
        turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value)
@@ -1233,7 +1253,7 @@ function paintColorLobby(){
  const full=network&&room.players>=room.maxPlayers;
  const host=network&&room.isHost&&!watchOnly&&!started;
  el('room-pane').hidden=!network||started||watchOnly;
- el('lobby-kicker').textContent=network?'Sala online':'Escolha de exércitos';
+ el('lobby-kicker').textContent=currentGameMode.name+(network?' · Sala online':' · Escolha de exércitos');
  el('host-controls').hidden=!host;
  if(network){
    el('room-short').textContent=roomCode;
@@ -1417,7 +1437,7 @@ el('share-room').onclick=async()=>{
  window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank','noopener');
 };
 el('confirm-colors').onclick=confirmColors;el('leave-lobby').onclick=leaveColorLobby;
-if(european){
+if(geographicEurope){
  for(const id of ['map','overlay','cover-map'])el(id).setAttribute('viewBox','185 0 830 525');
  el('sheet').classList.add('europe-sheet');
 }
@@ -1428,6 +1448,24 @@ el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalet
 if(hosted&&roomCode){
  form.elements['play-mode'].value='network';
 }
+const boardOptions=el('board-mode').querySelector('.board-options');
+for(const [id,option] of Object.entries(gameModes)){
+ const label=document.createElement('label');
+ label.innerHTML='<input type="radio" name="board-mode" value="'+id+'"><span><b>'+option.name+'</b><small>Até '+option.maxPlayers+' participantes</small></span>';
+ label.querySelector('input').checked=id===gameMode;
+ boardOptions.append(label);
+}
+for(const input of form.querySelectorAll('input[name="size"]')){
+ input.disabled=Number(input.value)>maxLocalPlayers;
+ input.closest('label').hidden=input.disabled;
+}
+if(Number(form.elements.size.value)>maxLocalPlayers)form.elements.size.value=String(maxLocalPlayers);
+el('solo-note').textContent='Treine sozinho contra 2 a '+(maxLocalPlayers-1)+' computadores.';
+el('cover-territories').textContent=regions.length;
+el('cover-regions').textContent=continentalNames.length;
+el('cover-capacity').textContent='3–'+currentGameMode.maxPlayers;
+el('map').setAttribute('aria-label',currentGameMode.name+' · territórios clicáveis');
+if(european)setup.querySelector('.cover-tag').textContent='Conquiste a Europa, território por território.';
 magnify(1);openSetup(Boolean(roomCode));render();
 setInterval(()=>{if(!checkLocalTimeout())paintClock()},150);
 if(hosted){
@@ -1446,9 +1484,3 @@ el('gate-enter').onclick=async()=>{
  }catch(err){el('gate-error').textContent=err.message}
 };
 el('gate-password').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el('gate-enter').click()}});
-
-const boardMode=document.getElementById('board-mode');
-boardMode.value=european?'europa':'mundo';
-boardMode.disabled=Boolean(roomCode);
-boardMode.onchange=()=>{const url=new URL(location.href);url.searchParams.set('mapa',boardMode.value);location.assign(url)};
-if(european)el('map').setAttribute('aria-label','Europa · territórios clicáveis');

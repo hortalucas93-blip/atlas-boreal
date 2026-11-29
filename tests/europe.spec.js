@@ -1,13 +1,43 @@
 const {test,expect}=require('@playwright/test');
 
+function modeOption(page,id){
+  return page.locator('#board-mode label').filter({has:page.locator('input[value="'+id+'"]')});
+}
+
+test('menu mantém os tabuleiros anteriores e limita Europa no solo e na mesa compartilhada',async({page})=>{
+  await page.goto('/');
+  await expect(modeOption(page,'mundo').locator('input')).toBeChecked();
+  await expect(page.locator('#cover-territories')).toHaveText('42');
+  await modeOption(page,'europa-classica').click();
+  await expect(page).toHaveURL(/mapa=europa-classica$/);
+  expect(await page.evaluate(()=>selectedMap===classicEuropeMap)).toBe(true);
+  await expect(page.locator('#cover-capacity')).toHaveText('3–6');
+
+  await modeOption(page,'europa').click();
+  await expect(page).toHaveURL(/mapa=europa$/);
+  await expect(page.locator('#cover-capacity')).toHaveText('3–4');
+  await expect(page.locator('#solo-note')).toContainText('2 a 3');
+  await expect(page.locator('input[name="size"][value="5"]')).toBeDisabled();
+  await page.getByText('Mesa compartilhada',{exact:true}).click();
+  await expect(page.locator('input[name="size"][value="5"]')).toBeDisabled();
+  await page.locator('#size-field label').filter({hasText:'4'}).click();
+  await page.locator('#start-game').click();
+  await page.locator('#confirm-colors').click();
+  await expect(page.locator('#setup')).toBeHidden();
+  expect(await page.evaluate(()=>state.order.length)).toBe(4);
+});
+
 test('Europa mantém os 36 territórios na sala e ao abrir um convite pelo código',async({page,browser})=>{
   await page.goto('/');
-  await page.getByLabel('Tabuleiro',{exact:true}).selectOption('europa');
+  await modeOption(page,'europa').click();
   await expect(page).toHaveURL(/mapa=europa/);
   await page.locator('input[name="play-mode"][value="network"]').check({force:true});
   await page.locator('#start-game').click();
   await page.locator('#add-cpu').click();
   await page.locator('#add-cpu').click();
+  await page.locator('#add-cpu').click();
+  await expect(page.locator('#lobby-summary')).toContainText('4 de 4 participantes');
+  await expect(page.locator('#add-cpu')).toBeDisabled();
   const url=new URL(page.url());
   url.searchParams.delete('mapa');
   const guest=await browser.newPage();
@@ -23,4 +53,16 @@ test('Europa mantém os 36 territórios na sala e ao abrir um convite pelo códi
   expect(countersOutsideTheirTerritories).toEqual([]);
   await expect(page.locator('#map .zone').filter({has:page.locator('title',{hasText:'Bucareste'})})).toHaveCount(1);
   await guest.close();
+});
+
+test('servidor bloqueia a quinta vaga na Europa para pessoas e computadores',async({request})=>{
+  const post=(endpoint,data)=>request.post('/'+endpoint,{data});
+  const {code:room,token}=await (await post('create',{map:'europa'})).json();
+  expect((await post('join',{room,color:1})).ok()).toBe(true);
+  expect((await post('computers',{room,token,computers:3})).status()).toBe(409);
+  expect((await post('computers',{room,token,computers:2})).ok()).toBe(true);
+  expect((await post('join',{room,color:2})).status()).toBe(409);
+  const started=await post('start',{room,token});
+  expect(started.ok()).toBe(true);
+  expect((await started.json()).state.order).toHaveLength(4);
 });

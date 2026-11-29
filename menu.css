@@ -62,7 +62,6 @@
 }
 @media(max-width:430px) { .appbar #mode { display: none; } #open-menu { margin-left: auto; } }
 #setup [hidden]{display:none}
-.size-list:has(#six-seats:not([hidden])){grid-template-columns:repeat(4,1fr)}
 #color-lobby{min-width:0;padding:clamp(23px,3vw,38px)}
 #lobby-title{font:normal 36px/1.1 Georgia,serif;letter-spacing:-.045em;margin:0 0 10px}
 #lobby-title:focus{outline:none}
@@ -340,6 +339,44 @@ g[data-i],.target-mark{transform-box:fill-box;transform-origin:center}
 #setup.menu2 fieldset{margin:0 0 18px}
 #setup.menu2 legend{padding:0 0 10px;font:600 13px/1.3 Inter,"Segoe UI",sans-serif;color:var(--m-dim);letter-spacing:.01em}
 
+#setup.menu2 .board-options {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  gap:8px;
+}
+#setup.menu2 .board-options label {position:relative;cursor:pointer}
+#setup.menu2 .board-options input {
+  position:absolute;
+  opacity:0;
+  width:1px;
+  height:1px;
+}
+#setup.menu2 .board-options label > span {
+  display:grid;
+  align-content:center;
+  gap:4px;
+  height:100%;
+  padding:9px 10px;
+  border:1px solid var(--m-line);
+  border-radius:9px;
+  background:var(--m-panel);
+  color:var(--m-ink);
+  font:600 13px/1.25 Inter,"Segoe UI",sans-serif;
+}
+#setup.menu2 .board-options small {
+  color:var(--m-dim);
+  font:400 11px/1.3 Inter,"Segoe UI",sans-serif;
+}
+#setup.menu2 .board-options input:checked + span {
+  border-color:var(--m-gold);
+  background:var(--m-gold-bg);
+}
+#setup.menu2 .board-options input:not(:disabled):focus-visible + span {
+  outline:2px solid var(--m-gold);
+  outline-offset:2px;
+}
+#setup.menu2 #board-mode:disabled label {cursor:default}
+
 /* mode cards */
 #setup.menu2 .mode-list{display:grid;gap:8px}
 #setup.menu2 .mode-list legend{float:left;width:100%}
@@ -364,7 +401,6 @@ g[data-i],.target-mark{transform-box:fill-box;transform-origin:center}
 #setup.menu2 .chip > span{justify-content:center;min-height:48px;border-radius:10px;font:normal 24px/1 Georgia,serif;background:var(--m-panel);border:1px solid var(--m-line);color:var(--m-ink);padding:0}
 #setup.menu2 .chip:hover > span{border-color:#4a5a9c}
 #setup.menu2 .chip input:checked + span{background:var(--m-gold);border-color:var(--m-gold);color:#1f1905}
-#setup.menu2 .size-list:has(#six-seats:not([hidden])){grid-template-columns:none}
 #setup.menu2 fieldset:disabled .chip > span{opacity:.55}
 #setup.menu2 .room-panel{display:grid;gap:14px;margin:0 0 18px;padding:16px;border:1px solid var(--m-line);border-radius:12px;background:var(--m-panel)}
 #setup.menu2 .room-panel[hidden]{display:none}

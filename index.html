@@ -63,15 +63,18 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <div class="atlas-label"><span aria-hidden="true">✥</span> WAR 2</div>
     <p class="cover-tag">Conquiste o mapa-múndi, território por território.</p>
     <svg id="cover-map" viewBox="0 0 1200 525" aria-hidden="true"></svg>
-    <dl class="cover-key"><div><dt>Territórios</dt><dd>42</dd></div><div><dt>Continentes</dt><dd>6</dd></div><div><dt>Jogadores</dt><dd>3–6</dd></div></dl>
+    <dl class="cover-key"><div><dt>Territórios</dt><dd id="cover-territories">42</dd></div><div><dt>Regiões</dt><dd id="cover-regions">6</dd></div><div><dt>Participantes</dt><dd id="cover-capacity">3–6</dd></div></dl>
   </section>
   <form id="setup-form">
     <p class="eyebrow">Mesa de comando</p>
     <h1 id="setup-title">Nova partida</h1>
     <button type="button" id="return-room" hidden>Retomar minha sala online</button>
-    <label for="board-mode">Tabuleiro</label> <select id="board-mode"><option value="mundo">Mundo</option><option value="europa">Europa</option></select>
+    <fieldset id="board-mode">
+      <legend>Modo de jogo</legend>
+      <div class="board-options"></div>
+    </fieldset>
     <fieldset class="mode-list"><legend>Como você quer jogar?</legend>
-      <label class="mode-card"><input type="radio" name="play-mode" value="solo" checked><span class="mc"><svg class="mc-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><b>Contra computadores</b><i class="mc-note">Treine sozinho contra 2 a 4 adversários.</i></span></label>
+      <label class="mode-card"><input type="radio" name="play-mode" value="solo" checked><span class="mc"><svg class="mc-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/><path d="M12 1v4M12 19v4M1 12h4M19 12h4"/></svg><b>Contra computadores</b><i class="mc-note" id="solo-note"></i></span></label>
       <label class="mode-card"><input type="radio" name="play-mode" value="local"><span class="mc"><svg class="mc-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M2 20c0-3.6 2.7-6 6-6s6 2.4 6 6M15 14.4c3.3-.5 7 1.2 7 5.6"/></svg><b>Mesa compartilhada</b><i class="mc-note">Amigos se revezam no mesmo computador.</i></span></label>
       <label class="mode-card" id="network-option"><input type="radio" name="play-mode" value="network"><span class="mc"><svg class="mc-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></svg><b>Sala online</b><i class="mc-note">Jogue com amigos pela internet usando um link.</i></span></label>
     </fieldset>
@@ -128,7 +131,6 @@ tr[aria-current=step] .score-status{color:#ffdc91}
       <label class="chip"><input type="radio" name="size" value="3" checked><span>3</span></label>
       <label class="chip"><input type="radio" name="size" value="4"><span>4</span></label>
       <label class="chip"><input type="radio" name="size" value="5"><span>5</span></label>
-      <label class="chip" id="six-seats" hidden><input type="radio" name="size" value="6"><span>6</span></label>
     </div></fieldset>
     <fieldset id="difficulty-field"><legend>Dificuldade dos computadores</legend><div class="size-list"><label class="chip"><input type="radio" name="difficulty" value="facil"><span>Fácil</span></label><label class="chip"><input type="radio" name="difficulty" value="medio" checked><span>Médio</span></label><label class="chip"><input type="radio" name="difficulty" value="dificil"><span>Difícil</span></label></div></fieldset>
     <p id="lineup" aria-live="polite"></p>
@@ -209,4 +211,10 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <button id="dismiss-victory">Ver tabuleiro</button>
   </div>
 </dialog>
-<script src="world.js"></script><script src="europe-geometry.js"></script><script src="europe.js"></script><script>const european=new URLSearchParams(location.search).get("mapa")==="europa";const selectedMap=european?europeMap:worldMap;const {regions,links,passages,outlines,continentBorders,eurasiaBoundary}=selectedMap;</script><script src="engine.js"></script><script src="game.js"></script></html>
+<script src="game-modes.js"></script><script src="world.js"></script><script src="europe-classic.js"></script><script src="europe-geometry.js"></script><script src="europe.js"></script>
+<script>
+const gameMode=normalizeGameMode(new URLSearchParams(location.search).get('mapa'));
+const european=gameMode!=='mundo',geographicEurope=gameMode==='europa';
+const selectedMap={mundo:worldMap,'europa-classica':classicEuropeMap,europa:europeMap}[gameMode];
+const {regions,links,passages,outlines,continentBorders,eurasiaBoundary}=selectedMap;
+</script><script src="engine.js"></script><script src="game.js"></script></html>
