@@ -16,7 +16,7 @@ function escapedName(i){
  return span.innerHTML;
 }
 let state=initial(),seat=-1,token=hosted&&roomCode&&!watchOnly?(sessionStorage.getItem(roomTokenKey)||localStorage.getItem(roomTokenKey)):null,joined=0;
-let origin=null,destination=null,weapon='terra',notice='',pending=false,zoom=1,shownBattle=0,battleQueue=[],feedSeen=null;
+let origin=null,destination=null,weapon='terra',notice='',pending=false,zoom=1,shownBattle=0,feedSeen=null;
 const graphics=el('map'),overlay=el('overlay'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let openedPane=null,selectedCards=[],lastTurn=null;
 let latestMessage=0,readMessage=0,celebrationQueue=[],shownEliminations=new Set(),eliminationsPrimed=false;
@@ -34,7 +34,7 @@ function paintMission(){
 }
 const symbols=[['▲','Triângulo'],['●','Bola'],['■','Quadrado']];
 function setPane(name){
- if(mode&&mayPlay()&&tradeRequired())name='cards';
+ if(name!=='scoreboard'&&mode&&mayPlay()&&tradeRequired())name='cards';
  revealed=false;
  openedPane=name;el('drawer').hidden=!name;
  document.querySelectorAll('[data-pane]').forEach(p=>p.hidden=p.dataset.pane!==name);
@@ -225,6 +225,7 @@ function drawMap(){
 }
 let playing=false,battleTimer;
 let impact=null;
+let shakes=[];
 // Each territory trembles with a decaying jitter; the defender reacts harder, a moment later.
 function tremorFrames(strength){
  const steps=16,frames=[];
@@ -238,10 +239,12 @@ function tremorFrames(strength){
 function quakeWaves(attacker,defender){
  return [
    {id:attacker,delay:0,duration:480,frames:tremorFrames(3.4)},
-   {id:defender,delay:110,duration:640,frames:tremorFrames(8.5)}
+   {id:defender,delay:0,duration:440,frames:tremorFrames(8.5)}
  ];
 }
 function shakeTerritory(){
+ for(const animation of shakes)animation.cancel();
+ shakes=[];
  if(!impact||reduce.matches)return;
  const elapsed=performance.now()-impact.start;
  for(const wave of impact.waves){
@@ -249,6 +252,7 @@ function shakeTerritory(){
    for(const layer of graphics.querySelectorAll('[data-i=\"'+wave.id+'\"],[data-target=\"'+wave.id+'\"]')){
      const animation=layer.animate(wave.frames,{duration:wave.duration,delay:wave.delay,easing:'linear'});
      animation.currentTime=elapsed;
+     shakes.push(animation);
    }
  }
 }
@@ -310,43 +314,44 @@ function paintBattle(event,animate){
    dicePopupTimer=setTimeout(closeDicePopup,4500);
  }
 }
-let shotFrame;
-// A tracer streaks from the attacker to the defender, then the land flashes and breaks on impact.
+const combatLayer=document.createElementNS('http://www.w3.org/2000/svg','g');
+function clearBattle(){
+ clearTimeout(battleTimer);
+ impact=null;playing=false;combatLayer.replaceChildren();
+ shakeTerritory();
+}
+function shotRoute(a,b,tint){
+ const d=pathBetween(a,b);
+ return '<g class="shot-route" fill="none" stroke-linecap="round"><path d="'+d+'" stroke="'+tint+'" stroke-width="5"/><path d="'+d+'" stroke="#fff6cc" stroke-width="1.6"/></g>';
+}
+function previewShot(a,b){
+ clearBattle();
+ closeDicePopup();
+ const route=pathBetween(a,b),tint=colors[state.turn];
+ overlay.append(combatLayer);
+ combatLayer.innerHTML=shotRoute(a,b,tint)+(reduce.matches?'':'<circle r="4" fill="#fff6cc"><animateMotion path="'+route+'" dur=".12s" fill="freeze"/></circle>');
+}
 function showBattle(event){
- clearTimeout(battleTimer);cancelAnimationFrame(shotFrame);
- if(!event){playing=false;impact=null;overlay.replaceChildren();return}playing=true;
- const {x,y}=impactPoint(event.b),d=pathBetween(event.a,event.b);
- const travel=reduce.matches?0:430,duration=reduce.matches?260:travel+980;
- const tint=colors[event.p]||'#ffe29b';
- impact={waves:quakeWaves(event.a,event.b).map(w=>w.id===event.b?{...w,delay:w.delay+travel}:w),start:performance.now()};
- const outline='<path class="impact-outline" d="'+outlines[event.b]+'" fill="none" stroke="#903a20" stroke-width="3" stroke-linejoin="round"/>';
- const defs='<defs><radialGradient id="flashGlow"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#ffeaa8" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient><radialGradient id="shotGlow"><stop offset="0" stop-color="#fff"/><stop offset=".35" stop-color="#fff0b8" stop-opacity=".9"/><stop offset="1" stop-color="#ffd26a" stop-opacity="0"/></radialGradient></defs>';
- const land=()=>{overlay.innerHTML=defs+'<path class="land-flash" d="'+outlines[event.b]+'" fill="#fff6d8" stroke="none"/>'+quakeMarkup(x,y,event.b)+blastMarkup(x,y,event.weapon==='ar',tint)};
- if(reduce.matches)overlay.innerHTML=outline;
- else{
-   const tailOk=(d.match(/M/g)||[]).length===1;
-   overlay.innerHTML=defs+'<path class="shot-route" d="'+d+'" fill="none" stroke="none"/>'+(tailOk?'<path class="shot-tail" d="'+d+'" fill="none" stroke="'+tint+'" stroke-opacity=".55" stroke-width="7"/><path class="shot-tail" d="'+d+'" fill="none" stroke="#fff" stroke-width="2.4"/>':'')+'<g class="shot-head"><circle r="13" fill="url(#shotGlow)"/><circle r="3.6" fill="#fff" stroke="'+tint+'" stroke-width="1.4"/></g>';
-   const route=overlay.querySelector('.shot-route'),head=overlay.querySelector('.shot-head'),tails=overlay.querySelectorAll('.shot-tail'),len=route.getTotalLength(),t0=performance.now();
-   const step=now=>{
-     const t=Math.max(0,Math.min(1,(now-t0)/travel)),e=(1-Math.cos(Math.PI*t))/2,at=len*e,seg=Math.min(at,len*.32),pt=route.getPointAtLength(at);
-     head.setAttribute('transform','translate('+pt.x.toFixed(1)+' '+pt.y.toFixed(1)+')');
-     for(const tail of tails)tail.style.strokeDasharray='0 '+(at-seg).toFixed(1)+' '+seg.toFixed(1)+' '+(len*2).toFixed(1);
-     if(t<1)shotFrame=requestAnimationFrame(step);else land();
-   };
-   shotFrame=requestAnimationFrame(step);
- }
+ clearBattle();
+ playing=true;
+ const tint=colors[event.p],outline=outlines[event.b];
+ const {x,y}=impactPoint(event.b);
+ const defs='<defs><radialGradient id="flashGlow"><stop offset="0" stop-color="#fff"/><stop offset=".4" stop-color="#ffeaa8" stop-opacity=".85"/><stop offset="1" stop-color="#ff9a3c" stop-opacity="0"/></radialGradient></defs>';
+ overlay.append(combatLayer);
+ combatLayer.innerHTML=reduce.matches?'<path d="'+outline+'" fill="none" stroke="#ffe39c" stroke-width="3"/>':
+   defs+'<g class="shot-afterglow">'+shotRoute(event.a,event.b,tint)+'</g><path class="land-flash" d="'+outline+'" fill="#fff6d8"/>'+
+   quakeMarkup(x,y,event.b)+blastMarkup(x,y,event.weapon==='ar',tint);
+ impact={waves:quakeWaves(event.a,event.b),start:performance.now()};
  shakeTerritory();
  paintBattle(event,true);
- battleTimer=setTimeout(()=>{
-  if(battleQueue.length)showBattle(battleQueue.shift());
-  else{showBattle();if(!playing)el('msg').textContent=notice}
- },duration);
+ battleTimer=setTimeout(()=>{clearBattle();el('msg').textContent=notice},reduce.matches?200:650);
 }
 function updateBattles(){
- for(const battle of state.battles){
-   if(battle.id>shownBattle){shownBattle=battle.id;battleQueue.push(battle)}
- }
- if(!playing&&battleQueue.length)showBattle(battleQueue.shift());
+ // A poll can contain multiple rolls. Paint the hit belonging to the board on screen.
+ const latest=state.battles.at(-1);
+ if(!latest||latest.id<=shownBattle)return;
+ shownBattle=latest.id;
+ showBattle(latest);
 }
 function mayPlay(){return mode!==null&&!el('setup').open&&state.winner===null&&viewer()===state.turn&&(!networkGame()||joined===state.order.length)}
 const picker=el('troop-picker'),chart=picker.closest('.chart'),mapViewport=graphics.closest('.viewport');
@@ -660,7 +665,7 @@ function render(){
    if(current)step.setAttribute('aria-current','step');else step.removeAttribute('aria-current');
  }
  el('phase-stock').textContent=deploy&&state.winner===null?'×'+state.reserve:'';
- if(active&&tradeRequired()&&openedPane!=='cards')setPane('cards');
+ if(active&&tradeRequired()&&openedPane!=='cards'&&openedPane!=='scoreboard')setPane('cards');
  paintHand();paintMission();
  const count=state.order.length;
  const waiting=networkGame()&&joined<count;
@@ -738,12 +743,16 @@ async function api(path,body={}){
 async function act(m,a,b,count){
  if(pending||checkLocalTimeout()||!mayPlay())return;pending=true;el('picker-error').hidden=true;if(!picker.hidden)paintPicker();
  try{
-   if(networkGame()){const d=await api('move',{m,a,b,count,rev:state.rev});state=d.state}
+   if(networkGame()){
+     const attack=m==='terra'||m==='ar';
+     if(attack&&reachable(a,b,m)&&(m!=='ar'||canTargetByAir(state,b)))previewShot(a,b);
+     const d=await api('move',{m,a,b,count,rev:state.rev});state=d.state;
+   }
    else{move(state,state.turn,m,a,b,count);state.rev++}
    const keepOrigin=['terra','ar','ocupar'].includes(m)&&state.phase==='ataque'&&state.winner===null&&state.troops[a]>=2;
    origin=keepOrigin?a:null;
    destination=null;weapon='terra';notice='';return true;
- }catch(e){notice=e.message;el('picker-error').textContent=e.message;el('picker-error').hidden=false}finally{pending=false;render()}
+ }catch(e){if(m==='terra'||m==='ar')clearBattle();notice=e.message;el('picker-error').textContent=e.message;el('picker-error').hidden=false}finally{pending=false;render()}
 }
 let turboArmed=false,turboRun=null;
 function stopTurbo(){turboArmed=false;turboRun=null}
@@ -1088,7 +1097,7 @@ function startMatch(choice,data,count,chosenColors){
  pausedAt=null;
  mode=choice;matchNumber++;feedSeen=null;celebrationReset();if(el('victory').open)el('victory').close();
  clearTimeout(computerTimer);computerTimer=null;computerTurn='';attackCount=0;
- clearTimeout(battleTimer);cancelAnimationFrame(shotFrame);playing=false;impact=null;battleQueue=[];overlay.replaceChildren();closeDicePopup();
+ clearBattle();overlay.replaceChildren();closeDicePopup();
  document.querySelector('[data-pane="battle"]').innerHTML=battlePlaceholder;
  state=data?data.state:initial(count,chosenColors,{difficulty:nextDifficulty||form.elements.difficulty?.value||'medio'});nextDifficulty='';
  victoryShown=false;

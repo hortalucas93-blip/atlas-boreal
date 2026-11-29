@@ -270,7 +270,7 @@ g[data-i],.target-mark{transform-box:fill-box;transform-origin:center}
 
 
 /* Radar sits outside the left edge of the turn HUD, larger */
-.turn-panel{position:relative;margin-left:98px}
+#turn-panel{position:relative;margin-inline-start:98px;max-width:calc(100% - 114px)}
 
 /* Radar: dark disc with a rotating green sweep; each territory is a small square on the ring */
 .radar{position:absolute;right:calc(100% + 12px);top:50%;transform:translateY(-50%);width:74px;height:74px;padding:0;border:2px solid #d8cfb0;background:radial-gradient(circle closest-side,#123a2a 0%,#0a2118 75%,#071710 100%);border-radius:50%;overflow:hidden;cursor:pointer;display:block}
@@ -280,7 +280,10 @@ g[data-i],.target-mark{transform-box:fill-box;transform-origin:center}
 .radar-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(61,220,132,0) 0deg,rgba(61,220,132,.6) 38deg,rgba(61,220,132,0) 44deg);animation:radar-spin 2.6s linear infinite}
 .radar-face{position:absolute;inset:0;border-radius:50%}
 @keyframes radar-spin{to{transform:rotate(360deg)}}
-@media(max-width:760px){.turn-panel{margin-left:74px}.radar{width:56px;height:56px}}
+@media(max-width:760px){
+  #turn-panel{margin-inline-start:0;max-width:calc(100% - 16px)}
+  #radar{position:relative;inset:auto;transform:none;flex:none;width:48px;height:48px}
+}
 
 .radar-arrow{position:absolute;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:10px solid #fff8df;filter:drop-shadow(0 0 2px #05131a)}
 .radar-arrow[hidden]{display:none}

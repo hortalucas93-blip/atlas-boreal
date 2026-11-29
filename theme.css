@@ -17,6 +17,11 @@ h1,h2,h3,.brand,.atlas-label,#setup-title,#lobby-title,.phasehead h2,.drawer-hea
 /* botões */
 button{font-family:var(--f-ui);font-weight:600;border-radius:10px;transition:background .15s,border-color .15s,transform .12s,box-shadow .15s}
 button:not(:disabled):active{transform:translateY(1px) scale(.98)}
+#radar:active{transform:translateY(-50%)}
+@media(max-width:760px){#radar:active{transform:none}}
+#radar>span{pointer-events:none}
+.shot-afterglow{animation:shot-fade .26s ease-out forwards}
+@keyframes shot-fade{to{opacity:0}}
 button.primary,#advance-phase,.armies-ok,#dismiss-victory,#picker-apply,#turbo{background:var(--brass)!important;color:#241906!important;border:0!important;box-shadow:0 1px 0 #fff6 inset,0 6px 18px #e6bb6833}
 #advance-phase{border-radius:12px;animation:nudge 2.4s ease-in-out infinite}
 @keyframes nudge{50%{box-shadow:0 1px 0 #fff6 inset,0 0 0 6px #e6bb6822,0 8px 24px #e6bb684d}}
