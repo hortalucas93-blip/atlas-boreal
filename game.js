@@ -14,11 +14,11 @@ function escapedName(i){
  return span.innerHTML;
 }
 let state=initial(),seat=-1,token=hosted&&roomCode?(sessionStorage.getItem(roomTokenKey)||localStorage.getItem(roomTokenKey)):null,joined=0;
-let origin=null,destination=null,weapon='terra',notice='',pending=false,zoom=1,shownBattle=0;
+let origin=null,destination=null,weapon='terra',notice='',pending=false,zoom=1,shownBattle=0,battleQueue=[],feedSeen=null;
 const graphics=el('map'),overlay=el('overlay'),reduce=matchMedia('(prefers-reduced-motion: reduce)');
 let openedPane=null,selectedCards=[],lastTurn=null;
-let latestMessage=0,readMessage=0;
-const paneTitles={chat:'Chat da partida',scoreboard:'Placar da partida',command:'Comando',battle:'Combate',cards:'Suas cartas',mission:'Objetivo secreto',domain:'Domínio',rules:'Como jogar'};
+let latestMessage=0,readMessage=0,celebrationQueue=[],shownEliminations=new Set(),eliminationsPrimed=false;
+const paneTitles={chat:'Chat da partida',scoreboard:'Placar da partida',command:'Comando',battle:'Combate',cards:'Suas cartas',mission:'Objetivo secreto',domain:'Domínio',diario:'Diário da partida',rules:'Como jogar'};
 let revealed=false;
 function paintMission(){
  const player=viewer();
@@ -326,7 +326,7 @@ function showBattle(event){
    overlay.innerHTML=defs+'<path class="shot-route" d="'+d+'" fill="none" stroke="none"/>'+(tailOk?'<path class="shot-tail" d="'+d+'" fill="none" stroke="'+tint+'" stroke-opacity=".55" stroke-width="7"/><path class="shot-tail" d="'+d+'" fill="none" stroke="#fff" stroke-width="2.4"/>':'')+'<g class="shot-head"><circle r="13" fill="url(#shotGlow)"/><circle r="3.6" fill="#fff" stroke="'+tint+'" stroke-width="1.4"/></g>';
    const route=overlay.querySelector('.shot-route'),head=overlay.querySelector('.shot-head'),tails=overlay.querySelectorAll('.shot-tail'),len=route.getTotalLength(),t0=performance.now();
    const step=now=>{
-     const t=Math.max(0,Math.min(1,(now-t0)/travel)),e=Math.pow(t,1.7),at=len*e,seg=Math.min(at,len*.32),pt=route.getPointAtLength(at);
+     const t=Math.max(0,Math.min(1,(now-t0)/travel)),e=(1-Math.cos(Math.PI*t))/2,at=len*e,seg=Math.min(at,len*.32),pt=route.getPointAtLength(at);
      head.setAttribute('transform','translate('+pt.x.toFixed(1)+' '+pt.y.toFixed(1)+')');
      for(const tail of tails)tail.style.strokeDasharray='0 '+(at-seg).toFixed(1)+' '+seg.toFixed(1)+' '+(len*2).toFixed(1);
      if(t<1)shotFrame=requestAnimationFrame(step);else land();
@@ -335,12 +335,16 @@ function showBattle(event){
  }
  shakeTerritory();
  paintBattle(event,true);
- el('msg').textContent=regions[event.a].name+' → '+regions[event.b].name+' · '+event.result+'.';
- battleTimer=setTimeout(()=>{showBattle();if(!playing)el('msg').textContent=notice||state.log},duration);
+ battleTimer=setTimeout(()=>{
+  if(battleQueue.length)showBattle(battleQueue.shift());
+  else{showBattle();if(!playing)el('msg').textContent=notice}
+ },duration);
 }
 function updateBattles(){
- const latest=state.battles.at(-1);
- if(latest&&latest.id>shownBattle){shownBattle=latest.id;showBattle(latest)}
+ for(const battle of state.battles){
+   if(battle.id>shownBattle){shownBattle=battle.id;battleQueue.push(battle)}
+ }
+ if(!playing&&battleQueue.length)showBattle(battleQueue.shift());
 }
 function mayPlay(){return mode!==null&&!el('setup').open&&state.winner===null&&viewer()===state.turn&&(!networkGame()||joined===state.order.length)}
 const picker=el('troop-picker'),chart=picker.closest('.chart'),mapViewport=graphics.closest('.viewport');
@@ -404,7 +408,7 @@ function changeQuantity(n){if(!pending&&!picker.hidden){quantity=n;paintPicker()
 function paintDeploymentSelection(){
  paintRelief();
  paintPicker();
- if(!playing)el('msg').textContent=notice||state.log;
+ if(!playing)el('msg').textContent=notice;
 }
 function cancelPicker(){
  if(pending||picker.hidden)return;
@@ -509,20 +513,84 @@ function announceTurn(){
  el('armies-total').textContent=state.reserve+(state.reserve===1?' exército para posicionar':' exércitos para posicionar');
  if(!dialog.open)dialog.showModal();
 }
-function celebrateVictory(){
- if(state.winner===null||victoryShown||setup.open||!mode)return;
- const p=state.winner,dialog=el('victory');
+// Eliminations use the victory dialog: same seal, same rise and ring animation, in the eliminated army's colour.
+function queueEliminations(){
+ if(!mode||setup.open||!state.eliminatedBy)return;
+ if(!eliminationsPrimed){eliminationsPrimed=true;state.eliminatedBy.forEach((by,p)=>{if(by!==null)shownEliminations.add(p)});return}
+ state.eliminatedBy.forEach((by,p)=>{if(by!==null&&!shownEliminations.has(p)){shownEliminations.add(p);celebrationQueue.push({kind:'elimination',p,by})}});
+ showNextCelebration();
+}
+function showNextCelebration(){
+ const dialog=el('victory');
+ if(dialog.open)return;
+ const next=celebrationQueue.shift();
+ if(!next)return;
+ const elimination=next.kind==='elimination',p=next.p;
+ dialog.classList.toggle('elimination',elimination);
  dialog.style.setProperty('--winner-color',colors[p]);
+ el('victory-label').textContent=elimination?'Eliminado':'Vitória';
+ el('victory-seal').textContent=elimination?'✕':'✦';
  el('victory-name').textContent=state.playerNames?.[p]||'Jogador '+(p+1);
  el('victory-army').textContent='Exército '+names[p];
- el('victory-goal').textContent=state.victoryReason;
- victoryShown=true;dialog.showModal();
+ el('victory-goal').textContent=elimination?'Sem territórios. Eliminado por '+(state.playerNames?.[next.by]||'Jogador '+(next.by+1))+' ('+names[next.by]+').':state.victoryReason;
+ el('dismiss-victory').textContent=elimination?'Continuar':'Ver tabuleiro';
+ dialog.showModal();
 }
-el('dismiss-victory').onclick=()=>el('victory').close();
+function celebrateVictory(){
+ if(state.winner===null||victoryShown||setup.open||!mode)return;
+ victoryShown=true;
+ celebrationQueue.push({kind:'victory',p:state.winner});
+ showNextCelebration();
+}
+// Chat recipients: "Todos da sala" or one player of the match (not yourself).
+function paintRecipients(){
+ const select=el('match-to');
+ if(!select||!networkGame()||!state.playerNames)return;
+ select.hidden=lobby?.privateChat===false;
+ const choices=state.playerNames.map((name,i)=>({name,i})).filter(c=>c.i!==seat);
+ const key=choices.map(c=>c.i).join(',');
+ if(select.dataset.key===key)return;
+ const current=select.value;
+ select.dataset.key=key;
+ select.innerHTML='<option value="all">Todos da sala</option>'+choices.map(c=>'<option value="'+c.i+'">'+escapeText(c.name)+' · '+escapeText(names[c.i])+'</option>').join('');
+ if([...select.options].some(o=>o.value===current))select.value=current;
+}
+function celebrationReset(){celebrationQueue=[];shownEliminations=new Set();eliminationsPrimed=false}
+el('dismiss-victory').onclick=()=>{el('victory').close();setTimeout(showNextCelebration,300)};
 // Dark army colours (like Grafite) get a light accent so the active phase stays readable.
 function relativeLuminance(hex){
  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));
  return .2126*r+.7152*g+.0722*b;
+}
+const escapeText=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+function tintOf(who){return who==null?'#e8dfc2':armyPalette[who]}
+// Floating feed: the last events of the match appear over the map and fade away; the full history is in Diário.
+function pushFeedItem(entry){
+ const item=document.createElement('button');
+ item.type='button';item.className='feed-item';item.title='Ver diário da partida';
+ item.style.setProperty('--tint',tintOf(entry.who));
+ item.textContent=entry.text;
+ item.onclick=()=>setPane('diario');
+ el('match-feed').replaceChildren(item);
+ setTimeout(()=>item.classList.add('out'),2400);
+ setTimeout(()=>item.remove(),2900);
+}
+function paintFeed(){
+ const count=state.historyCount||0;
+ if(feedSeen===null||count<feedSeen){feedSeen=count;return}
+ const fresh=(state.history||[]).filter(entry=>entry.n>feedSeen);
+ feedSeen=count;
+ for(const entry of fresh.slice(-1))pushFeedItem(entry);
+}
+function paintDiary(){
+ const list=el('diary-list');
+ if(!list)return;
+ let html='',round=null;
+ for(const entry of [...(state.history||[])].reverse()){
+   if(entry.round!==round){round=entry.round;html+='<li class="diary-round">Rodada '+round+'</li>'}
+   html+='<li class="diary-entry" style="--tint:'+tintOf(entry.who)+'"><span class="diary-dot" aria-hidden="true"></span><span>'+escapeText(entry.text)+'</span></li>';
+ }
+ list.innerHTML=html||'<li class="diary-empty">A partida ainda não começou.</li>';
 }
 function render(){
  const p=state.turn,deploy=state.phase==='reforço',active=mayPlay();
@@ -554,7 +622,7 @@ function render(){
  el('phase').textContent=state.winner!==null?state.victoryReason:deploy?'Reserva · '+state.reserve+(state.reserve===1?' tropa':' tropas'):'Fase de ataque';
  el('reserve').innerHTML=deploy?Array.from({length:Math.min(20,Math.max(allowance(state),state.reserve))},(_,i)=>'<span class="pip '+(i<state.reserve?'full':'')+'"></span>').join(''):'';
  el('tip').textContent=!active?inactiveHint:deploy?'Clique em um território seu e ajuste a quantidade de reforços pelas setas.':origin===null?'Escolha uma origem com pelo menos duas tropas.':'Origem: '+regions[origin].name+'. Clique em um alvo destacado.';
- if(!playing)el('msg').textContent=notice||state.log;
+ if(!playing)el('msg').textContent=notice;
  const territoryCounts=Array(count).fill(0);
  for(const owner of state.owner)territoryCounts[owner]++;
  paintScoreboard(territoryCounts,waiting);
@@ -591,13 +659,14 @@ function render(){
    el('phase-help').textContent=turboRun?'Ataque em andamento. Clique em Parar turbo para interromper.':origin===null?'Turbo ligado. Escolha a origem e depois um alvo vizinho.':'Turbo ligado. Clique no alvo vizinho para repetir o ataque.';
    if(turboRun)for(const button of el('actions').querySelectorAll('button:not(#turbo)'))button.disabled=true;
  }
- drawMap();paintPicker();showDeployment();showMove();updateBattles();scheduleComputer();announceTurn();celebrateVictory();paintClock();
+ drawMap();paintPicker();showDeployment();showMove();updateBattles();paintFeed();paintDiary();paintRecipients();scheduleComputer();announceTurn();queueEliminations();celebrateVictory();paintClock();
 }
 let serverOffset=0,pausedAt=null;
 function paintClock(){
  const clock=el('turn-clock');
  clock.hidden=!mode||state.winner!==null;
  if(clock.hidden)return;
+ if(state.turnMs===0){el('clock-value').textContent='Sem limite';el('clock-fill').style.transform='scaleX(1)';return}
  const now=networkGame()?Date.now()+serverOffset:(pausedAt??Date.now());
  const left=Math.min(state.turnMs||turnDuration,Math.max(0,state.turnEndsAt-now));
  el('clock-value').textContent=Math.ceil(left/1000)+' s';
@@ -745,7 +814,9 @@ function paintMessages(messages){
  latestMessage=last;
  log.replaceChildren(...messages.map(m=>{
    const p=document.createElement('p'),who=document.createElement('strong');
-   who.textContent=m.who+' · ';p.append(who,m.text);return p;
+   if(m.to==null)who.textContent=m.who+' · ';
+   else{p.classList.add('whisper');who.textContent=(m.from===seat?'Você → '+(state.playerNames?.[m.to]||'Jogador'):m.who+' → você')+' (privado) · '}
+   p.append(who,m.text);return p;
  }));
  if(openedPane==='chat'){readMessage=last;if(follow)log.scrollTop=log.scrollHeight}
  el('chat-unread').textContent=last>readMessage?String(Math.min(messages.length,last-readMessage)):'';
@@ -754,7 +825,7 @@ el('match-chat-form').onsubmit=async e=>{
  e.preventDefault();const input=el('match-text'),text=input.value.trim(),match=matchNumber;
  if(!text||input.disabled)return;
  input.disabled=true;el('match-chat-error').textContent='';
- try{const d=await api('match-chat',{text});if(match===matchNumber){paintMessages(d.messages);input.value=''}}
+ try{const d=await api('match-chat',{text,to:el('match-to').value==='all'?null:Number(el('match-to').value)});if(match===matchNumber){paintMessages(d.messages);input.value=''}}
  catch(err){if(match===matchNumber)el('match-chat-error').textContent=err.message}
  finally{input.disabled=false;if(openedPane==='chat')input.focus()}
 };
@@ -774,8 +845,10 @@ async function sync(){
  finally{syncing=false}
 }
 function paintInvitation(){
+ const size=Number(form.elements.size.value),turn=Number(form.elements['turn-time'].value);
  el('invite-title').textContent=el('room-name').value.trim()||'Sua sala';
- el('invite-details').textContent=form.elements.size.value+' jogadores · '+Number(form.elements['turn-time'].value)/60+' min por turno';
+ el('invite-details').textContent=size+' jogadores · '+(turn===0?'sem limite por turno':turn/60+' min por turno');
+ el('invite-chips').innerHTML=Array.from({length:size},(_,i)=>'<i class="invite-chip" style="--tint:'+armyPalette[i]+'"></i>').join('');
 }
 el('room-name').addEventListener('input',paintInvitation);
 function paintSetup(){
@@ -793,7 +866,7 @@ function paintSetup(){
  el('lineup').hidden=joinTab||inRoom;
  if(inRoom){
    el('welcome-note').hidden=!lobby?.welcome;el('welcome-note').textContent=lobby?.welcome||'';
-   el('room-short').textContent=roomCode;el('room-title').textContent=lobby?.name||'Sala sem nome';el('room-clock').textContent=lobby?.turnSeconds?'⏱ '+lobby.turnSeconds+'s por turno':'';
+   el('room-short').textContent=roomCode;el('room-title').textContent=lobby?.name||'Sala sem nome';el('room-clock').textContent=lobby?.turnSeconds===0?'⏱ Sem limite por turno':lobby?.turnSeconds?'⏱ '+lobby.turnSeconds+'s por turno':'';
    const total=lobby?.players||0,taken=lobby?.joined||0;
    el('room-seats').innerHTML=Array.from({length:total},(_,i)=>{const c=lobby?.slots?.[i],on=c!=null||(!lobby?.slots&&i<taken);return '<i class="'+(on?'on':'')+'"'+(c!=null?' style="--c:'+armyPalette[c]+'"':'')+'>'+(i+1)+'</i>'}).join('');
    el('room-seats-note').textContent=loadingLobby&&!lobby?'Consultando a sala…':lobby?.started?'A partida já começou.':total?taken+' de '+total+' lugares ocupados. Envie o link para quem falta.':'Sala não encontrada.';
@@ -863,9 +936,9 @@ function resume(){
 }
 function startMatch(choice,data,count,chosenColors){
  pausedAt=null;
- mode=choice;matchNumber++;
+ mode=choice;matchNumber++;feedSeen=null;celebrationReset();
  clearTimeout(computerTimer);computerTimer=null;computerTurn='';attackCount=0;
- clearTimeout(battleTimer);cancelAnimationFrame(shotFrame);playing=false;impact=null;overlay.replaceChildren();closeDicePopup();
+ clearTimeout(battleTimer);cancelAnimationFrame(shotFrame);playing=false;impact=null;battleQueue=[];overlay.replaceChildren();closeDicePopup();
  document.querySelector('[data-pane="battle"]').innerHTML=battlePlaceholder;
  state=data?data.state:initial(count,chosenColors);
  victoryShown=false;
@@ -935,7 +1008,7 @@ form.onsubmit=async e=>{
  const choice=form.elements['play-mode'].value,count=Number(form.elements.size.value);
  if(choice==='network'&&!roomCode){
    pending=true;paintSetup();
-   try{openRoom((await api('create',{players:count,name:el('room-name').value.trim(),welcome:el('room-welcome').value,chatEnabled:el('room-chat-setting').value==='on',turnSeconds:Number(form.elements['turn-time'].value)})).code)}
+   try{const pass=el('room-pass-new').value.trim().slice(0,12);const created=await api('create',{players:count,name:el('room-name').value.trim(),welcome:el('room-welcome').value,chatEnabled:el('room-chat-setting').value==='on',turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value),password:pass,privateChat:el('room-private').value==='on'});if(pass)sessionStorage.setItem('atlasPass:'+created.code,pass);openRoom(created.code)}
    catch(error){setupError(error.message)}
    finally{pending=false;paintSetup()}
    return;
@@ -1049,7 +1122,7 @@ async function confirmColors(){
  }
  pending=true;lobbyRequest++;lobbyError('');paintColorLobby();
  try{
-   const data=await api('join',started?{}:{players:draft.count,color:draft.draft,name:draft.playerNames[0]});
+   const data=await api('join',started?{}:{players:draft.count,color:draft.draft,name:draft.playerNames[0],password:el('room-password').value.trim()||sessionStorage.getItem('atlasPass:'+roomCode)||''});
    if(data.seat>=0&&data.token)rememberSeat(data.token);
    if(data.state){pending=false;startMatch('network',data,data.players);return}
    const {state:unusedState,token:unusedToken,...room}=data;
@@ -1073,6 +1146,7 @@ async function leaveColorLobby(){
  closeColorLobby();paintSetup();el('start-game').focus();
 }
 el('chat-form').onsubmit=async e=>{e.preventDefault();const input=el('chat-input'),text=input.value.trim();if(!text)return;input.value='';try{lobby=await api('chat',{text});paintColorLobby()}catch(err){lobbyError(err.message)}};
+el('copy-code').onclick=async()=>{try{await navigator.clipboard.writeText(roomCode);el('copy-code').textContent='Código copiado ✓';setTimeout(()=>{el('copy-code').textContent='Copiar código'},1800)}catch{el('room-seats-note').textContent='Código da sala: '+roomCode}};
 el('share-room').onclick=async()=>{const text='Entra na minha sala de WAR 2'+(lobby?.name?' — '+lobby.name:'')+': '+location.href;if(navigator.share){try{await navigator.share({title:'WAR 2',text,url:location.href});return}catch{}}window.open('https://wa.me/?text='+encodeURIComponent(text),'_blank','noopener')};
 el('confirm-colors').onclick=confirmColors;el('leave-lobby').onclick=leaveColorLobby;
 const continentalNames=Object.keys(continentBonuses);

@@ -47,11 +47,11 @@ function shuffle(items){
 }
 function tradeValue(completed){return [4,6,8,10,12][completed]??(15+5*(completed-5))}
 // Card ids 0..41 are territories (symbol = id % 3); the jokers come right after them and match any symbol.
-const jokerCount=3;
+const maxJokers=6;
 const firstJoker=territories.length;
-function isJoker(i){return i>=firstJoker&&i<firstJoker+jokerCount}
+function isJoker(i){return i>=firstJoker&&i<firstJoker+maxJokers}
 function validSet(cards){
-  if(!Array.isArray(cards)||cards.length!==3||new Set(cards).size!==3||!cards.every(i=>Number.isInteger(i)&&i>=0&&i<firstJoker+jokerCount))return false;
+  if(!Array.isArray(cards)||cards.length!==3||new Set(cards).size!==3||!cards.every(i=>Number.isInteger(i)&&i>=0&&i<firstJoker+maxJokers))return false;
   if(cards.some(isJoker))return true;
   const symbols=new Set(cards.map(i=>i%3));
   return symbols.size===1||symbols.size===3;
@@ -106,7 +106,9 @@ function missionStatus(s,p,m){
   return {text,progress:progress.join(' · ')+'.',done};
 }
 const turnDuration=120000;
-function initial(count=5,chosenColors){
+// turnMs 0 means no time limit; a large finite value keeps the state JSON-safe.
+function turnLength(s){return s.turnMs===0?1e12:(s.turnMs??turnDuration)}
+function initial(count=5,chosenColors,options={}){
   if(![3,4,5,6].includes(count))throw Error('Escolha entre 3 e 6 jogadores.');
   const players=Array.from({length:count},(_,i)=>i);
   const armyColors=chosenColors??players;
@@ -115,9 +117,9 @@ function initial(count=5,chosenColors){
   const owner=shuffle(territories.map((_,i)=>allocation[i%allocation.length]));
   const order=shuffle([...players]);
   const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,airTarget:null,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
-  s.hands=players.map(()=>[]);s.deck=shuffle([...territories.map((_,i)=>i),...Array.from({length:jokerCount},(_,k)=>firstJoker+k)]);s.discard=[];s.trades=0;s.conquered=false;
+  s.jokers=Number.isInteger(options.jokers)?options.jokers:3;s.hands=players.map(()=>[]);s.deck=shuffle([...territories.map((_,i)=>i),...Array.from({length:s.jokers},(_,k)=>firstJoker+k)]);s.discard=[];s.trades=0;s.conquered=false;
   s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;
-  s.occupation=null;s.turnEndsAt=Date.now()+(s.turnMs||turnDuration);refreshReserve(s);return s;
+  s.occupation=null;s.turnEndsAt=Date.now()+turnLength(s);s.history=[];s.historyCount=0;s.logSeen=null;recordHistory(s,null);refreshReserve(s);return s;
 }
 function visibleState(s,seat){
   const {hands,deck,discard,missions,pendingCards,...publicState}=s;
@@ -139,7 +141,7 @@ function nextTurn(s){
     if(index===0)s.round++;
     s.turn=s.order[index];
   }while(!s.owner.includes(s.turn));
-  s.phase='reforço';s.movable=null;s.airTarget=null;s.turnEndsAt=Date.now()+(s.turnMs||turnDuration);refreshReserve(s);
+  s.phase='reforço';s.movable=null;s.airTarget=null;s.turnEndsAt=Date.now()+turnLength(s);refreshReserve(s);
   if(s.savedCardBonus){s.reserve+=s.savedCardBonus[s.turn]||0;s.savedCardBonus[s.turn]=0}
 }
 function expireTurn(s){
@@ -152,7 +154,14 @@ function expireTurn(s){
   if(s.winner===null)s.log='Tempo de '+armyName(s,p)+' esgotado. Vez de '+armyName(s,s.turn)+'.';
   s.rev++;return true;
 }
-function move(s,p,m,a,b,count){
+function move(s,p,m,a,b,count){makeMove(s,p,m,a,b,count);recordHistory(s,p)}
+// Every change to the log becomes an entry in the match diary (newest last, capped).
+function recordHistory(s,p){
+  if(!s.log||s.log===s.logSeen)return;
+  s.logSeen=s.log;s.historyCount=(s.historyCount||0)+1;
+  s.history=(s.history||[]).concat({n:s.historyCount,round:s.round,who:p??null,text:s.log}).slice(-160);
+}
+function makeMove(s,p,m,a,b,count){
   const previousOffer=s.occupation;
   applyMove(s,p,m,a,b,count);
   if(m!=='trocar'&&s.occupation===previousOffer)s.occupation=null;
@@ -309,4 +318,4 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
   }
   return best||['manobrar'];
 }
-if(typeof module!=='undefined')module.exports={initial,move,reachable,visibleState,computerMove,armyNames,expireTurn};
+if(typeof module!=='undefined')module.exports={initial,move,reachable,visibleState,computerMove,armyNames,expireTurn,turnLength};
