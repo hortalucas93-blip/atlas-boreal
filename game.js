@@ -1464,7 +1464,18 @@ el('cover-territories').textContent=regions.length;
 el('cover-regions').textContent=continentalNames.length;
 el('cover-capacity').textContent='3–'+currentGameMode.maxPlayers;
 el('map').setAttribute('aria-label',currentGameMode.name+' · territórios clicáveis');
-if(european)setup.querySelector('.cover-tag').textContent='Conquiste a Europa, território por território.';
+if(european){
+ setup.querySelector('.cover-tag').textContent='Conquiste a Europa, território por território.';
+ el('starting-share').textContent='Com três participantes, cada exército começa com 12 territórios. Com quatro, cada um começa com 9.';
+ el('mission-deal-rule').textContent='A carta de eliminação indica um rival sorteado. Se o seu alvo desistir ou outra cor o eliminar, o objetivo passa a ser controlar 21 territórios.';
+ const list=el('objective-list');
+ for(const card of selectedMap.missionDeck){
+   const item=document.createElement('li');
+   item.textContent=activeEngine.missionText(card);
+   list.append(item);
+ }
+ el('europe-objectives').hidden=false;
+}
 magnify(1);openSetup(Boolean(roomCode));render();
 setInterval(()=>{if(!checkLocalTimeout())paintClock()},150);
 if(hosted){

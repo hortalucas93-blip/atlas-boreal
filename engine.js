@@ -1,7 +1,6 @@
 function createEngine(geography,maxPlayers=6){
 const territories = geography.regions;
 const handLimit=5;
-const replacementGoal = 24;
 const armyNames=['Vermelho','Grafite','Ciano','Roxo','Amarelo','Laranja'];
 function armyName(s,player){return armyNames[s.armyColors?.[player]??player]}
 const neighbors = territories.map(()=>new Set());
@@ -57,55 +56,62 @@ function validSet(cards){
   return symbols.size===1||symbols.size===3;
 }
 function dealMissions(players){
-  const pool=[
+  const pool=geography.missionDeck?[...geography.missionDeck]:[
     ...[['América do Norte','África'],['Europa','América do Sul'],['Oceania','África'],
       ['Ásia','América do Sul'],['Ásia','África'],['América do Norte','Oceania']].map(pair=>({type:'continents',pair})),
     ...[['Ásia','Oceania'],['Ásia','África'],['Europa','Oceania'],['América do Norte','América do Sul'],['Europa','América do Sul']].map(pair=>({type:'continents',pair,extra:true})),
     {type:'territories',count:24},...(players.length===3?[]:[{type:'fortify'}]),...players.map(target=>({type:'eliminate',target}))
   ];
-  if(geography.bonuses){
-    const groups=Object.keys(geography.bonuses);
-    const equivalent={'América do Norte':groups[3],'África':groups[4],'Oceania':groups[0],'Europa':groups[2],'Ásia':groups[5],'América do Sul':groups[1]};
-    for(const mission of pool)if(mission.pair)mission.pair=mission.pair.map(name=>equivalent[name]);
-  }
   shuffle(pool);
   const missions=[];
   shuffle([...players]).forEach(player=>{
     const i=pool.findIndex(card=>card.type!=='eliminate'||card.target!==player);
-    missions[player]=pool.splice(i,1)[0];
+    const [card]=pool.splice(i,1);
+    if(card.type==='eliminate'&&card.target===undefined){
+      const rivals=players.filter(rival=>rival!==player);
+      missions[player]={...card,target:rivals[Math.floor(Math.random()*rivals.length)]};
+    }else missions[player]=card;
   });
   return missions;
+}
+function missionText(m,targetName){
+  if(m.type==='eliminate')return targetName?'Conquiste o último território do exército '+targetName+'.':'Elimine o exército rival indicado na sua carta.';
+  if(m.type==='territories')return 'Controle '+m.count+' territórios à sua escolha.';
+  if(m.type==='fortify')return 'Mantenha pelo menos duas tropas em cada um de '+(m.count??18)+' territórios seus.';
+  const extra=geography.missionDeck?'uma terceira região':'um terceiro continente';
+  return 'Domine por completo '+m.pair.join(' e ')+(m.extra?', além de '+extra+' à sua escolha.':'.');
 }
 function missionStatus(s,p,m){
   const held=territories.map((r,i)=>({...r,ours:s.owner[i]===p,troops:s.troops[i]})).filter(r=>r.ours);
   if(m.type==='eliminate'){
+    const replacementGoal=m.replacementCount??24;
     const target=armyName(s,m.target),remaining=s.owner.filter(owner=>owner===m.target).length;
-    if(s.eliminatedBy[m.target]===null||s.eliminatedBy[m.target]===p){
-      return {text:'Conquiste o último território do exército '+target+'.',progress:remaining+' territórios restantes de '+target+'.',done:s.eliminatedBy[m.target]===p,
-        note:'Se outra cor eliminar o alvo, sua meta passa a ser controlar '+replacementGoal+' territórios.'};
+    if(!s.surrendered?.[m.target]&&(s.eliminatedBy[m.target]===null||s.eliminatedBy[m.target]===p)){
+      return {text:missionText(m,target),progress:remaining+' territórios restantes de '+target+'.',done:s.eliminatedBy[m.target]===p,
+        note:'Se o alvo desistir ou outra cor o eliminar, sua meta passa a ser controlar '+replacementGoal+' territórios.'};
     }
-    return {text:'Controle '+replacementGoal+' territórios.',progress:held.length+' de '+replacementGoal+' territórios.',done:held.length>=replacementGoal,replacement:true,note:'Outro exército eliminou '+target+'. Seu novo objetivo é dominar 24 territórios.'};
+    return {text:'Controle '+replacementGoal+' territórios.',progress:held.length+' de '+replacementGoal+' territórios.',done:held.length>=replacementGoal,replacement:true,note:'O exército '+target+(s.surrendered?.[m.target]?' desistiu.':' foi eliminado por outra cor.')};
   }
   if(m.type==='territories'){
-    return {text:'Controle '+m.count+' territórios à sua escolha.',progress:held.length+' de '+m.count+' territórios.',done:held.length>=m.count};
+    return {text:missionText(m),progress:held.length+' de '+m.count+' territórios.',done:held.length>=m.count};
   }
   if(m.type==='fortify'){
-    const goal=18;
+    const goal=m.count??18;
     const n=held.filter(r=>r.troops>=2).length;
-    return {text:'Mantenha pelo menos duas tropas em cada um de '+goal+' territórios seus.',progress:n+' de '+goal+' territórios fortificados.',done:n>=goal};
+    return {text:missionText(m),progress:n+' de '+goal+' territórios fortificados.',done:n>=goal};
   }
   const control=name=>{
     const owned=held.filter(r=>r.continent===name).length,total=territories.filter(r=>r.continent===name).length;
     return {name,missing:total-owned,label:name+' '+owned+'/'+total};
   };
   const required=m.pair.map(control);
-  const text='Domine por completo '+m.pair.join(' e ')+(m.extra?', além de um terceiro continente à sua escolha.':'.');
+  const text=missionText(m);
   const progress=required.map(c=>c.label);
   let done=required.every(c=>c.missing===0);
   if(m.extra){
     const options=Object.keys(continentBonuses).filter(c=>!m.pair.includes(c)).map(control);
     const closest=options.reduce((best,c)=>c.missing<best.missing?c:best);
-    progress.push('Terceiro continente: '+closest.label);
+    progress.push((geography.missionDeck?'Terceira região: ':'Terceiro continente: ')+closest.label);
     return {text,progress:progress.join(' · ')+'.',done:done&&closest.missing===0,third:closest.name};
   }
   return {text,progress:progress.join(' · ')+'.',done};
@@ -430,7 +436,7 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
   }
   return best||['manobrar'];
 }
-return {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove};
+return {missionText,territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove};
 }
 const activeEngine=typeof module==="undefined"
   ?createEngine(selectedMap,gameModes[gameMode].maxPlayers)

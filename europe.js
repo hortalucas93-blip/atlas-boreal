@@ -2,6 +2,16 @@
 const europeMap = (() => {
   const {centers,outlines,context,landLinks}=typeof module==="undefined"?europeGeometry:require("./europe-geometry");
   const groups = ['Ilhas Britânicas','Península Ibérica','Europa Nórdica','Europa Ocidental','Europa Central','Europa Oriental'];
+  const [isles,iberia,north,west,central,east]=groups;
+  const missionDeck=[
+    ...[[west,central],[east,north],[east,iberia],[east,isles],[central,north],[west,north]]
+      .map(pair=>({type:'continents',pair})),
+    ...[[isles,iberia],[iberia,west],[isles,north]]
+      .map(pair=>({type:'continents',pair,extra:true})),
+    {type:'territories',count:21},
+    {type:'fortify',count:16},
+    {type:'eliminate',replacementCount:21}
+  ];
   const bonuses = Object.fromEntries(groups.map((name,i)=>[name,[1,2,3,4,5,6][i]]));
   const rows = [
     ["Reiquiavique",2,""],
@@ -47,6 +57,6 @@ const europeMap = (() => {
   const sharedBorders=new Set(landLinks);
   const passages=links.filter(([a,b])=>!sharedBorders.has([Math.min(a,b),Math.max(a,b)].join(":")));
   const continentBorders=Object.fromEntries(groups.map(name=>[name,regions.map((r,i)=>r.continent===name?outlines[i]:'').join('')]));
-  return {regions,links,passages,outlines,context,continentBorders,eurasiaBoundary:'',bonuses};
+  return {regions,links,passages,outlines,context,continentBorders,eurasiaBoundary:'',bonuses,missionDeck};
 })();
 if(typeof module!=='undefined')module.exports=europeMap;
