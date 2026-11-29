@@ -158,6 +158,9 @@ main{grid-template-columns:minmax(0,1fr)}
   min-width: 0;
   margin-inline: auto;
 }
+#sheet.europe-sheet {
+  width: calc(min(100cqw, 158.095238cqh) * var(--map-zoom, 1));
+}
 .arrival-ring { transform-origin: 0 0; }
 @media (prefers-reduced-motion: no-preference) {
   .arrival-ring { animation: arrival-wave .7s ease-out both; }
