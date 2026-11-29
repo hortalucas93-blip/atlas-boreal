@@ -149,6 +149,14 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <button type="button" id="exit-game" hidden>Sair da partida</button>
   </form>
   <section id="color-lobby" aria-labelledby="lobby-title" hidden>
+<div id="password-gate" class="password-gate">
+  <span class="eyebrow">Sala protegida</span>
+  <h2>Digite a senha para entrar</h2>
+  <label for="gate-password" class="field-label">Senha da sala</label>
+  <input id="gate-password" type="password" maxlength="12" autocomplete="off" placeholder="Senha">
+  <p id="gate-error" role="alert"></p>
+  <button type="button" id="gate-enter" class="primary">Entrar na sala</button>
+</div>
     <p class="eyebrow">Escolha de exércitos</p>
     <h1 id="lobby-title" tabindex="-1">Lobby de cores</h1>
     <p id="lobby-summary" aria-live="polite"></p>

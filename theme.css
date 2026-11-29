@@ -252,3 +252,10 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 
 /* The dock note only shows real notices; when empty, its outlined box disappears too */
 .dock-note:has(#msg:empty){display:none}
+
+/* Password gate: while the room is locked, only the password step shows */
+.password-gate{display:none}
+#color-lobby.locked > :not(.password-gate){display:none!important}
+#color-lobby.locked .password-gate{display:grid;gap:10px;padding:8px 0}
+.password-gate h2{margin:0;font:600 26px/1.15 var(--f-display)}
+.password-gate #gate-error{margin:0;min-height:1em;color:var(--m-bad);font:500 13px/1.3 Manrope,system-ui,sans-serif}

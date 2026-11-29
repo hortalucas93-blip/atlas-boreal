@@ -41,6 +41,10 @@ room.lastSeen=Date.now();
 if(state)expireTurn(state);
 let seat=seats.findIndex(s=>s&&s.token===d.token);
 if(req.url==='/lobby')return json(200,lobbyInfo(room,seat));
+if(req.url==='/unlock'){
+  if(seat<0&&room.password&&d.password!==room.password)return json(403,{error:'Senha incorreta.'});
+  return json(200,lobbyInfo(room,seat));
+}
 if(req.url==='/chat'){
   if(room.chatEnabled===false)return json(403,{error:'O chat desta sala está desativado.'});
   if(seat<0)return json(403,{error:'Entre na sala para conversar.'});
