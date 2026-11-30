@@ -79,7 +79,7 @@ function getLabelOffsets(){return {
    24:[33,23],28:[0,22],29:[33,5],30:[29,23],31:[-10,21],32:[15,-16],
    35:[-17,-16],36:[16,21],37:[28,10],38:[17,-16],39:[19,21],40:[9,21],41:[-5,21]
  },
- brasil:{1:[44,0],6:[38,8],20:[44,6],22:[-41,2],25:[50,-4],29:[40,15]},
+ brasil:{1:[44,0],7:[38,8],21:[44,6],23:[-41,2],26:[50,-4],30:[40,15]},
  europa:{7:[-48,5],8:[-28,4],9:[-29,5],12:[-36,5],15:[-29,5],16:[-18,20],28:[40,-4],29:[29,5],34:[-35,5]}
 }[gameMode]}
 let labelOffsets=getLabelOffsets();
@@ -205,6 +205,7 @@ function showMove(){
 }
 function drawMap(){
  const labels=[],targets=[];
+ let districtMarker='';
  const aiming=origin!==null&&state.phase==='ataque'&&state.winner===null;
  const moving=origin!==null&&state.phase==='manobra'&&state.winner===null;
  const placingBonus=state.phase==='reforço'&&state.winner===null&&Object.values(state.continentReserve||{}).some(n=>n>0);
@@ -221,8 +222,24 @@ function drawMap(){
    const outsideBonus=placingBonus&&!(state.continentReserve[region.continent]>0),outsideMove=moving&&i!==origin&&!target;
    const badgeOffset=selectedMap.badgeOffsets?.[region.name];
    const badgeTransform=badgeOffset?' transform="translate('+badgeOffset.join(' ')+')"':'';
-   if(badgeOffset)labels.push('<path d="M'+x+' '+y+'l'+badgeOffset.join(' ')+'" fill="none" stroke="#d2c597" pointer-events="none"/>');
-   labels.push('<g'+badgeTransform+' opacity="'+(outsideBonus||outsideMove ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="8" fill="#070b14" fill-opacity=".92" stroke="'+(target?'#ffe18a':'#e9d9a6')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="JetBrains Mono,Consolas,monospace" font-weight="700" font-size="11" class="troop-count" data-count="'+i+'">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
+   if(gameMode==='brasil'&&region.name==='Distrito Federal'){
+     const faded=outsideBonus||outsideMove;
+     districtMarker=`<g class="district-marker" data-i="${i}" transform="translate(${x} ${y})" opacity="${faded ? .34 : 1}">
+       <title>${aria}</title>
+       <path d="M0 0L12 -12" fill="none" stroke="#ffe7ae" pointer-events="none"/>
+       <circle r="2.4" fill="#ffe7ae" pointer-events="none"/>
+       <g transform="translate(15 -16)">
+         <rect class="district-hit" x="-17" y="-9" width="36" height="18" rx="8" fill="transparent" stroke="transparent" vector-effect="non-scaling-stroke"/>
+         <rect x="-17" y="-9" width="36" height="18" rx="8" fill="#070b14" stroke="${target?'#fff3b1':'#d8c796'}"/>
+         <circle cx="-11" cy="0" r="3" fill="${colors[owner]}" stroke="#e9dab5" stroke-width=".7"/>
+         <text x="-6" y="3.3" font-size="8" fill="#fff1cd" font-weight="700" pointer-events="none">DF</text>
+         <text x="11" y="3.5" text-anchor="middle" font-size="10" fill="white" class="troop-count" data-count="${i}" pointer-events="none">${state.troops[i]}</text>
+       </g>
+     </g>`;
+   }else{
+     if(badgeOffset)labels.push('<path d="M'+x+' '+y+'l'+badgeOffset.join(' ')+'" fill="none" stroke="#d2c597" pointer-events="none"/>');
+     labels.push('<g'+badgeTransform+' opacity="'+(outsideBonus||outsideMove ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="8" fill="#070b14" fill-opacity=".92" stroke="'+(target?'#ffe18a':'#e9d9a6')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="JetBrains Mono,Consolas,monospace" font-weight="700" font-size="11" class="troop-count" data-count="'+i+'">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
+   }
    const dim=!aiming&&selectedContinent&&region.continent!==selectedContinent;
    return '<g class="zone" opacity="'+(outsideBonus||outsideMove ? 0.18 : (!placingBonus && dim ? 0.46 : 1))+'" data-i="'+i+'" role="button" tabindex="0" aria-label="'+aria+'"><title>'+aria+'</title><path class="land" d="'+outlines[i]+'" fill="'+colors[owner]+'" stroke="'+stroke+'" stroke-width="'+(target||origin===i?3:1.1)+'" stroke-linejoin="round" fill-rule="evenodd"/></g>';
  }).join('');
@@ -235,7 +252,7 @@ function drawMap(){
  }
  const moveOrigin=state.phase==='manobra'&&state.winner===null&&origin!==null?'<g class="origin-border" pointer-events="none" fill="none" stroke-linejoin="round"><path d="'+outlines[origin]+'" stroke="#173f42" stroke-width="6.5"/><path d="'+outlines[origin]+'" stroke="#ffe29b" stroke-width="3.2"/></g>':'';
  const continentalDivide='<path d="'+eurasiaBoundary+'" stroke="#0b1f36" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" fill="none" pointer-events="none"/>';
- graphics.innerHTML=background+lands+continentalDivide+'<g pointer-events="none">'+routes+'</g><g pointer-events="none" fill="none" stroke="#ffdf88" stroke-width="2.5" stroke-linejoin="round">'+bonusBorders+'</g>'+border+moveOrigin+'<g pointer-events="none" stroke-linejoin="round">'+targets.join('')+'</g>'+reliefLayer+labels.join('')+Object.keys(continentCaptions).map(caption).join('');
+ graphics.innerHTML=background+lands+continentalDivide+'<g pointer-events="none">'+routes+'</g><g pointer-events="none" fill="none" stroke="#ffdf88" stroke-width="2.5" stroke-linejoin="round">'+bonusBorders+'</g>'+border+moveOrigin+'<g pointer-events="none" stroke-linejoin="round">'+targets.join('')+'</g>'+reliefLayer+labels.join('')+districtMarker+Object.keys(continentCaptions).map(caption).join('');
  paintRelief();
  shakeTerritory();
 }
@@ -1493,7 +1510,7 @@ function paintBoardSetup(){
   setup.querySelector('.cover-tag').textContent=defaultCoverTag;
  if(regionalMap){
   setup.querySelector('.cover-tag').textContent=gameMode==='brasil'?'Conquiste o Brasil, território por território.':'Conquiste a Europa, território por território.';
-  el('starting-share').textContent=gameMode==='brasil'?'Com três participantes, cada exército começa com 11 ou 12 territórios. Com quatro, cada um começa com 8 ou 9.':'Com três participantes, cada exército começa com 12 territórios. Com quatro, cada um começa com 9.';
+  el('starting-share').textContent='Com três participantes, cada exército começa com 12 territórios. Com quatro, cada um começa com 9.';
   el('mission-deal-rule').textContent='O baralho tem 8 cartas de conquista ou fortificação e 4 de eliminação. Cada exército em jogo fornece uma carta de eliminação com a sua cor. Com três participantes, entram 11 cartas no sorteio. O alvo é sempre outra cor. Se o seu alvo desistir ou outra cor o eliminar, a meta passa a ser controlar 21 territórios.';
   const objectives=el('regional-objectives');
   objectives.querySelector('summary').textContent=gameMode==='brasil'?'Os 12 objetivos do Brasil':'Os 12 objetivos da Europa';

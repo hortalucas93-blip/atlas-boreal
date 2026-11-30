@@ -20,7 +20,6 @@ const subdivisions={
 };
 
 function gameTerritory(row){
-  if(row.SIGLA_UF==='DF')return 'Goiás';
   const choices=subdivisions[row.SIGLA_UF];
   if(!choices)return row.NM_UF;
   const matches=choices.filter(([,codes])=>codes.split(' ').includes(row.CD_RGINT));
@@ -40,7 +39,7 @@ async function generate(){
     ' -dissolve group target=land name=groups -o groups.json format=geojson gj2008',
     {'lookup.json':JSON.stringify(mapping)});
   const features=JSON.parse(files['land.json']).features.sort((a,b)=>a.properties.name.localeCompare(b.properties.name,'pt'));
-  if(features.length!==35)throw Error('Quantidade inesperada de territórios.');
+  if(features.length!==36)throw Error('Quantidade inesperada de territórios.');
   const ids=new Map(features.map((f,i)=>[f.properties.name,i]));
   const polys=g=>g.type==='Polygon'?[g.coordinates]:g.coordinates;
   const all=features.flatMap(f=>polys(f.geometry).flat(2));

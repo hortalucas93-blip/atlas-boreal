@@ -399,3 +399,7 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 #recap-events{padding-left:20px;margin:0;font-size:14px;line-height:1.4;overflow-wrap:anywhere}
 #recap-events li+li{margin-top:6px}
 #new-armies{max-height:90dvh;overflow:auto}
+
+.district-marker{cursor:pointer}
+.district-hit{stroke-width:0}
+@media(pointer:coarse){.district-hit{stroke-width:14px}}
