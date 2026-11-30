@@ -3,7 +3,8 @@ const worldEngine=require('./engine');
 const {gameModes,normalizeGameMode,setGameModeParam}=require('./game-modes');
 const engines={
   mundo:worldEngine,
-  europa:worldEngine.createEngine(require('./europe'),gameModes.europa.maxPlayers)
+  europa:worldEngine.createEngine(require('./europe'),gameModes.europa.maxPlayers),
+  brasil:worldEngine.createEngine(require('./brazil'),gameModes.brasil.maxPlayers)
 };
 const engineFor=room=>engines[room.map];
 const afkMs=Number(process.env.ATLAS_AFK_MS||45000),botMs=Number(process.env.ATLAS_BOT_MS||900);
@@ -47,7 +48,7 @@ try{if(req.method==='GET'){
   if(room&&normalizeGameMode(url.searchParams.get('mapa'))!==room.map){
     setGameModeParam(url,room.map);res.writeHead(302,{Location:'/'+url.search,'Cache-Control':'no-store'});return res.end();
   }
-  const file={'/':'index.html','/game-modes.js':'game-modes.js','/europe.js':'europe.js','/europe-geometry.js':'europe-geometry.js','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css','/theme.css':'theme.css'}[pathname];
+  const file={'/':'index.html','/game-modes.js':'game-modes.js','/europe.js':'europe.js','/europe-geometry.js':'europe-geometry.js','/brazil.js':'brazil.js','/brazil-geometry.js':'brazil-geometry.js','/engine.js':'engine.js','/game.js':'game.js','/world.js':'world.js','/menu.css':'menu.css','/theme.css':'theme.css'}[pathname];
   if(typeof file!=='string')return json(404,{});
   res.writeHead(200,{'Content-Type':file.endsWith('js')?'text/javascript':file.endsWith('css')?'text/css':'text/html; charset=utf-8','Cache-Control':'no-cache'});
   return res.end(fs.readFileSync(path.join(__dirname,file)));

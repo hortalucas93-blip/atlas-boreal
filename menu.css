@@ -157,7 +157,7 @@ main{grid-template-columns:minmax(0,1fr)}
   min-width: 0;
   margin-inline: auto;
 }
-#sheet.europe-sheet {
+#sheet.regional-sheet {
   width: calc(min(100cqw, 158.095238cqh) * var(--map-zoom, 1));
 }
 .arrival-ring { transform-origin: 0 0; }
@@ -341,7 +341,7 @@ g[data-i],.target-mark{transform-box:fill-box;transform-origin:center}
 
 #setup.menu2 .board-options {
   display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-columns:repeat(auto-fit,minmax(min(110px,100%),1fr));
   gap:8px;
 }
 #setup.menu2 .board-options label {position:relative;cursor:pointer}

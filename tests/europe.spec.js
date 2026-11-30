@@ -4,9 +4,9 @@ function modeOption(page,id){
   return page.locator('#board-mode label').filter({has:page.locator('input[value="'+id+'"]')});
 }
 
-test('menu oferece apenas Mundo e Europa e limita Europa no solo e na mesa compartilhada',async({page})=>{
+test('menu oferece os três mapas e limita Europa no solo e na mesa compartilhada',async({page})=>{
   await page.goto('/');
-  await expect(page.locator('#board-mode label')).toHaveCount(2);
+  await expect(page.locator('#board-mode label')).toHaveCount(3);
   await expect(modeOption(page,'mundo').locator('input')).toBeChecked();
   await expect(page.locator('#cover-territories')).toHaveText('42');
   await expect(page.locator('#cover-capacity')).toHaveText('3–6');
