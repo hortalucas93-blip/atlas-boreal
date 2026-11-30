@@ -57,7 +57,14 @@ function paintHand(){
  el('hand-note').textContent=hand.length===0?'Conquiste um território e encerre o turno para receber sua primeira carta.':!canTrade?'Você pode trocar cartas durante os seus reforços.':(tradeRequired()?'Troca obrigatória. '+(state.phase==='reforço'?'':'As tropas entram no seu próximo reforço. '):'')+'Selecione três símbolos iguais ou um de cada. O coringa vale por qualquer símbolo.';
  el('hand').innerHTML=hand.map(id=>{
   const joker=isJoker(id),[icon,label]=joker?['★','Coringa']:symbols[id%3],selected=selectedCards.includes(id);
-  return '<button class="card" data-card="'+id+'" aria-pressed="'+selected+'" '+(!canTrade||pending||selectedCards.length===3&&!selected?'disabled':'')+'><span class="sigil" aria-hidden="true">'+icon+'</span><b>'+(joker?'Coringa':regions[id].name)+'</b><small>'+label+'</small></button>';
+  const region=joker?null:regions[id];
+  const [x,y]=region?.center||[0,0];
+  const artwork=joker?'<span class="joker-art" aria-hidden="true">✦</span>':
+    `<svg class="card-terrain" viewBox="${x-78} ${y-56} 156 112" aria-hidden="true"><path d="${outlines[id]}" fill-rule="evenodd"/></svg>`;
+  return `<button type="button" class="card" data-card="${id}" data-symbol="${joker?'joker':id%3}" aria-pressed="${selected}" ${!canTrade||pending||selectedCards.length===3&&!selected?'disabled':''}>
+    <span class="card-art">${artwork}<span class="sigil" aria-hidden="true">${icon}</span></span>
+    <span class="card-caption"><b>${region?.name||'Coringa'}</b>${joker?'':`<small>${label}</small>`}</span>
+  </button>`;
  }).join('');
  el('trade').disabled=pending||!canTrade||!validSet(selectedCards);el('trade').textContent='Trocar por '+tradeValue(state.trades)+' tropas';
  const first=Math.max(0,state.trades-1);
