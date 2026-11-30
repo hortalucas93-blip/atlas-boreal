@@ -13,9 +13,9 @@ async function newPage(browser) {
 // Cria uma sala pelo menu e devolve o código da sala.
 async function createRoom(page, { password = '', privateChat = 'on' } = {}) {
   await page.goto('/');
-  await page.locator('input[name="play-mode"][value="network"]').check({ force: true });
-  await page.locator('input[name="net-tab"][value="create"]').check({ force: true });
+  await page.locator('[data-menu=create]').click();
   await page.locator('#room-name').fill('Teste');
+  await page.locator('.room-advanced summary').click();
   await page.locator('#room-pass-new').fill(password);
   await page.locator('#room-private').selectOption(privateChat);
   await page.locator('#start-game').click();
@@ -71,4 +71,24 @@ test('mensagem privada chega só ao destinatário', async ({ browser }) => {
   await closeArmies(carla);
   await carla.locator('#match-chat-button').click();
   await expect(carla.locator('#match-log')).not.toContainText('segredo');
+});
+
+test('criação e entrada têm telas próprias e preservam a configuração',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'Criar sala',exact:true}).click();
+  await expect(page.locator('#setup-title')).toHaveText('Criar sala');
+  await page.locator('#room-name').fill('Mesa de teste');
+  await expect(page.locator('#room-pass-new')).toBeHidden();
+  await page.getByText('Opções da sala',{exact:true}).click();
+  await page.locator('#room-pass-new').fill('teste');
+  await page.getByRole('button',{name:'Entrar com código'}).click();
+  await expect(page.locator('#setup-title')).toHaveText('Entrar com código');
+  await expect(page.locator('#board-mode')).toBeHidden();
+  await expect(page.locator('#room-code')).toBeFocused();
+  await page.locator('#room-code').press('Enter');
+  await expect(page.locator('#setup-error')).toBeVisible();
+  await page.getByRole('button',{name:'Criar sala',exact:true}).click();
+  await expect(page.locator('#room-name')).toHaveValue('Mesa de teste');
+  await expect(page.locator('#room-pass-new')).toHaveValue('teste');
+  await expect(page.locator('#setup-error')).toBeHidden();
 });

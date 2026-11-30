@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 async function openLobby(page) {
   await page.goto('/');
-  await page.locator('input[name="play-mode"][value="network"]').check({ force: true });
+  await page.locator('[data-menu=create]').click();
   await expect(page.locator('#size-field')).toBeHidden();
   await page.locator('#start-game').click();
   await expect(page.locator('#copy-room')).toBeVisible();

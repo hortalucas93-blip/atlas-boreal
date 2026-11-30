@@ -1059,7 +1059,16 @@ function paintSetup(){
  el('offline-room-note').hidden=hosted;
  el('room-controls').hidden=!network;
  const tab=form.elements['net-tab'].value,inRoom=network&&hosted&&Boolean(roomCode),joinTab=network&&!roomCode&&tab==='join';
- el('net-tabs').hidden=!network||inRoom;
+ const screen=network?(inRoom?'room':tab):'offline';
+ setup.dataset.screen=screen;
+ el('setup-title').textContent={offline:'Jogar offline',create:'Criar sala',join:'Entrar com código',room:'Sala online'}[screen];
+ el('offline-modes').hidden=network;
+ el('board-mode').hidden=joinTab||inRoom;
+ for(const button of setup.querySelectorAll('[data-menu]')){
+   button.disabled=Boolean(roomCode)||Boolean(mode)||pending;
+   if(button.dataset.menu===screen)button.setAttribute('aria-current','page');
+   else button.removeAttribute('aria-current');
+ }
  el('join-pane').hidden=!joinTab;el('create-pane').hidden=!(network&&!roomCode&&tab==='create');
  if(!colorSetup&&inRoom&&lobby?.started){
    el('room-controls').append(el('room-pane'));
@@ -1171,6 +1180,20 @@ el('exit-game').onclick=()=>{
  const home=new URL(location.href);home.searchParams.delete('sala');
  location.replace(home.href);
 };
+let offlineChoice='solo';
+for(const button of setup.querySelectorAll('[data-menu]')){
+ button.onclick=()=>{
+   const screen=button.dataset.menu;
+   const current=form.elements['play-mode'].value;
+   if(current!=='network')offlineChoice=current;
+   form.elements['play-mode'].value=screen==='offline'?offlineChoice:'network';
+   if(screen!=='offline')form.elements['net-tab'].value=screen;
+   setupError('');
+   paintSetup();
+   setup.scrollTop=0;
+   (screen==='join'?el('room-code'):el('setup-title')).focus({preventScroll:true});
+ };
+}
 el('return-room').onclick=()=>{const code=localStorage.getItem(lastRoomKey);if(code)openRoom(code)};
 setup.addEventListener('cancel',e=>{e.preventDefault();if(colorSetup){if(!pending&&!(colorSetup.choice==='network'&&lobby?.seat>=0))leaveColorLobby()}else resume()});
 form.onchange=e=>{
@@ -1215,7 +1238,7 @@ el('room-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefa
 el('copy-room').onclick=()=>copyInvite('copy-room',inviteLink());
 form.onsubmit=async e=>{
  e.preventDefault();
- if(pending||el('start-game').disabled)return;
+ if(pending||el('start-game').disabled||el('start-game').hidden)return;
  const choice=form.elements['play-mode'].value,count=Number(form.elements.size.value);
  if(choice!=='network'&&(!Number.isInteger(count)||count<3||count>maxLocalPlayers)){
    setupError('Escolha entre 3 e '+maxLocalPlayers+' participantes.');

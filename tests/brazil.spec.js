@@ -27,7 +27,7 @@ test('sala do Brasil leva os convidados ao tabuleiro certo e começa com quatro 
   await expect(page.locator('#cover-territories')).toHaveText('36');
   await expect(page.locator('#cover-capacity')).toHaveText('3–4');
   await expect(page.locator('input[name="size"][value="5"]')).toBeDisabled();
-  await page.getByText('Sala online',{exact:true}).click();
+  await page.locator('[data-menu=create]').click();
   await page.locator('#start-game').click();
   await expect(page.locator('#add-cpu')).toBeVisible();
   const url=new URL(page.url());

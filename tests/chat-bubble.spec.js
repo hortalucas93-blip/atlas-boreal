@@ -9,8 +9,7 @@ async function startMatch(browser, baseURL) {
   const pages = [await newPage(browser), await newPage(browser), await newPage(browser)];
   const [ana] = pages;
   await ana.goto('/');
-  await ana.locator('input[name="play-mode"][value="network"]').check({ force: true });
-  await ana.locator('input[name="net-tab"][value="create"]').check({ force: true });
+  await ana.locator('[data-menu=create]').click();
   await ana.locator('#room-name').fill('Balão');
   await ana.locator('#start-game').click();
   await ana.waitForURL(/sala=\d+/);

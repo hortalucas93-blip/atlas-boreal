@@ -29,7 +29,7 @@ test('Europa mantém os 36 territórios na sala e ao abrir um convite pelo códi
   await page.goto('/');
   await modeOption(page,'europa').click();
   await expect(page).toHaveURL(/mapa=europa/);
-  await page.locator('input[name="play-mode"][value="network"]').check({force:true});
+  await page.locator('[data-menu=create]').click();
   await page.locator('#start-game').click();
   await page.locator('#add-cpu').click();
   await page.locator('#add-cpu').click();
@@ -67,7 +67,7 @@ test('servidor bloqueia a quinta vaga na Europa para pessoas e computadores',asy
 
 test('troca de mapas mantém a página e as opções abertas',async({page})=>{
   await page.goto('/');
-  await page.getByText('Sala online',{exact:true}).click();
+  await page.locator('[data-menu=create]').click();
   await page.evaluate(()=>{window.boardSwitchMarker=true});
   for(const [id,count] of [['europa','36'],['brasil','36'],['mundo','42']]){
     await page.locator('#board-mode input[value='+id+']').locator('..').click();

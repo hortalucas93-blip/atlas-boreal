@@ -4,7 +4,7 @@ const { regions } = require('../world');
 
 test('o comando passa a outra pessoa no mesmo convite, inclusive após a saída do criador', async ({ page, browser, request }) => {
   await page.goto('/');
-  await page.locator('input[name="play-mode"][value="network"]').check({ force: true });
+  await page.locator('[data-menu=create]').click();
   await page.locator('#start-game').click();
   await expect(page.locator('#add-cpu')).toBeVisible();
   const invitation = page.url();
