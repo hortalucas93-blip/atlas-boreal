@@ -434,8 +434,12 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
 }
 return {missionText,territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove};
 }
-const activeEngine=typeof module==="undefined"
+let activeEngine=typeof module==="undefined"
   ?createEngine(selectedMap,gameModes[gameMode].maxPlayers)
   :createEngine(require("./world"));
-const {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine;
+let {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine;
+function selectBrowserEngine(){
+  activeEngine=createEngine(selectedMap,gameModes[gameMode].maxPlayers);
+  ({territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine);
+}
 if(typeof module!=="undefined")module.exports={...activeEngine,createEngine};

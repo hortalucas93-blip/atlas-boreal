@@ -64,3 +64,16 @@ test('servidor bloqueia a quinta vaga na Europa para pessoas e computadores',asy
   expect(started.ok()).toBe(true);
   expect((await started.json()).state.order).toHaveLength(4);
 });
+
+test('troca de mapas mantém a página e as opções abertas',async({page})=>{
+  await page.goto('/');
+  await page.getByText('Sala online',{exact:true}).click();
+  await page.evaluate(()=>{window.boardSwitchMarker=true});
+  for(const [id,count] of [['europa','36'],['brasil','36'],['mundo','42']]){
+    await page.locator('#board-mode input[value='+id+']').locator('..').click();
+    await expect(page.locator('#cover-territories')).toHaveText(count);
+    await expect(page.locator('#room-controls')).toBeVisible();
+    expect(await page.evaluate(()=>window.boardSwitchMarker)).toBe(true);
+    expect(new URL(page.url()).searchParams.get('mapa')).toBe(id==='mundo'?null:id);
+  }
+});

@@ -213,8 +213,8 @@ tr[aria-current=step] .score-status{color:#ffdc91}
 </dialog>
 <script src="game-modes.js"></script><script src="world.js"></script><script src="europe-geometry.js"></script><script src="europe.js"></script><script src="brazil-geometry.js"></script><script src="brazil.js"></script>
 <script>
-const gameMode=normalizeGameMode(new URLSearchParams(location.search).get('mapa'));
-const regionalMap=gameMode!=='mundo';
-const selectedMap={mundo:worldMap,europa:europeMap,brasil:brazilMap}[gameMode];
-const {regions,links,passages,outlines,continentBorders,eurasiaBoundary}=selectedMap;
+let gameMode=normalizeGameMode(new URLSearchParams(location.search).get('mapa'));
+const boardMaps={mundo:worldMap,europa:europeMap,brasil:brazilMap};
+let regionalMap=gameMode!=='mundo',selectedMap=boardMaps[gameMode];
+let {regions,links,passages,outlines,continentBorders,eurasiaBoundary}=selectedMap;
 </script><script src="engine.js"></script><script src="game.js"></script></html>

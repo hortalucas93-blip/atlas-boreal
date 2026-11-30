@@ -73,7 +73,7 @@ el('hand').onclick=e=>{
 };
 el('trade').onclick=()=>act('trocar',[...selectedCards]);
 // Offsets around tightly grouped counters and continent captions.
-const labelOffsets={
+function getLabelOffsets(){return {
  mundo:{
    7:[0,42],11:[-40,-6],12:[-37,14],13:[6,21],14:[-5,-16],15:[18,21],17:[-5,22],
    24:[33,23],28:[0,22],29:[33,5],30:[29,23],31:[-10,21],32:[15,-16],
@@ -81,10 +81,11 @@ const labelOffsets={
  },
  brasil:{1:[44,0],6:[0,-21],7:[38,8],21:[44,6],23:[-41,2],26:[50,-4],30:[40,15]},
  europa:{7:[-48,5],8:[-28,4],9:[-29,5],12:[-36,5],15:[-29,5],16:[-18,20],28:[40,-4],29:[29,5],34:[-35,5]}
-}[gameMode];
+}[gameMode]}
+let labelOffsets=getLabelOffsets();
 let selectedContinent=null;
 // Place the captions beside the land so that troop counters remain clickable.
-const continentCaptions=gameMode==='brasil'?{
+function getContinentCaptions(){return gameMode==='brasil'?{
  'Norte':[280,120,106],'Nordeste':[919,143,116],'Centro-Oeste':[283,276,145],
  'Sudeste':[902,340,113],'Sul':[378,425,90]
 }:regionalMap?Object.fromEntries(Object.keys(continentBonuses).map((name,i)=>[
@@ -93,7 +94,8 @@ const continentCaptions=gameMode==='brasil'?{
  'América do Norte':[151,291,154],'América do Sul':[231,385,140],
  'Europa':[583,65,90],'África':[561,483,87],
  'Ásia':[1138,169,78],'Oceania':[1057,477,98]
-};
+}}
+let continentCaptions=getContinentCaptions();
 function caption(name){
  const [x,y,w]=continentCaptions[name],bonus=continentBonuses[name],selected=name===selectedContinent;
  return '<g class="continent-caption" data-continent="'+name+'" role="button" tabindex="0" aria-pressed="'+selected+'" aria-label="'+name+', mais '+bonus+' tropas. Destacar fronteira." transform="translate('+x+' '+y+')"><title>'+name+' · +'+bonus+' tropas · mostrar ou ocultar fronteira</title><rect x="'+(-w/2)+'" y="-13" width="'+w+'" height="26" rx="13"/><text y="4.5" text-anchor="middle">'+name+' <tspan>+'+bonus+'</tspan></text></g>';
@@ -114,8 +116,10 @@ function pathBetween(a,b){
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-const background=regionalMap?'<rect width="1200" height="525" fill="#10253c"/><path d="'+selectedMap.context+'" fill="#20374a" fill-rule="evenodd" pointer-events="none"/>':'<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>';
-const routes=passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#f0cf8a" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round"/>').join('');
+function getBackground(){return regionalMap?'<rect width="1200" height="525" fill="#10253c"/><path d="'+selectedMap.context+'" fill="#20374a" fill-rule="evenodd" pointer-events="none"/>':'<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>'}
+let background=getBackground();
+function getRoutes(){return passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#f0cf8a" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round"/>').join('')}
+let routes=getRoutes();
 const reliefLayer='<g id="territory-relief" pointer-events="none" aria-hidden="true" stroke-linejoin="round" display="none">'
  +'<defs><path id="raised-territory"/></defs>'
  +'<use href="#raised-territory" transform="translate(2 4)" fill="#10272b" stroke="#10272b" stroke-width="3" opacity=".48"/>'
@@ -1041,8 +1045,8 @@ async function sync(){
  }catch{if(match===matchNumber)el('msg').textContent='Conexão interrompida. Tentando reconectar…'}
  finally{syncing=false}
 }
-const currentGameMode=gameModes[gameMode];
-const maxLocalPlayers=Math.min(5,currentGameMode.maxPlayers);
+let currentGameMode=gameModes[gameMode];
+let maxLocalPlayers=Math.min(5,currentGameMode.maxPlayers);
 function paintSetup(){
  const choice=form.elements['play-mode'].value;
  const network=choice==='network',locked=network&&Boolean(lobby);
@@ -1166,8 +1170,9 @@ setup.addEventListener('cancel',e=>{e.preventDefault();if(colorSetup){if(!pendin
 form.onchange=e=>{
  if(e.target.name==='board-mode'){
    const url=new URL(location.href);
-   setGameModeParam(url,normalizeGameMode(e.target.value));
-   location.assign(url);
+   if(!selectBoard(e.target.value))return;
+   setGameModeParam(url,gameMode);
+   if(hosted)history.replaceState(history.state,'',url);
    return;
  }
  setupError('');
@@ -1464,14 +1469,6 @@ el('share-room').onclick=async()=>{
  window.open('https://wa.me/?text='+encodeURIComponent(text+' '+url),'_blank','noopener');
 };
 el('confirm-colors').onclick=confirmColors;el('leave-lobby').onclick=leaveColorLobby;
-if(regionalMap){
- for(const id of ['map','overlay','cover-map'])el(id).setAttribute('viewBox','185 0 830 525');
- el('sheet').classList.add('regional-sheet');
-}
-const continentalNames=Object.keys(continentBonuses);
-el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalette[continentalNames.indexOf(regions[i].continent)]+'" stroke="#192035" stroke-width="1.5"/>').join('')
- +(regionalMap?routes:'<g fill="none" stroke="#f1c16e" stroke-width="3" stroke-dasharray="7 8"><path d="M245 155Q410 27 571 102T876 249"/></g>'
- +[[245,155],[571,102],[876,249]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="13" fill="#214849" stroke="#edce89" stroke-width="2"/><circle r="5" fill="#f4cd7e"/></g>').join(''));
 if(hosted&&roomCode){
  form.elements['play-mode'].value='network';
 }
@@ -1482,25 +1479,62 @@ for(const [id,option] of Object.entries(gameModes)){
  label.querySelector('input').checked=id===gameMode;
  boardOptions.append(label);
 }
-for(const input of form.querySelectorAll('input[name="size"]')){
- input.disabled=Number(input.value)>maxLocalPlayers;
- input.closest('label').hidden=input.disabled;
+const defaultBoardText=Object.fromEntries(['starting-share','mission-deal-rule','cartography-source'].map(id=>[id,el(id).textContent]));
+const defaultCoverTag=setup.querySelector('.cover-tag').textContent;
+function paintBoardSetup(){
+ const box=regionalMap?'185 0 830 525':'0 0 1200 525';
+ for(const id of ['map','overlay','cover-map'])el(id).setAttribute('viewBox',box);
+ el('sheet').classList.toggle('regional-sheet',regionalMap);
+ const continentalNames=Object.keys(continentBonuses);
+ el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalette[continentalNames.indexOf(regions[i].continent)]+'" stroke="#192035" stroke-width="1.5"/>').join('')
+  +(regionalMap?routes:'<g fill="none" stroke="#f1c16e" stroke-width="3" stroke-dasharray="7 8"><path d="M245 155Q410 27 571 102T876 249"/></g>'
+  +[[245,155],[571,102],[876,249]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="13" fill="#214849" stroke="#edce89" stroke-width="2"/><circle r="5" fill="#f4cd7e"/></g>').join(''));
+ for(const input of form.querySelectorAll('input[name="size"]')){
+  input.disabled=Number(input.value)>maxLocalPlayers;
+  input.closest('label').hidden=input.disabled;
+ }
+ if(Number(form.elements.size.value)>maxLocalPlayers)form.elements.size.value=String(maxLocalPlayers);
+ el('solo-note').textContent='Treine sozinho contra 2 a '+(maxLocalPlayers-1)+' computadores.';
+ el('cover-territories').textContent=regions.length;
+ el('cover-regions').textContent=continentalNames.length;
+ el('cover-capacity').textContent='3–'+currentGameMode.maxPlayers;
+ el('map').setAttribute('aria-label',currentGameMode.name+' · territórios clicáveis');
+ el('regional-objectives').hidden=!regionalMap;
+ for(const [id,value] of Object.entries(defaultBoardText))el(id).textContent=value;
+  setup.querySelector('.cover-tag').textContent=defaultCoverTag;
+ if(regionalMap){
+  setup.querySelector('.cover-tag').textContent=gameMode==='brasil'?'Conquiste o Brasil, território por território.':'Conquiste a Europa, território por território.';
+  el('starting-share').textContent='Com três participantes, cada exército começa com 12 territórios. Com quatro, cada um começa com 9.';
+  el('mission-deal-rule').textContent='O baralho tem 8 cartas de conquista ou fortificação e 4 de eliminação. Cada exército em jogo fornece uma carta de eliminação com a sua cor. Com três participantes, entram 11 cartas no sorteio. O alvo é sempre outra cor. Se o seu alvo desistir ou outra cor o eliminar, a meta passa a ser controlar 21 territórios.';
+  const objectives=el('regional-objectives');
+  objectives.querySelector('summary').textContent=gameMode==='brasil'?'Os 12 objetivos do Brasil':'Os 12 objetivos da Europa';
+  if(gameMode==='brasil')el('cartography-source').textContent='Territórios baseados na malha de Regiões Geográficas Intermediárias de 2024 do IBGE. Países vizinhos desenhados com dados do Natural Earth.';
+ }
 }
-if(Number(form.elements.size.value)>maxLocalPlayers)form.elements.size.value=String(maxLocalPlayers);
-el('solo-note').textContent='Treine sozinho contra 2 a '+(maxLocalPlayers-1)+' computadores.';
-el('cover-territories').textContent=regions.length;
-el('cover-regions').textContent=continentalNames.length;
-el('cover-capacity').textContent='3–'+currentGameMode.maxPlayers;
-el('map').setAttribute('aria-label',currentGameMode.name+' · territórios clicáveis');
-if(regionalMap){
- setup.querySelector('.cover-tag').textContent=gameMode==='brasil'?'Conquiste o Brasil, território por território.':'Conquiste a Europa, território por território.';
- el('starting-share').textContent='Com três participantes, cada exército começa com 12 territórios. Com quatro, cada um começa com 9.';
- el('mission-deal-rule').textContent='O baralho tem 8 cartas de conquista ou fortificação e 4 de eliminação. Cada exército em jogo fornece uma carta de eliminação com a sua cor. Com três participantes, entram 11 cartas no sorteio. O alvo é sempre outra cor. Se o seu alvo desistir ou outra cor o eliminar, a meta passa a ser controlar 21 territórios.';
- const objectives=el('regional-objectives');
- objectives.querySelector('summary').textContent=gameMode==='brasil'?'Os 12 objetivos do Brasil':'Os 12 objetivos da Europa';
- objectives.hidden=false;
- if(gameMode==='brasil')el('cartography-source').textContent='Territórios baseados na malha de Regiões Geográficas Intermediárias de 2024 do IBGE. Países vizinhos desenhados com dados do Natural Earth.';
+function selectBoard(value){
+ const next=normalizeGameMode(value);
+ if(next===gameMode||mode||roomCode||pending||colorSetup)return false;
+ gameMode=next;
+ regionalMap=next!=='mundo';
+ selectedMap=boardMaps[next];
+ ({regions,links,passages,outlines,continentBorders,eurasiaBoundary}=selectedMap);
+ selectBrowserEngine();
+ currentGameMode=gameModes[next];
+ maxLocalPlayers=Math.min(5,currentGameMode.maxPlayers);
+ labelOffsets=getLabelOffsets();
+ continentCaptions=getContinentCaptions();
+ background=getBackground();
+ routes=getRoutes();
+ state=initial();
+ selectedContinent=null;
+ setupError('');
+ paintBoardSetup();
+ magnify(1);
+ paintSetup();
+ render();
+ return true;
 }
+paintBoardSetup();
 magnify(1);openSetup(Boolean(roomCode));render();
 setInterval(()=>{if(!checkLocalTimeout())paintClock()},150);
 if(hosted){
