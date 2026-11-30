@@ -50,8 +50,9 @@ el('full').onclick=async()=>{try{if(document.fullscreenElement)await document.ex
 function myHand(){return networkGame()?(state.hand||[]):state.hands[viewer()]}
 // True only when the hand was filled in an earlier round, so the trade is due now.
 function tradeRequired(){return myHand().length>=handLimit&&(state.fullAt?.[viewer()]??-1)<state.round}
+function canTradeCards(){return mayPlay()&&(state.phase==='reforço'||tradeRequired())}
 function paintHand(){
- const hand=myHand(),canTrade=mayPlay()&&(state.phase==='reforço'||tradeRequired());
+ const hand=myHand(),canTrade=canTradeCards();
  selectedCards=selectedCards.filter(id=>hand.includes(id));
  el('card-count').textContent=hand.length;el('trade-value').textContent='Próxima troca da mesa · +'+tradeValue(state.trades)+' tropas';
  el('hand-note').textContent=hand.length===0?'Conquiste um território e encerre o turno para receber sua primeira carta.':!canTrade?'Você pode trocar cartas durante os seus reforços.':(tradeRequired()?'Troca obrigatória. '+(state.phase==='reforço'?'':'As tropas entram no seu próximo reforço. '):'')+'Selecione três símbolos iguais ou um de cada. O coringa vale por qualquer símbolo.';
@@ -63,6 +64,9 @@ function paintHand(){
     <span class="card-caption"><b>${region?.name||'Coringa'}</b>${joker?'':`<small>${label}</small>`}</span>
   </button>`;
  }).join('');
+ const suggest=el('suggest-trade');
+ suggest.hidden=!canTrade||!findTradeSet(hand);
+ suggest.disabled=pending;
  el('trade').disabled=pending||!canTrade||!validSet(selectedCards);el('trade').textContent='Trocar por '+tradeValue(state.trades)+' tropas';
  const first=Math.max(0,state.trades-1);
  el('trade-ladder').innerHTML=Array.from({length:9},(_,k)=>{
@@ -74,6 +78,14 @@ el('hand').onclick=e=>{
  const b=e.target.closest('[data-card]');if(!b||b.disabled)return;
  const id=Number(b.dataset.card);selectedCards=selectedCards.includes(id)?selectedCards.filter(n=>n!==id):[...selectedCards,id];
  paintHand();el('hand').querySelector('[data-card="'+id+'"]')?.focus();
+};
+el('suggest-trade').onclick=()=>{
+ if(pending||!canTradeCards())return;
+ const cards=findTradeSet(myHand());
+ if(!cards)return;
+ selectedCards=cards;
+ paintHand();
+ el('trade').focus();
 };
 el('trade').onclick=()=>act('trocar',[...selectedCards]);
 // Offsets around tightly grouped counters and continent captions.

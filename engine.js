@@ -55,6 +55,13 @@ function validSet(cards){
   const symbols=new Set(cards.map(i=>i%3));
   return symbols.size===1||symbols.size===3;
 }
+function findTradeSet(hand){
+  for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++)for(let k=j+1;k<hand.length;k++){
+    const cards=[hand[i],hand[j],hand[k]];
+    if(validSet(cards))return cards;
+  }
+  return null;
+}
 function dealMissions(players){
   const pool=geography.missionDeck?geography.missionDeck.filter(card=>card.type!=='eliminate'||players.includes(card.target)):[
     ...[['América do Norte','África'],['Europa','América do Sul'],['Oceania','África'],
@@ -383,10 +390,8 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
   };
   if(s.phase==='reforço'||mustTrade(s,player)){
     const hand=mandatoryTradesOnly&&!mustTrade(s,player)?[]:s.hands[player];
-    for(let i=0;i<hand.length;i++)for(let j=i+1;j<hand.length;j++)for(let k=j+1;k<hand.length;k++){
-      const cards=[hand[i],hand[j],hand[k]];
-      if(validSet(cards))return ['trocar',cards];
-    }
+    const cards=findTradeSet(hand);
+    if(cards)return ['trocar',cards];
   }
   if(s.phase==='reforço'){
     const strength=i=>{
@@ -432,14 +437,14 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
   }
   return best||['manobrar'];
 }
-return {missionText,territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove};
+return {missionText,territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,findTradeSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove};
 }
 let activeEngine=typeof module==="undefined"
   ?createEngine(selectedMap,gameModes[gameMode].maxPlayers)
   :createEngine(require("./world"));
-let {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine;
+let {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,findTradeSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine;
 function selectBrowserEngine(){
   activeEngine=createEngine(selectedMap,gameModes[gameMode].maxPlayers);
-  ({territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine);
+  ({territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,findTradeSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine);
 }
 if(typeof module!=="undefined")module.exports={...activeEngine,createEngine};
