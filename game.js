@@ -736,7 +736,7 @@ function render(){
  el('roster').innerHTML=names.slice(0,count).map((n,i)=>'<div class="playerline"><span><span class="chip" style="background:'+colors[i]+'">'+n[0]+'</span>'+escapedName(i)+'</span><span class="score">'+territoryCounts[i]+'</span></div>').join('');
  const attack=state.phase==='ataque';
  const selector=el('attack-selector'),advance=el('advance-phase');
- selector.hidden=!attack||!active||tradeRequired();
+ selector.hidden=state.airAttack===false||!attack||!active||tradeRequired();
  for(const button of selector.children){
    button.setAttribute('aria-pressed',String(button.dataset.mode===weapon));
    button.disabled=pending||!!turboRun||(button.dataset.mode==='ar'&&state.airTarget!=null);
@@ -895,7 +895,7 @@ el('rematch').onclick=async()=>{
    catch(e){notice=e.message;render()}
    return;
  }
- nextDifficulty=state.difficulty||'medio';startMatch(mode,null,state.order.length,state.armyColors);
+ nextDifficulty=state.difficulty||'medio';startMatch(mode,null,state.order.length,state.armyColors,state.airAttack);
 };
 function inviteLink(spectator=false){
  const url=new URL(location.pathname,location.origin);
@@ -1069,16 +1069,13 @@ async function sync(){
 }
 let currentGameMode=gameModes[gameMode];
 let maxLocalPlayers=Math.min(5,currentGameMode.maxPlayers);
-function placeBoardPreview(inCreation){
- const preview=el('preview-title').closest('.atlas-cover');
- const chooser=el('board-mode');
- if(inCreation){
-   el('setup-title').after(preview);
-   preview.append(chooser);
- }else{
-   el('setup-title').after(chooser);
-   form.before(preview);
- }
+let menuHome=!roomCode,setupStep=1;
+function showSetupStep(step){
+ setupStep=step;
+ setupError('');
+ paintSetup();
+ setup.scrollTop=0;
+ el('setup-title').focus({preventScroll:true});
 }
 function paintSetup(){
  const choice=form.elements['play-mode'].value;
@@ -1087,10 +1084,30 @@ function paintSetup(){
  el('room-controls').hidden=!network;
  const tab=form.elements['net-tab'].value,inRoom=network&&hosted&&Boolean(roomCode),joinTab=network&&!roomCode&&tab==='join';
  const screen=network?(inRoom?'room':tab):'offline';
- if(setup.dataset.screen!==screen)placeBoardPreview(screen==='create');
- setup.dataset.screen=screen;
+ const home=menuHome&&!mode&&!roomCode&&!colorSetup;
+ const guided=!home&&!mode&&(screen==='offline'||screen==='create');
+ setup.dataset.screen=home?'home':screen;
+ setup.dataset.step=guided?String(setupStep):'';
+ el('menu-home').hidden=!home;
+ el('carousel-name').textContent=currentGameMode.name;
+ if(!colorSetup){
+   form.hidden=home;
+   setup.setAttribute('aria-labelledby',home?'menu-home-title':'setup-title');
+ }
+ el('menu-back').hidden=Boolean(mode)||inRoom;
+ el('menu-back').disabled=pending;
+ el('menu-back').textContent=guided&&setupStep===2?'← Voltar ao mapa':'← Menu principal';
+ el('setup-steps').hidden=!guided;
+ el('tab-map').textContent=network?'Mapa e sala':'Mapa e mesa';
+ el('tab-rules').disabled=pending||network&&!hosted;
+ el('tab-map').disabled=pending;
+ el('setup-step-map').setAttribute('aria-current',setupStep===1?'step':'false');
+ el('setup-step-rules').setAttribute('aria-current',setupStep===2?'step':'false');
+ el('setup-next').hidden=!guided||setupStep!==1;
+ el('setup-next').disabled=pending||network&&!hosted;
  el('setup-title').textContent={offline:'Jogar offline',create:'Criar sala',join:'Entrar com código',room:'Sala online'}[screen];
  el('offline-modes').hidden=network;
+ el('offline-air-setting').hidden=network;
  el('board-mode').hidden=joinTab||inRoom;
  for(const button of setup.querySelectorAll('[data-menu]')){
    button.disabled=Boolean(roomCode)||Boolean(mode)||pending;
@@ -1106,8 +1123,8 @@ function paintSetup(){
  el('board-mode').disabled=Boolean(roomCode)||Boolean(mode)||pending;
  el('size-field').hidden=network;
  el('difficulty-field').hidden=choice!=='solo';
- el('start-game').hidden=joinTab;
- el('lineup').hidden=joinTab||inRoom;
+ el('start-game').hidden=joinTab||guided&&setupStep===1;
+ el('lineup').hidden=joinTab||inRoom||guided&&setupStep===1;
  const count=Number(form.elements.size.value);
  el('size-field').disabled=network;
  el('start-game').disabled=pending||network&&(!hosted||loadingLobby||(roomCode&&!locked));
@@ -1168,13 +1185,15 @@ function resume(){
  setup.close();render();el('open-menu').focus();
  if(networkGame())sync();
 }
-function startMatch(choice,data,count,chosenColors){
+function startMatch(choice,data,count,chosenColors,airAttack=true){
  pausedAt=null;
  mode=choice;matchNumber++;feedSeen=null;celebrationReset();if(el('victory').open)el('victory').close();
  clearTimeout(computerTimer);computerTimer=null;computerTurn='';attackCount=0;
  clearBattle();overlay.replaceChildren();closeDicePopup();
  document.querySelector('[data-pane="battle"]').innerHTML=battlePlaceholder;
- state=data?data.state:initial(count,chosenColors,{difficulty:nextDifficulty||form.elements.difficulty?.value||'medio'});nextDifficulty='';
+ state=data?data.state:initial(count,chosenColors,{airAttack,difficulty:nextDifficulty||form.elements.difficulty?.value||'medio'});nextDifficulty='';
+ el('air-rules').hidden=state.airAttack===false;
+ el('ground-rules').hidden=state.airAttack!==false;
  victoryShown=false;
  if(!data)state.playerNames=Array.from({length:count},(_,i)=>colorSetup?.playerNames[i]?.trim()||(choice==='solo'&&i>0?'Computador '+i:'Jogador '+(i+1)));
  const palette=state.armyColors??Array.from({length:count},(_,i)=>i);
@@ -1212,6 +1231,7 @@ let offlineChoice='solo';
 for(const button of setup.querySelectorAll('[data-menu]')){
  button.onclick=()=>{
    const screen=button.dataset.menu;
+   menuHome=false;setupStep=1;
    const current=form.elements['play-mode'].value;
    if(current!=='network')offlineChoice=current;
    form.elements['play-mode'].value=screen==='offline'?offlineChoice:'network';
@@ -1222,8 +1242,27 @@ for(const button of setup.querySelectorAll('[data-menu]')){
    (screen==='join'?el('room-code'):el('setup-title')).focus({preventScroll:true});
  };
 }
+function cycleMenuBoard(direction){
+ const boards=Object.keys(gameModes);
+ const next=boards[(boards.indexOf(gameMode)+direction+boards.length)%boards.length];
+ if(!selectBoard(next))return;
+ const url=new URL(location.href);
+ setGameModeParam(url,next);
+ if(hosted)history.replaceState(history.state,'',url);
+ el('carousel-name').textContent=currentGameMode.name;
+}
+el('previous-board').onclick=()=>cycleMenuBoard(-1);
+el('next-board').onclick=()=>cycleMenuBoard(1);
+el('tab-map').onclick=()=>showSetupStep(1);
+el('tab-rules').onclick=()=>showSetupStep(2);
+el('setup-next').onclick=()=>showSetupStep(2);
+el('menu-back').onclick=()=>{
+ if(setup.dataset.step==='2'){showSetupStep(1);return}
+ menuHome=true;setupError('');paintSetup();setup.scrollTop=0;
+ el('menu-home-title').focus({preventScroll:true});
+};
 el('return-room').onclick=()=>{const code=localStorage.getItem(lastRoomKey);if(code)openRoom(code)};
-setup.addEventListener('cancel',e=>{e.preventDefault();if(colorSetup){if(!pending&&!(colorSetup.choice==='network'&&lobby?.seat>=0))leaveColorLobby()}else resume()});
+setup.addEventListener('cancel',e=>{e.preventDefault();if(colorSetup){if(!pending&&!(colorSetup.choice==='network'&&lobby?.seat>=0))leaveColorLobby()}else if(!mode&&!pending&&!el('menu-back').hidden&&!menuHome)el('menu-back').click();else resume()});
 form.onchange=e=>{
  if(e.target.name==='board-mode'){
    const url=new URL(location.href);
@@ -1279,7 +1318,7 @@ form.onsubmit=async e=>{
      const created=await api('create',{map:gameMode,
        name:el('room-name').value.trim(),welcome:el('room-welcome').value,password:pass,
        chatEnabled:el('room-chat-setting').value==='on',privateChat:el('room-private').value==='on',
-       turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value)
+       turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value),airAttack:el('room-air').value==='on'
      });
      sessionStorage.setItem('atlasKey:'+created.code,created.token);
      localStorage.setItem('atlasKey:'+created.code,created.token);
@@ -1299,8 +1338,7 @@ function lobbyError(message){
  el('lobby-error').textContent=message;el('lobby-error').hidden=!message;
 }
 function openColorLobby(choice,count){
- if(setup.dataset.screen==='create')placeBoardPreview(false);
- colorSetup={choice,count,colors:Array.from({length:count},(_,i)=>i),draft:null};
+ colorSetup={choice,count,colors:Array.from({length:count},(_,i)=>i),draft:null,airAttack:choice==='network'?lobby.airAttack!==false:el('offline-air').value==='on'};
  colorSetup.playerNames=[];
  const fields=el('player-names');fields.replaceChildren();
  const total=choice==='local'?count:1;
@@ -1326,7 +1364,6 @@ function openColorLobby(choice,count){
  }
 }
 function closeColorLobby(){
- if(setup.dataset.screen==='create')placeBoardPreview(true);
  colorSetup=null;el('color-lobby').hidden=true;form.hidden=false;setup.setAttribute('aria-labelledby','setup-title');
 }
 function paintColorLobby(){
@@ -1348,7 +1385,7 @@ function paintColorLobby(){
  el('host-controls').hidden=!host;
  if(network){
    el('room-short').textContent=roomCode;
-   el('room-clock').textContent=room.turnSeconds?room.turnSeconds/60+' min por turno':'Sem limite por turno';
+   el('room-clock').textContent=(room.turnSeconds?room.turnSeconds/60+' min por turno':'Sem limite por turno')+' · '+(room.airAttack===false?'Sem ataque aéreo':'Com ataque aéreo');
    el('welcome-note').hidden=!room.welcome;el('welcome-note').textContent=room.welcome;
    const missing=room.minPlayers-room.players;
    let status='Aguardando o anfitrião começar a partida.';
@@ -1433,7 +1470,7 @@ async function pollColorLobby(){
 }
 async function confirmColors(){
  const draft=colorSetup;if(!draft||pending)return;
- if(draft.choice!=='network'){startMatch(draft.choice,null,draft.count,draft.colors);return}
+ if(draft.choice!=='network'){startMatch(draft.choice,null,draft.count,draft.colors,draft.airAttack);return}
  const started=Boolean(lobby?.started);
  if(!started&&draft.draft===null)return;
  if(!token&&!started){

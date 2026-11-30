@@ -6,7 +6,7 @@ function armyName(s,player){return armyNames[s.armyColors?.[player]??player]}
 const neighbors = territories.map(()=>new Set());
 for(const [a,b] of geography.links){neighbors[a].add(b); neighbors[b].add(a)}
 function canTargetByAir(s,b){
-  return s.airTarget==null;
+  return s.airAttack!==false&&s.airTarget==null;
 }
 function reachable(a,b,weapon){
   if(neighbors[a].has(b))return true;
@@ -131,6 +131,7 @@ function initial(count=Math.min(5,maxPlayers),chosenColors,options={}){
   const owner=shuffle(territories.map((_,i)=>allocation[i%allocation.length]));
   const order=shuffle([...players]);
   const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,airTarget:null,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
+  s.airAttack=options.airAttack!==false;
   s.jokers=Number.isInteger(options.jokers)?options.jokers:3;s.hands=players.map(()=>[]);s.deck=shuffle([...territories.map((_,i)=>i),...Array.from({length:s.jokers},(_,k)=>firstJoker+k)]);s.discard=[];s.trades=0;s.conquered=false;
   s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;s.difficulty=['facil','medio','dificil'].includes(options.difficulty)?options.difficulty:'medio';s.stats={conquests:[],sixes:[],biggest:null};s.matchId=options.matchId||0;
   s.occupation=null;s.turnEndsAt=Date.now()+turnLength(s);s.history=[];s.historyCount=0;s.logSeen=null;recordHistory(s,null);refreshReserve(s);return s;
@@ -325,6 +326,7 @@ function applyMove(s,p,m,a,b,count){
   }
   if(s.phase!=='ataque')throw Error('Distribua a reserva antes de atacar.');
   if(!['terra','ar'].includes(m)||!Number.isInteger(b)||!territories[b]||s.owner[b]===p||s.troops[a]<2)throw Error('Escolha uma origem com duas tropas e um alvo rival.');
+  if(m==='ar'&&s.airAttack===false)throw Error('O ataque aéreo está desativado nesta partida.');
   if(m==='ar'&&!canTargetByAir(s,b))throw Error('O ataque aéreo só pode ser usado uma vez por turno.');
   if(!reachable(a,b,m))throw Error('Este alvo está fora do alcance.');
   if(m==='ar')s.airTarget=b;
