@@ -699,3 +699,31 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 :root[data-player-theme=claro] #map .zone[opacity="0.46"]{opacity:.63}
 :root[data-player-theme=claro] #map .land[fill="#f7c400"]{fill:#cc9b00}
 :root[data-player-theme=claro] #map .land[fill="#00b4d8"]{fill:#0787aa}
+.nautical-ocean{display:none}
+:root[data-player-theme=verde] .nautical-ocean{display:inline}
+:root[data-player-theme=verde] #map path[fill="#20374a"]{fill:#44615a}
+:root[data-player-theme=verde] .sea text{fill:#b2d5c4;letter-spacing:.12em}
+:root[data-player-theme=verde] #setup .atlas-cover{
+ background-color:#143831;
+ background-image:repeating-radial-gradient(ellipse at 0 100%,transparent 0 66px,#bcddc32b 67px,transparent 68px 74px),repeating-conic-gradient(from 8deg at 0 100%,transparent 0deg 17.8deg,#dfa67944 18deg,transparent 18.2deg 32deg),linear-gradient(140deg,#214e43,#102d2b);
+}
+:root[data-player-theme=verde] #setup .menu-navigation button{border-left:3px solid #588c73;padding-left:12px}
+:root[data-player-theme=verde] #setup .menu-navigation button:hover{border-left-color:#f1b888;background:#23473c}
+:root[data-player-theme=verde] #setup .menu-navigation button>span{background:#28483f;color:#f1bc91;border:1px solid #967356;border-radius:5px 50% 50% 5px}
+:root[data-player-theme=verde] #setup .atlas-label{color:#f4e9cc}
+:root[data-player-theme=verde] #setup .atlas-label span{color:#ebb083}
+:root[data-player-theme=verde] #turn-panel{border-color:#638b75;box-shadow:inset 0 2px #ae805b}
+:root[data-player-theme=verde] #advance-phase{color:#252319!important;background:linear-gradient(#f1c7a4,#dba071)!important;border-radius:6px 16px 6px 16px}
+.blue-ocean{display:none}
+:root[data-player-theme=azul] .blue-ocean{display:inline}
+:root[data-player-theme=azul]{--m-bg:#091b30;--m-panel:#102941;--m-raise:#1b3955;--m-line:#344e67;--m-line2:#58748a;--m-gold:#c6e3ef;--m-gold-bg:#19384f;--m-gold-line:#60869d;--m-ink:#f1f5f5;--m-dim:#acc0ce;--brass:linear-gradient(#e1f1f6,#9fc5d8)}
+:root[data-player-theme=azul] #setup .atlas-cover{background-color:#173f5a;background-image:repeating-radial-gradient(ellipse at 105% 110%,transparent 0 45px,#b2d8e533 46px,transparent 47px 52px),linear-gradient(130deg,#214b69,#0c243d)}
+:root[data-player-theme=azul] #setup .menu-navigation button{background:#122e48;border:1px solid #54718a;border-left:4px solid #95bcd1;padding-left:12px;border-radius:2px 12px 2px 2px}
+:root[data-player-theme=azul] #setup .menu-navigation{gap:7px}
+:root[data-player-theme=azul] #setup .menu-navigation button:hover{background:#21445f}
+:root[data-player-theme=azul] #setup .atlas-label span{color:#c1dce8}
+:root[data-player-theme=azul] #setup .menu-navigation button>span{background:#24465e;color:#dbedf5;border-radius:4px;border:1px solid #7090a5}
+:root[data-player-theme=azul] #turn-panel{border-color:#66869c;box-shadow:inset 0 2px #9cbccd}
+:root[data-player-theme=azul] #advance-phase{background:linear-gradient(#d5ebf4,#9cbfd2)!important;color:#112938!important}
+:root[data-player-theme=azul] #map path[fill="#20374a"]{fill:#435b68}
+:root[data-player-theme=azul] .sea text{fill:#d4e5ed}

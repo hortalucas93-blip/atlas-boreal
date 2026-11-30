@@ -66,7 +66,8 @@
  }
  let saved='azul';
  try{saved=localStorage.getItem(key)||saved}catch{}
- if(saved!=='azul')apply(saved);
+ if(saved==='azul')document.documentElement.dataset.playerTheme='azul';
+ else apply(saved);
  for(const control of controls)control.onchange=()=>{
    apply(control.value);
    try{localStorage.setItem(key,control.value)}catch{}
