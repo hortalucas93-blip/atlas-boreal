@@ -39,18 +39,14 @@ button.primary,#advance-phase,.armies-ok,#dismiss-victory,#picker-apply,#turbo{b
 .chart{background:#070b14}
 .viewport{background-color:#08101c;background-image:radial-gradient(ellipse at 50% 40%,#10203a 0,#08101c 70%)}
 #map:focus:not(:focus-visible){outline:none}
-.district-leader{fill:none;stroke:#ffe5a7;stroke-width:1.3;stroke-dasharray:4 3;opacity:.85}
-.district-pin{font:bold 10px var(--f-ui);fill:#fff0bc;stroke:#101725;stroke-width:3;paint-order:stroke}
-.district-inset .inset-frame{fill:#101c2b;stroke:#bc9c61;stroke-width:1.5}
-.district-inset .inset-name{fill:#fff1d1;font:600 19px var(--f-display)}
-.district-inset[role=button]{cursor:pointer}
-.district-inset[data-highlight=true] .inset-frame,.district-inset[role=button]:hover .inset-frame,.district-inset:focus-visible .inset-frame{stroke:#ffe39a;stroke-width:3}
-.district-inset[data-muted=true] path{opacity:.5}
-@media(max-width:600px){.district-inset .inset-name{font-size:21px}}
 #map .land{transition:filter .15s,stroke .15s}
 #map .zone:hover .land,#map .zone:focus-visible .land{filter:brightness(1.18)}
 #map .sea{fill:#6f86ad;font:italic 400 15px var(--f-display);letter-spacing:.35em;opacity:.55;text-transform:uppercase}
 svg .mapname{font:700 10.5px var(--f-ui);letter-spacing:.03em;fill:#fffaf0;stroke:#060a14;stroke-width:3.2px}
+.badge-touch{display:none}
+@media(pointer:coarse){.badge-touch{display:inline}}
+svg .badge-name{fill:#dfc793;font:700 8px var(--f-ui)}
+@media(max-width:600px){.named-badge{transform:scale(1.45)}}
 svg .troop-count{font-family:var(--f-mono);font-weight:700}
 .continent-caption rect{fill:#0e1524ee;stroke:var(--m-gold-line);rx:9}
 .continent-caption text{fill:#f3ecd8;font-family:var(--f-display)}

@@ -46,9 +46,26 @@ async function generate(){
   const bounds=axis=>[Math.min(...all.map(p=>p[axis])),Math.max(...all.map(p=>p[axis]))];
   const [xmin,xmax]=bounds(0),[ymin,ymax]=bounds(1);
   const scale=Math.min(520/(xmax-xmin),492/(ymax-ymin)),cx=(xmin+xmax)/2,cy=(ymin+ymax)/2;
-  const point=([x,y])=>[+(600+(x-cx)*scale).toFixed(1),+(262.5-(y-cy)*scale).toFixed(1)];
+  const project=([x,y])=>[600+(x-cx)*scale,262.5-(y-cy)*scale];
+  const counters=JSON.parse(files['counters.json']).features;
+  const district=counters.find(f=>f.properties.name==='Distrito Federal');
+  const [fx,fy]=project(district.geometry.coordinates);
+  // Enlarge the DF in place. Apply the same continuous deformation to both
+  // sides of every shared border, including regional highlights and counters.
+  const core=7,radius=55,magnification=3.8;
+  function point(position){
+    let [x,y]=project(position);
+    const dx=x-fx,dy=y-fy,distance=Math.hypot(dx,dy);
+    if(distance<radius){
+      const extra=distance<=core?magnification-1:
+        (magnification-1)*core/distance*((radius-distance)/(radius-core))**2;
+      x+=dx*extra;
+      y+=dy*extra;
+    }
+    return [+x.toFixed(1),+y.toFixed(1)];
+  }
   const svg=g=>polys(g).flatMap(p=>p.map(r=>'M'+r.slice(0,-1).map(x=>point(x).join(' ')).join('L')+'Z')).join('');
-  const centers=new Map(JSON.parse(files['counters.json']).features.map(f=>[f.properties.name,point(f.geometry.coordinates)]));
+  const centers=new Map(counters.map(f=>[f.properties.name,point(f.geometry.coordinates)]));
   const regions=features.map(({properties:{name,group}})=>({name,continent:group,center:centers.get(name)}));
   const continentBorders=Object.fromEntries(JSON.parse(files['groups.json']).features.map(f=>[f.properties.group,svg(f.geometry)]));
   const topology=JSON.parse(files['topology.json']);

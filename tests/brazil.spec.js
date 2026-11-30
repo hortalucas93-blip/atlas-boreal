@@ -2,32 +2,42 @@ const {test,expect}=require('@playwright/test');
 const brazil=require('../brazil');
 const {createEngine}=require('../engine');
 
-test('destaque do DF aceita clique, toque e teclado para reforçar o território',async({browser})=>{
+test('Distrito Federal pode ser reforçado no mapa por clique, toque e teclado',async({browser})=>{
+  const id=brazil.regions.findIndex(r=>r.name==='Distrito Federal');
   for(const mobile of [false,true]){
     const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile});
     try{
       await page.goto('/?mapa=brasil');
-      await page.evaluate(()=>{
+      await page.evaluate(id=>{
         startMatch('local',null,3);
         document.getElementById('new-armies').close();
-        localStorage.setItem('war2-tutorial','done');
-        state.owner[districtId]=state.turn;
+        state.owner[id]=state.turn;
+        state.troops[id]=1;
         state.continentReserve={};state.reserve=3;
         render();
+      },id);
+      const district=page.getByRole('button',{name:/^Distrito Federal,/});
+      await expect(district).toHaveCount(1);
+      const land=district.locator('.land');
+      const badge=page.locator('#map .named-badge');
+      await expect(badge.locator('.badge-name')).toHaveText('DF');
+      const positions=await land.evaluate(path=>{
+        const box=path.getBBox();
+        const onMap=region=>new DOMPoint(...region.center).matrixTransform(path.getScreenCTM());
+        const selected=point=>document.elementFromPoint(point.x,point.y)?.closest('[data-i]')?.dataset.i;
+        const nearby=regions.filter(r=>['Distrito Federal','Goiás','Minas Ocidentais'].includes(r.name));
+        return {width:box.width,correctTargets:nearby.every(r=>Number(selected(onMap(r)))===regions.indexOf(r))};
       });
-      const inset=page.locator('#map .district-inset');
-      await expect(inset).toHaveAccessibleName(/Distrito Federal/);
-      const bounds=await inset.boundingBox();
-      expect(bounds.width).toBeGreaterThanOrEqual(44);
-      expect(bounds.height).toBeGreaterThanOrEqual(44);
-      if(mobile)await inset.tap();else await inset.click();
+      expect(positions.width).toBeGreaterThan(40);
+      expect(positions.correctTargets).toBe(true);
+      if(mobile)await badge.tap();else await badge.click();
       await expect(page.locator('#picker-title')).toHaveText('Distrito Federal');
       await page.locator('#picker-apply').click();
-      await expect(inset.locator('.troop-count')).toHaveText('2');
-      await inset.focus();
+      await expect(badge.locator('.troop-count')).toHaveText('2');
+      await district.focus();
       await page.keyboard.press('Enter');
-      await expect(page.locator('#picker-title')).toHaveText('Distrito Federal');
       await expect(page.locator('#troop-picker')).toBeVisible();
+      await expect(page.locator('#picker-title')).toHaveText('Distrito Federal');
     }finally{await page.close()}
   }
 });
