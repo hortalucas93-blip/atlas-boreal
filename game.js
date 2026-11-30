@@ -79,7 +79,7 @@ const labelOffsets={
    24:[33,23],28:[0,22],29:[33,5],30:[29,23],31:[-10,21],32:[15,-16],
    35:[-17,-16],36:[16,21],37:[28,10],38:[17,-16],39:[19,21],40:[9,21],41:[-5,21]
  },
- brasil:{1:[44,0],6:[-10,-15],7:[38,8],21:[44,6],23:[-41,2],26:[50,-4],30:[40,15]},
+ brasil:{1:[44,0],7:[38,8],21:[44,6],23:[-41,2],26:[50,-4],30:[40,15]},
  europa:{7:[-48,5],8:[-28,4],9:[-29,5],12:[-36,5],15:[-29,5],16:[-18,20],28:[40,-4],29:[29,5],34:[-35,5]}
 }[gameMode];
 let selectedContinent=null;
@@ -199,6 +199,27 @@ function showMove(){
  };
  moveFrame=requestAnimationFrame(step);
 }
+const districtId=gameMode==='brasil'?regions.findIndex(region=>region.name==='Distrito Federal'):-1;
+function districtInset(color,status){
+ const region=regions[districtId],[x,y]=region.center;
+ const controls=status?`data-i="${districtId}" role="button" tabindex="0" aria-label="${status.aria}" data-highlight="${status.highlight}" data-muted="${status.muted}"`:'';
+ return `<g class="district-detail">
+   <g pointer-events="none" aria-hidden="true">
+     <path class="district-leader" d="M${x+7} ${y}H789L828 246"/>
+     <path d="${outlines[districtId]}" fill="none" stroke="#fff0bc" stroke-width="1.4"/>
+     <text class="district-pin" x="${x}" y="${y-7}" text-anchor="middle">DF</text>
+   </g>
+   <g class="district-inset" ${controls}>
+     <rect class="inset-frame" x="828" y="194" width="172" height="114" rx="9"/>
+     <text class="inset-name" x="914" y="222" text-anchor="middle">${region.name}</text>
+     <path d="${outlines[districtId]}" transform="translate(914 265) scale(8) translate(${-x} ${-y})"
+       fill="${color}" stroke="#ffe5a7" stroke-width="1.6" vector-effect="non-scaling-stroke"/>
+     ${status?`<rect x="897" y="252" width="34" height="24" rx="9" fill="#101725" stroke="#dccb9b"/>
+       <text class="troop-count" data-count="${districtId}" x="914" y="269" text-anchor="middle"
+         font-size="16" font-weight="700" fill="white">${state.troops[districtId]}</text>`:''}
+   </g>
+ </g>`;
+}
 function drawMap(){
  const labels=[],targets=[];
  const aiming=origin!==null&&state.phase==='ataque'&&state.winner===null;
@@ -215,10 +236,14 @@ function drawMap(){
    const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':borderColor;
    const aria=region.name+', '+names[owner]+', '+state.troops[i]+' tropas'+(attackable?', disponível para ataque':'')+(destino?', pode receber tropas':'');
    const outsideBonus=placingBonus&&!(state.continentReserve[region.continent]>0),outsideMove=moving&&i!==origin&&!target;
-   const badgeOffset=selectedMap.badgeOffsets?.[region.name];
-   const badgeTransform=badgeOffset?' transform="translate('+badgeOffset.join(' ')+')"':'';
-   if(badgeOffset)labels.push('<path d="M'+x+' '+y+'l'+badgeOffset.join(' ')+'" fill="none" stroke="#d2c597" pointer-events="none"/>');
-   labels.push('<g'+badgeTransform+' opacity="'+(outsideBonus||outsideMove ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="8" fill="#070b14" fill-opacity=".92" stroke="'+(target?'#ffe18a':'#e9d9a6')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="JetBrains Mono,Consolas,monospace" font-weight="700" font-size="11" class="troop-count" data-count="'+i+'">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
+   if(i===districtId){
+     labels.push(districtInset(colors[owner],{aria,highlight:origin===i||destination===i||target,muted:outsideBonus||outsideMove}));
+   }else{
+     const badgeOffset=selectedMap.badgeOffsets?.[region.name];
+     const badgeTransform=badgeOffset?' transform="translate('+badgeOffset.join(' ')+')"':'';
+     if(badgeOffset)labels.push('<path d="M'+x+' '+y+'l'+badgeOffset.join(' ')+'" fill="none" stroke="#d2c597" pointer-events="none"/>');
+     labels.push('<g'+badgeTransform+' opacity="'+(outsideBonus||outsideMove ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="8" fill="#070b14" fill-opacity=".92" stroke="'+(target?'#ffe18a':'#e9d9a6')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="JetBrains Mono,Consolas,monospace" font-weight="700" font-size="11" class="troop-count" data-count="'+i+'">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
+   }
    const dim=!aiming&&selectedContinent&&region.continent!==selectedContinent;
    return '<g class="zone" opacity="'+(outsideBonus||outsideMove ? 0.18 : (!placingBonus && dim ? 0.46 : 1))+'" data-i="'+i+'" role="button" tabindex="0" aria-label="'+aria+'"><title>'+aria+'</title><path class="land" d="'+outlines[i]+'" fill="'+colors[owner]+'" stroke="'+stroke+'" stroke-width="'+(target||origin===i?3:1.1)+'" stroke-linejoin="round" fill-rule="evenodd"/></g>';
  }).join('');
@@ -1461,6 +1486,10 @@ const continentalNames=Object.keys(continentBonuses);
 el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalette[continentalNames.indexOf(regions[i].continent)]+'" stroke="#192035" stroke-width="1.5"/>').join('')
  +(regionalMap?routes:'<g fill="none" stroke="#f1c16e" stroke-width="3" stroke-dasharray="7 8"><path d="M245 155Q410 27 571 102T876 249"/></g>'
  +[[245,155],[571,102],[876,249]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="13" fill="#214849" stroke="#edce89" stroke-width="2"/><circle r="5" fill="#f4cd7e"/></g>').join(''));
+if(districtId>=0){
+ const group=continentalNames.indexOf(regions[districtId].continent);
+ el('cover-map').insertAdjacentHTML('beforeend',districtInset(armyPalette[group]));
+}
 if(hosted&&roomCode){
  form.elements['play-mode'].value='network';
 }

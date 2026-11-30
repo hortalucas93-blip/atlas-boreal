@@ -2,6 +2,36 @@ const {test,expect}=require('@playwright/test');
 const brazil=require('../brazil');
 const {createEngine}=require('../engine');
 
+test('destaque do DF aceita clique, toque e teclado para reforçar o território',async({browser})=>{
+  for(const mobile of [false,true]){
+    const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},hasTouch:mobile});
+    try{
+      await page.goto('/?mapa=brasil');
+      await page.evaluate(()=>{
+        startMatch('local',null,3);
+        document.getElementById('new-armies').close();
+        localStorage.setItem('war2-tutorial','done');
+        state.owner[districtId]=state.turn;
+        state.continentReserve={};state.reserve=3;
+        render();
+      });
+      const inset=page.locator('#map .district-inset');
+      await expect(inset).toHaveAccessibleName(/Distrito Federal/);
+      const bounds=await inset.boundingBox();
+      expect(bounds.width).toBeGreaterThanOrEqual(44);
+      expect(bounds.height).toBeGreaterThanOrEqual(44);
+      if(mobile)await inset.tap();else await inset.click();
+      await expect(page.locator('#picker-title')).toHaveText('Distrito Federal');
+      await page.locator('#picker-apply').click();
+      await expect(inset.locator('.troop-count')).toHaveText('2');
+      await inset.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.locator('#picker-title')).toHaveText('Distrito Federal');
+      await expect(page.locator('#troop-picker')).toBeVisible();
+    }finally{await page.close()}
+  }
+});
+
 test('os 36 territórios do Brasil formam um tabuleiro conectado nas cinco regiões',()=>{
   const {regions,links,bonuses,missionDeck}=brazil;
   expect(new Set(regions.map(r=>r.name)).size).toBe(36);
