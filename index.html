@@ -89,44 +89,48 @@ tr[aria-current=step] .score-status{color:#ffdc91}
       <input type="radio" name="net-tab" value="create" checked hidden>
       <input type="radio" name="net-tab" value="join" hidden>
       <div id="create-pane" class="create-pane">
-        <div class="form-block">
-          <label for="room-name" class="field-label">Nome da sala</label>
-          <input id="room-name" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Noite de guerra">
-        </div>
-        <div class="form-block">
-          <span class="field-label">Tempo por turno</span>
-          <div class="seg seg4" role="radiogroup" aria-label="Tempo por turno">
-            <label><input type="radio" name="turn-time" value="60"><span>1 min</span></label>
-            <label><input type="radio" name="turn-time" value="120" checked><span>2 min</span></label>
-            <label><input type="radio" name="turn-time" value="180"><span>3 min</span></label>
-            <label><input type="radio" name="turn-time" value="0"><span>Sem limite</span></label>
+        <fieldset class="creation-card">
+          <legend>Identidade e acesso</legend>
+          <div class="form-block">
+            <label for="room-name" class="field-label">Nome da sala</label>
+            <input id="room-name" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Noite de guerra">
           </div>
-        </div>
-        <details class="room-advanced">
-          <summary>Opções da sala</summary>
-          <div class="room-advanced-fields">
-            <div class="form-block">
-              <label for="room-welcome" class="field-label">Recado de boas-vindas</label>
-              <input type="text" id="room-welcome" maxlength="100" placeholder="Opcional">
-            </div>
-            <div class="form-block">
-              <label for="room-chat-setting" class="field-label">Chat do lobby e da partida</label>
-              <select id="room-chat-setting"><option value="on">Ativado</option><option value="off">Desativado</option></select>
-            </div>
-            <div class="form-block">
-              <label for="room-jokers" class="field-label">Cartas coringa</label>
-              <select id="room-jokers"><option value="0">Nenhuma</option><option value="2">2</option><option value="3" selected>3 (padrão)</option><option value="5">5</option></select>
-            </div>
-            <div class="form-block">
-              <label for="room-pass-new" class="field-label">Senha da sala (opcional)</label>
-              <input id="room-pass-new" type="password" maxlength="12" autocomplete="off" placeholder="Quem tiver a senha entra">
-            </div>
-            <div class="form-block">
-              <label for="room-private" class="field-label">Mensagens privadas entre jogadores</label>
-              <select id="room-private"><option value="on">Permitidas</option><option value="off">Desativadas</option></select>
+          <div class="form-block">
+            <label for="room-pass-new" class="field-label">Senha da sala (opcional)</label>
+            <input id="room-pass-new" type="password" maxlength="12" autocomplete="off" placeholder="Quem tiver a senha entra">
+          </div>
+        </fieldset>
+        <fieldset class="creation-card">
+          <legend>Regras da partida</legend>
+          <div class="form-block">
+            <span class="field-label">Tempo por turno</span>
+            <div class="seg seg4" role="radiogroup" aria-label="Tempo por turno">
+              <label><input type="radio" name="turn-time" value="60"><span>1 min</span></label>
+              <label><input type="radio" name="turn-time" value="120" checked><span>2 min</span></label>
+              <label><input type="radio" name="turn-time" value="180"><span>3 min</span></label>
+              <label><input type="radio" name="turn-time" value="0"><span>Sem limite</span></label>
             </div>
           </div>
-        </details>
+          <div class="form-block">
+            <label for="room-jokers" class="field-label">Cartas coringa</label>
+            <select id="room-jokers"><option value="0">Nenhuma</option><option value="2">2</option><option value="3" selected>3 (padrão)</option><option value="5">5</option></select>
+          </div>
+        </fieldset>
+        <fieldset class="creation-card">
+          <legend>Comunicação</legend>
+          <div class="form-block">
+            <label for="room-welcome" class="field-label">Recado de boas-vindas</label>
+            <input type="text" id="room-welcome" maxlength="100" placeholder="Opcional">
+          </div>
+          <div class="form-block">
+            <label for="room-chat-setting" class="field-label">Chat do lobby e da partida</label>
+            <select id="room-chat-setting"><option value="on">Ativado</option><option value="off">Desativado</option></select>
+          </div>
+          <div class="form-block">
+            <label for="room-private" class="field-label">Mensagens privadas entre jogadores</label>
+            <select id="room-private"><option value="on">Permitidas</option><option value="off">Desativadas</option></select>
+          </div>
+        </fieldset>
       </div>
       <div id="join-pane" hidden>
         <label for="room-code" class="field-label">Código ou link do convite</label>

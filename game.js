@@ -1053,6 +1053,17 @@ async function sync(){
 }
 let currentGameMode=gameModes[gameMode];
 let maxLocalPlayers=Math.min(5,currentGameMode.maxPlayers);
+function placeBoardPreview(inCreation){
+ const preview=el('preview-title').closest('.atlas-cover');
+ const chooser=el('board-mode');
+ if(inCreation){
+   el('setup-title').after(preview);
+   preview.append(chooser);
+ }else{
+   el('setup-title').after(chooser);
+   form.before(preview);
+ }
+}
 function paintSetup(){
  const choice=form.elements['play-mode'].value;
  const network=choice==='network',locked=network&&Boolean(lobby);
@@ -1060,6 +1071,7 @@ function paintSetup(){
  el('room-controls').hidden=!network;
  const tab=form.elements['net-tab'].value,inRoom=network&&hosted&&Boolean(roomCode),joinTab=network&&!roomCode&&tab==='join';
  const screen=network?(inRoom?'room':tab):'offline';
+ if(setup.dataset.screen!==screen)placeBoardPreview(screen==='create');
  setup.dataset.screen=screen;
  el('setup-title').textContent={offline:'Jogar offline',create:'Criar sala',join:'Entrar com código',room:'Sala online'}[screen];
  el('offline-modes').hidden=network;
@@ -1271,6 +1283,7 @@ function lobbyError(message){
  el('lobby-error').textContent=message;el('lobby-error').hidden=!message;
 }
 function openColorLobby(choice,count){
+ if(setup.dataset.screen==='create')placeBoardPreview(false);
  colorSetup={choice,count,colors:Array.from({length:count},(_,i)=>i),draft:null};
  colorSetup.playerNames=[];
  const fields=el('player-names');fields.replaceChildren();
@@ -1297,6 +1310,7 @@ function openColorLobby(choice,count){
  }
 }
 function closeColorLobby(){
+ if(setup.dataset.screen==='create')placeBoardPreview(true);
  colorSetup=null;el('color-lobby').hidden=true;form.hidden=false;setup.setAttribute('aria-labelledby','setup-title');
 }
 function paintColorLobby(){

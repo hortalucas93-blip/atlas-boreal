@@ -15,7 +15,6 @@ async function createRoom(page, { password = '', privateChat = 'on' } = {}) {
   await page.goto('/');
   await page.locator('[data-menu=create]').click();
   await page.locator('#room-name').fill('Teste');
-  await page.locator('.room-advanced summary').click();
   await page.locator('#room-pass-new').fill(password);
   await page.locator('#room-private').selectOption(privateChat);
   await page.locator('#start-game').click();
@@ -78,8 +77,7 @@ test('criação e entrada têm telas próprias e preservam a configuração',asy
   await page.getByRole('button',{name:'Criar sala',exact:true}).click();
   await expect(page.locator('#setup-title')).toHaveText('Criar sala');
   await page.locator('#room-name').fill('Mesa de teste');
-  await expect(page.locator('#room-pass-new')).toBeHidden();
-  await page.getByText('Opções da sala',{exact:true}).click();
+  await expect(page.locator('#room-pass-new')).toBeVisible();
   await page.locator('#room-pass-new').fill('teste');
   await page.getByRole('button',{name:'Entrar com código'}).click();
   await expect(page.locator('#setup-title')).toHaveText('Entrar com código');
