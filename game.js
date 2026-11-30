@@ -79,7 +79,7 @@ function getLabelOffsets(){return {
    24:[33,23],28:[0,22],29:[33,5],30:[29,23],31:[-10,21],32:[15,-16],
    35:[-17,-16],36:[16,21],37:[28,10],38:[17,-16],39:[19,21],40:[9,21],41:[-5,21]
  },
- brasil:{1:[44,0],6:[0,-21],7:[38,8],21:[44,6],23:[-41,2],26:[50,-4],30:[40,15]},
+ brasil:{1:[44,0],6:[38,8],20:[44,6],22:[-41,2],25:[50,-4],29:[40,15]},
  europa:{7:[-48,5],8:[-28,4],9:[-29,5],12:[-36,5],15:[-29,5],16:[-18,20],28:[40,-4],29:[29,5],34:[-35,5]}
 }[gameMode]}
 let labelOffsets=getLabelOffsets();
@@ -222,18 +222,7 @@ function drawMap(){
    const badgeOffset=selectedMap.badgeOffsets?.[region.name];
    const badgeTransform=badgeOffset?' transform="translate('+badgeOffset.join(' ')+')"':'';
    if(badgeOffset)labels.push('<path d="M'+x+' '+y+'l'+badgeOffset.join(' ')+'" fill="none" stroke="#d2c597" pointer-events="none"/>');
-   const abbreviation=selectedMap.badgeNames?.[region.name]||'';
-   const badgeWidth=abbreviation?34:20;
-   const prefix=abbreviation?`<tspan class="badge-name">${abbreviation} </tspan>`:'';
-   labels.push(`<g${badgeTransform} opacity="${outsideBonus||outsideMove ? 0.34 : 1}" data-i="${i}" style="cursor:pointer">
-     <title>${aria}</title>
-     <g transform="translate(${x} ${y})"><g${abbreviation?' class="named-badge"':''}>
-       ${abbreviation?'<circle class="badge-touch" r=".1" fill="transparent" stroke="transparent" stroke-width="24" vector-effect="non-scaling-stroke"/>':''}
-       <rect x="${-badgeWidth/2}" y="-10" width="${badgeWidth}" height="17" rx="8" fill="#070b14" fill-opacity=".92" stroke="${target?'#ffe18a':'#e9d9a6'}"/>
-       <text y="2.5" text-anchor="middle" fill="white" font-family="JetBrains Mono,Consolas,monospace" font-weight="700" font-size="11">${prefix}<tspan class="troop-count" data-count="${i}">${state.troops[i]}</tspan></text>
-     </g></g>
-     <text class="mapname" x="${x+dx}" y="${y+dy}" text-anchor="middle">${region.name}</text>
-   </g>`);
+   labels.push('<g'+badgeTransform+' opacity="'+(outsideBonus||outsideMove ? 0.34 : 1)+'" data-i="'+i+'" style="cursor:pointer"><title>'+aria+'</title><rect x="'+(x-10)+'" y="'+(y-10)+'" width="20" height="17" rx="8" fill="#070b14" fill-opacity=".92" stroke="'+(target?'#ffe18a':'#e9d9a6')+'"/><text x="'+x+'" y="'+(y+2.5)+'" text-anchor="middle" fill="white" font-family="JetBrains Mono,Consolas,monospace" font-weight="700" font-size="11" class="troop-count" data-count="'+i+'">'+state.troops[i]+'</text><text class="mapname" x="'+(x+dx)+'" y="'+(y+dy)+'" text-anchor="middle">'+region.name+'</text></g>');
    const dim=!aiming&&selectedContinent&&region.continent!==selectedContinent;
    return '<g class="zone" opacity="'+(outsideBonus||outsideMove ? 0.18 : (!placingBonus && dim ? 0.46 : 1))+'" data-i="'+i+'" role="button" tabindex="0" aria-label="'+aria+'"><title>'+aria+'</title><path class="land" d="'+outlines[i]+'" fill="'+colors[owner]+'" stroke="'+stroke+'" stroke-width="'+(target||origin===i?3:1.1)+'" stroke-linejoin="round" fill-rule="evenodd"/></g>';
  }).join('');
@@ -1504,7 +1493,7 @@ function paintBoardSetup(){
   setup.querySelector('.cover-tag').textContent=defaultCoverTag;
  if(regionalMap){
   setup.querySelector('.cover-tag').textContent=gameMode==='brasil'?'Conquiste o Brasil, território por território.':'Conquiste a Europa, território por território.';
-  el('starting-share').textContent='Com três participantes, cada exército começa com 12 territórios. Com quatro, cada um começa com 9.';
+  el('starting-share').textContent=gameMode==='brasil'?'Com três participantes, cada exército começa com 11 ou 12 territórios. Com quatro, cada um começa com 8 ou 9.':'Com três participantes, cada exército começa com 12 territórios. Com quatro, cada um começa com 9.';
   el('mission-deal-rule').textContent='O baralho tem 8 cartas de conquista ou fortificação e 4 de eliminação. Cada exército em jogo fornece uma carta de eliminação com a sua cor. Com três participantes, entram 11 cartas no sorteio. O alvo é sempre outra cor. Se o seu alvo desistir ou outra cor o eliminar, a meta passa a ser controlar 21 territórios.';
   const objectives=el('regional-objectives');
   objectives.querySelector('summary').textContent=gameMode==='brasil'?'Os 12 objetivos do Brasil':'Os 12 objetivos da Europa';

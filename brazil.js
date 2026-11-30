@@ -10,6 +10,6 @@ const brazilMap=(()=>{
     ...[0,1,2,3].map(target=>({type:'eliminate',target,replacementCount:21}))
   ];
   const badgeOffsets={'Alagoas':[20,-3],'Sergipe':[10,13]};
-  return {...geometry,bonuses,missionDeck,badgeOffsets,badgeNames:{'Distrito Federal':'DF'},passages:[],eurasiaBoundary:''};
+  return {...geometry,bonuses,missionDeck,badgeOffsets,passages:[],eurasiaBoundary:''};
 })();
 if(typeof module!=='undefined')module.exports=brazilMap;

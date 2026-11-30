@@ -69,7 +69,7 @@ test('troca de mapas mantém a página e as opções abertas',async({page})=>{
   await page.goto('/');
   await page.getByText('Sala online',{exact:true}).click();
   await page.evaluate(()=>{window.boardSwitchMarker=true});
-  for(const [id,count] of [['europa','36'],['brasil','36'],['mundo','42']]){
+  for(const [id,count] of [['europa','36'],['brasil','35'],['mundo','42']]){
     await page.locator('#board-mode input[value='+id+']').locator('..').click();
     await expect(page.locator('#cover-territories')).toHaveText(count);
     await expect(page.locator('#room-controls')).toBeVisible();

@@ -20,6 +20,7 @@ const subdivisions={
 };
 
 function gameTerritory(row){
+  if(row.SIGLA_UF==='DF')return 'Goiás';
   const choices=subdivisions[row.SIGLA_UF];
   if(!choices)return row.NM_UF;
   const matches=choices.filter(([,codes])=>codes.split(' ').includes(row.CD_RGINT));
@@ -39,33 +40,16 @@ async function generate(){
     ' -dissolve group target=land name=groups -o groups.json format=geojson gj2008',
     {'lookup.json':JSON.stringify(mapping)});
   const features=JSON.parse(files['land.json']).features.sort((a,b)=>a.properties.name.localeCompare(b.properties.name,'pt'));
-  if(features.length!==36)throw Error('Quantidade inesperada de territórios.');
+  if(features.length!==35)throw Error('Quantidade inesperada de territórios.');
   const ids=new Map(features.map((f,i)=>[f.properties.name,i]));
   const polys=g=>g.type==='Polygon'?[g.coordinates]:g.coordinates;
   const all=features.flatMap(f=>polys(f.geometry).flat(2));
   const bounds=axis=>[Math.min(...all.map(p=>p[axis])),Math.max(...all.map(p=>p[axis]))];
   const [xmin,xmax]=bounds(0),[ymin,ymax]=bounds(1);
   const scale=Math.min(520/(xmax-xmin),492/(ymax-ymin)),cx=(xmin+xmax)/2,cy=(ymin+ymax)/2;
-  const project=([x,y])=>[600+(x-cx)*scale,262.5-(y-cy)*scale];
-  const counters=JSON.parse(files['counters.json']).features;
-  const district=counters.find(f=>f.properties.name==='Distrito Federal');
-  const [fx,fy]=project(district.geometry.coordinates);
-  // Enlarge the DF in place. Apply the same continuous deformation to both
-  // sides of every shared border, including regional highlights and counters.
-  const core=7,radius=55,magnification=3.8;
-  function point(position){
-    let [x,y]=project(position);
-    const dx=x-fx,dy=y-fy,distance=Math.hypot(dx,dy);
-    if(distance<radius){
-      const extra=distance<=core?magnification-1:
-        (magnification-1)*core/distance*((radius-distance)/(radius-core))**2;
-      x+=dx*extra;
-      y+=dy*extra;
-    }
-    return [+x.toFixed(1),+y.toFixed(1)];
-  }
+  const point=([x,y])=>[+(600+(x-cx)*scale).toFixed(1),+(262.5-(y-cy)*scale).toFixed(1)];
   const svg=g=>polys(g).flatMap(p=>p.map(r=>'M'+r.slice(0,-1).map(x=>point(x).join(' ')).join('L')+'Z')).join('');
-  const centers=new Map(counters.map(f=>[f.properties.name,point(f.geometry.coordinates)]));
+  const centers=new Map(JSON.parse(files['counters.json']).features.map(f=>[f.properties.name,point(f.geometry.coordinates)]));
   const regions=features.map(({properties:{name,group}})=>({name,continent:group,center:centers.get(name)}));
   const continentBorders=Object.fromEntries(JSON.parse(files['groups.json']).features.map(f=>[f.properties.group,svg(f.geometry)]));
   const topology=JSON.parse(files['topology.json']);

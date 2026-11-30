@@ -43,10 +43,6 @@ button.primary,#advance-phase,.armies-ok,#dismiss-victory,#picker-apply,#turbo{b
 #map .zone:hover .land,#map .zone:focus-visible .land{filter:brightness(1.18)}
 #map .sea{fill:#6f86ad;font:italic 400 15px var(--f-display);letter-spacing:.35em;opacity:.55;text-transform:uppercase}
 svg .mapname{font:700 10.5px var(--f-ui);letter-spacing:.03em;fill:#fffaf0;stroke:#060a14;stroke-width:3.2px}
-.badge-touch{display:none}
-@media(pointer:coarse){.badge-touch{display:inline}}
-svg .badge-name{fill:#dfc793;font:700 8px var(--f-ui)}
-@media(max-width:600px){.named-badge{transform:scale(1.45)}}
 svg .troop-count{font-family:var(--f-mono);font-weight:700}
 .continent-caption rect{fill:#0e1524ee;stroke:var(--m-gold-line);rx:9}
 .continent-caption text{fill:#f3ecd8;font-family:var(--f-display)}
