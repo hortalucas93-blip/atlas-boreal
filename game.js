@@ -1337,7 +1337,21 @@ function swatch(color){
 function lobbyError(message){
  el('lobby-error').textContent=message;el('lobby-error').hidden=!message;
 }
+function selectLobbyPage(page){
+ el('color-lobby').dataset.page=page;
+ for(const button of el('lobby-pages').children){
+   button.setAttribute('aria-pressed',String(button.dataset.lobbyPage===page));
+ }
+}
+el('lobby-pages').onclick=event=>{
+ const button=event.target.closest('[data-lobby-page]');
+ if(button)selectLobbyPage(button.dataset.lobbyPage);
+};
 function openColorLobby(choice,count){
+ const online=choice==='network';
+ el('color-lobby').classList.toggle('online-lobby',online);
+ el('lobby-pages').hidden=!online;
+ selectLobbyPage(online&&lobby?.seat<0&&!watchOnly&&!lobby.started?'profile':'table');
  colorSetup={choice,count,colors:Array.from({length:count},(_,i)=>i),draft:null,airAttack:choice==='network'?lobby.airAttack!==false:el('offline-air').value==='on'};
  colorSetup.playerNames=[];
  const fields=el('player-names');fields.replaceChildren();
@@ -1442,6 +1456,20 @@ function paintColorLobby(){
  if(watchOnly&&network&&!started){el('confirm-colors').textContent='Aguardando a partida começar…';el('confirm-colors').disabled=true}
  el('leave-lobby').textContent=!network?'Voltar':host?'Voltar ao menu':mine>=0&&!started?'Sair e liberar minha vaga':'Voltar';
  el('leave-lobby').disabled=pending;
+ if(network){
+   const panel=el('color-lobby');
+   const available={table:true,profile:!watchOnly&&!started,invite:!el('room-pane').hidden,chat:!el('lobby-chat').hidden};
+   for(const button of el('lobby-pages').children)button.hidden=!available[button.dataset.lobbyPage];
+   if(!available[panel.dataset.page])selectLobbyPage('table');
+   if(!started){
+     for(let i=slots.length;i<room.maxPlayers;i++){
+       const free=document.createElement('div');
+       free.className='open-seat';
+       free.textContent='Lugar '+(i+1)+' · Livre';
+       el('lobby-roster').append(free);
+     }
+   }
+ }
 }
 el('lobby-roster').onchange=e=>{
  const field=e.target.closest('select[data-slot]');if(!field||!colorSetup)return;
