@@ -1486,7 +1486,6 @@ for(const [id,option] of Object.entries(gameModes)){
  boardOptions.append(label);
 }
 const defaultBoardText=Object.fromEntries(['starting-share','mission-deal-rule','cartography-source'].map(id=>[id,el(id).textContent]));
-const defaultCoverTag=setup.querySelector('.cover-tag').textContent;
 function paintBoardSetup(){
  const box=regionalMap?'185 0 830 525':'0 0 1200 525';
  for(const id of ['map','overlay','cover-map'])el(id).setAttribute('viewBox',box);
@@ -1507,9 +1506,8 @@ function paintBoardSetup(){
  el('map').setAttribute('aria-label',currentGameMode.name+' · territórios clicáveis');
  el('regional-objectives').hidden=!regionalMap;
  for(const [id,value] of Object.entries(defaultBoardText))el(id).textContent=value;
-  setup.querySelector('.cover-tag').textContent=defaultCoverTag;
+  el('preview-title').textContent=currentGameMode.name;
  if(regionalMap){
-  setup.querySelector('.cover-tag').textContent=gameMode==='brasil'?'Conquiste o Brasil, território por território.':'Conquiste a Europa, território por território.';
   el('starting-share').textContent='Com três participantes, cada exército começa com 12 territórios. Com quatro, cada um começa com 9.';
   el('mission-deal-rule').textContent='O baralho tem 8 cartas de conquista ou fortificação e 4 de eliminação. Cada exército em jogo fornece uma carta de eliminação com a sua cor. Com três participantes, entram 11 cartas no sorteio. O alvo é sempre outra cor. Se o seu alvo desistir ou outra cor o eliminar, a meta passa a ser controlar 21 territórios.';
   const objectives=el('regional-objectives');

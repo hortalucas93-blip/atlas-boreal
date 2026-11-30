@@ -403,3 +403,101 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 .district-marker{cursor:pointer}
 .district-hit{stroke-width:0}
 @media(pointer:coarse){.district-hit{stroke-width:14px}}
+
+/* Menu de partida */
+#setup.menu2{width:min(1160px,calc(100vw - 32px));max-height:calc(100dvh - 32px);border-radius:20px}
+#setup.menu2 .setup-grid{
+  grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);
+  grid-template-areas:"masthead masthead" "controls preview";
+  min-height:0;
+  align-items:start;
+}
+#setup.menu2 .menu-masthead{
+  grid-area:masthead;
+  padding:16px clamp(20px,3vw,40px);
+  border-bottom:1px solid var(--m-line);
+  background:var(--m-panel);
+}
+#setup.menu2 .menu-masthead .atlas-label{font-size:24px;letter-spacing:.01em}
+#setup.menu2 #setup-form,#setup.menu2 #color-lobby{
+  grid-area:controls;
+  min-width:0;
+  padding:clamp(20px,3vw,40px);
+}
+#setup.menu2 #setup-title,#setup.menu2 #lobby-title{
+  font-size:clamp(35px,4.4vw,58px);
+  margin-bottom:26px;
+}
+#setup.menu2 .atlas-cover{
+  grid-area:preview;
+  position:sticky;
+  top:16px;
+  min-height:0;
+  margin:24px 24px 24px 0;
+  padding:20px;
+  gap:12px;
+  border:1px solid var(--m-line);
+  border-radius:16px;
+  overflow:hidden;
+}
+#preview-title{font-size:clamp(22px,3vw,32px);font-weight:600;letter-spacing:-.025em}
+#setup.menu2 #cover-map{
+  position:static;
+  width:100%;
+  height:clamp(140px,30dvh,280px);
+  margin:0;
+  opacity:1;
+}
+#setup.menu2 .cover-key{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#setup.menu2 .cover-key div{align-content:start}
+#setup.menu2 .cover-key dt{font-size:9px;letter-spacing:.04em}
+#setup.menu2 .cover-key dd{font-size:22px}
+#setup.menu2 .board-options{gap:6px;padding:5px;border:1px solid var(--m-line);border-radius:12px;background:var(--m-panel)}
+#setup.menu2 .board-options label>span{padding:9px 7px;min-height:54px;justify-content:center;text-align:center}
+#setup.menu2 .mode-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#setup.menu2 .mode-list legend{float:none}
+#setup.menu2 .mode-card .mc{
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:auto auto 1fr;
+  align-items:start;
+  gap:8px;
+  height:100%;
+  min-height:135px;
+  padding:12px;
+  border-radius:12px;
+}
+#setup.menu2 .mode-card .mc-ico{grid-row:auto;width:32px;height:32px;padding:6px}
+#setup.menu2 .mode-card b{font-size:14px;align-self:start}
+#setup.menu2 .mode-card .mc-note{font-size:12px}
+#setup.menu2 .mode-card:hover .mc{transform:translateY(-2px)}
+#setup.menu2 .match-settings{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:14px}
+#setup.menu2 .match-settings .chip>span{font:600 14px var(--f-ui)}
+#setup.menu2 .setup-actions{border-top:1px solid var(--m-line);padding-top:15px}
+#setup.menu2 .setup-actions:has(#lineup[hidden]):has(#start-game[hidden]):has(#resume-game[hidden]):has(#exit-game[hidden]):has(#setup-error[hidden]){display:none}
+#setup.menu2 .create-pane{grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+#setup.menu2 .create-pane .form-block:nth-child(2){grid-column:1/-1;grid-row:2}
+#setup.menu2 #room-pane .room-head{flex-direction:row;flex-wrap:wrap;align-items:baseline;gap:8px 14px}
+#setup.menu2 #room-pane .room-actions{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,145px),1fr));gap:8px}
+#setup.menu2 #lobby-options button{min-height:66px;border-radius:10px}
+@media(max-width:760px){
+  #setup.menu2{width:calc(100vw - 16px);max-height:calc(100dvh - 16px)}
+  #setup.menu2 .setup-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"masthead" "preview" "controls"}
+  #setup.menu2 .atlas-cover{position:relative;top:auto;margin:12px 14px 0;padding:12px 14px;gap:6px;border:1px solid var(--m-line)}
+  #setup.menu2 #cover-map{height:clamp(80px,15dvh,140px)}
+  #setup.menu2 .cover-key{padding-top:8px}
+  #setup.menu2 #setup-form,#setup.menu2 #color-lobby{padding:18px 14px}
+  #setup.menu2 #setup-title,#setup.menu2 #lobby-title{margin-bottom:16px}
+  #setup.menu2 .mode-card .mc{min-height:0;padding:9px;gap:7px}
+  #setup.menu2 .mode-card b{font-size:12px}
+  #setup.menu2 .mode-card .mc-note{display:none}
+}
+@media(max-width:390px){
+  #setup.menu2 .create-pane{grid-template-columns:minmax(0,1fr)}
+  #setup.menu2 .create-pane .form-block:nth-child(2){grid-row:auto}
+}
+
+#setup-title:focus{outline:none}
+@media(max-width:760px){
+  #setup.menu2 .board-options{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #setup.menu2 .board-options small{white-space:normal;letter-spacing:.02em;font-size:9px}
+}
