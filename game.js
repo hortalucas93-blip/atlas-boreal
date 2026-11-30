@@ -132,15 +132,15 @@ function pathBetween(a,b){
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-function blueOcean(){
+function blueOcean(prefix='board'){
  return `<g class="blue-ocean" pointer-events="none" aria-hidden="true"><defs>
- <linearGradient id="blue-depth" x2=".35" y2="1"><stop stop-color="#295f80"/><stop offset=".55" stop-color="#173f62"/><stop offset="1" stop-color="#0b2845"/></linearGradient>
- <pattern id="depth-lines" width="310" height="170" patternUnits="userSpaceOnUse">
+ <linearGradient id="${prefix}-blue-depth" x2=".35" y2="1"><stop stop-color="#295f80"/><stop offset=".55" stop-color="#173f62"/><stop offset="1" stop-color="#0b2845"/></linearGradient>
+ <pattern id="${prefix}-depth-lines" width="310" height="170" patternUnits="userSpaceOnUse">
  <g fill="none" stroke="#acdaef" stroke-width=".8" opacity=".27">
  <path d="M-10 90Q36 38 96 72T215 89T320 47"/><path d="M-10 98Q37 46 97 80T215 97T320 55"/>
  <path d="M-10 111Q38 59 98 93T215 110T320 68"/><path d="M-10 128Q40 76 100 110T215 127T320 85"/>
  <ellipse cx="192" cy="32" rx="23" ry="9"/><ellipse cx="192" cy="32" rx="15" ry="5"/></g></pattern></defs>
- <rect width="1200" height="525" fill="url(#blue-depth)"/><rect width="1200" height="525" fill="url(#depth-lines)"/></g>`;
+ <rect width="1200" height="525" fill="url(#${prefix}-blue-depth)"/><rect width="1200" height="525" fill="url(#${prefix}-depth-lines)"/></g>`;
 }
 function nauticalOcean(){
  return `<g class="nautical-ocean" pointer-events="none" aria-hidden="true">
@@ -1685,7 +1685,7 @@ function paintBoardSetup(){
  for(const id of ['map','overlay','cover-map'])el(id).setAttribute('viewBox',box);
  el('sheet').classList.toggle('regional-sheet',regionalMap);
  const continentalNames=Object.keys(continentBonuses);
- el('cover-map').innerHTML=outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalette[continentalNames.indexOf(regions[i].continent)]+'" stroke="#192035" stroke-width="1.5"/>').join('')
+ el('cover-map').innerHTML=blueOcean('cover')+outlines.map((d,i)=>'<path d="'+d+'" fill="'+armyPalette[continentalNames.indexOf(regions[i].continent)]+'" stroke="#192035" stroke-width="1.5"/>').join('')
   +(regionalMap?routes:'<g fill="none" stroke="#f1c16e" stroke-width="3" stroke-dasharray="7 8"><path d="M245 155Q410 27 571 102T876 249"/></g>'
   +[[245,155],[571,102],[876,249]].map(([x,y])=>'<g transform="translate('+x+' '+y+')"><circle r="13" fill="#214849" stroke="#edce89" stroke-width="2"/><circle r="5" fill="#f4cd7e"/></g>').join(''));
  for(const input of form.querySelectorAll('input[name="size"]')){

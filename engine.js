@@ -300,6 +300,7 @@ function settleWheel(s,p,offer){
 function queueWheel(s,i){
   if(!s.wheelEnabled)return;
   const name=territories[i].continent;
+  if(s.spunContinents?.includes(name)||s.wheelOffers?.some(offer=>offer.name===name))return;
   if(territories.every((t,k)=>t.continent!==name||s.owner[k]===s.turn)){
     (s.wheelOffers??=[]).push({name,territory:i});
   }
@@ -314,7 +315,11 @@ function applyMove(s,p,m,a,b,count){
   if(s.wheelOffers?.length){
     if(m!=='girar_roleta'&&m!=='recusar_roleta')throw Error('Responda à roleta antes de continuar.');
     const offer=s.wheelOffers.shift();
-    if(m==='girar_roleta')settleWheel(s,p,offer);
+    if(m==='girar_roleta'){
+      if(s.spunContinents?.includes(offer.name))throw Error('A roleta dessa região já foi girada.');
+      (s.spunContinents??=[]).push(offer.name);
+      settleWheel(s,p,offer);
+    }
     else s.log=armyName(s,p)+' recusou a roleta de '+offer.name+'.';
     return;
   }
