@@ -913,7 +913,7 @@ async function copyInvite(buttonId,value){
    button.dataset.label=original;button.textContent='Copiado ✓';
    setTimeout(()=>{button.textContent=original},1800);
  }catch{
-   field.value=value;field.hidden=false;field.focus();field.select();
+   button.after(field);field.value=value;field.hidden=false;field.focus();field.select();
  }
 }
 el('watch-room').onclick=()=>copyInvite('watch-room',inviteLink(true));
@@ -1303,6 +1303,7 @@ el('join-room').onclick=()=>{
 };
 el('room-code').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();el('join-room').click()}});
 el('copy-room').onclick=()=>copyInvite('copy-room',inviteLink());
+el('table-invite').onclick=()=>copyInvite('table-invite',inviteLink());
 form.onsubmit=async e=>{
  e.preventDefault();
  if(pending||el('start-game').disabled||el('start-game').hidden)return;

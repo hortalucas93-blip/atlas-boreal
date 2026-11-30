@@ -612,3 +612,42 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
  #setup.menu2 .online-lobby #lobby-roster{grid-template-columns:repeat(2,minmax(0,1fr))}
  #setup.menu2 #lobby-pages button{padding:8px 6px;font-size:12px}
 }
+.theme-picker{display:inline-flex;align-items:center;gap:6px;color:var(--m-ink);font:600 12px var(--f-ui)}
+.theme-picker select{background:var(--m-panel);color:var(--m-ink);border:1px solid var(--m-line2);border-radius:8px;padding:5px}
+#setup>.theme-picker{display:flex;justify-content:flex-end;padding:7px 14px;background:var(--m-bg)}
+:root[data-player-theme=claro]{color-scheme:light}
+:root[data-player-theme=claro] select{color-scheme:light!important}
+:root[data-player-theme=claro] #seaGlow stop{stop-color:#d9e8ef}
+:root[data-player-theme=claro] .sea text{fill:#425564}
+:root[data-player-theme=claro] #map rect[fill="#10253c"]{fill:#d9e8ef}
+:root[data-player-theme=claro] #map path[fill="#20374a"]{fill:#becdc7}
+:root[data-player-theme=verde] #seaGlow stop{stop-color:#123432}
+:root[data-player-theme=verde] #map rect[fill="#10253c"]{fill:#123432}
+@media(max-width:600px){.appbar .theme-picker{font-size:0;gap:0}.appbar .theme-picker select{font-size:11px}}
+:root[data-player-theme=claro] #phase-track li[aria-current=step]{background:#dbe6ed!important;color:#182c3c!important;border-color:#53778c}
+:root[data-player-theme=claro] #phase-track li[aria-current=step] b{color:#182c3c}
+:root[data-player-theme=claro]{
+ --m-bg:#f7f5ec;--m-panel:#eeeee2;--m-raise:#e3e8dd;--m-ink:#192f2a;--m-dim:#455e55;
+ --m-line:#a7b7ac;--m-line2:#849b8c;--m-gold:#225b49;--m-gold-bg:#dbe9dd;--m-gold-line:#749b86;
+ --brass:linear-gradient(#f3e6be,#e5d2a4);
+}
+:root[data-player-theme=claro] :is(#setup,.drawer,.appbar,.dock){background-color:#f7f5ec;color:#192f2a}
+:root[data-player-theme=claro] #setup .atlas-cover{
+ background:linear-gradient(90deg,#ffffff15 1px,transparent 1px),linear-gradient(#ffffff15 1px,transparent 1px),radial-gradient(ellipse,#315c55,#173732);
+ background-size:32px 32px,32px 32px,auto;
+}
+:root[data-player-theme=claro] #setup .atlas-cover :is(h2,dt,dd){color:#fff1d4}
+:root[data-player-theme=claro] #setup :is(#setup-next,#start-game,#start-room,#join-room,#confirm-colors):enabled{
+ background:#225b49!important;color:#fff9ea!important;
+}
+:root[data-player-theme=claro] #setup :is(.atlas-label,#setup-title,#lobby-title){color:#173b33}
+:root[data-player-theme=claro] #setup .menu-navigation button{background:#f2eedf;border-color:#a5ac98;color:#203e34}
+:root[data-player-theme=claro] #setup .menu-navigation button>span{background:#e5dcc4;color:#654f29}
+:root[data-player-theme=claro] #map rect[fill="#10253c"]{fill:#c7d9cc}
+:root[data-player-theme=claro] #map path[fill="#20374a"]{fill:#e4dec3}
+:root[data-player-theme=claro] #seaGlow stop{stop-color:#ccddd1}
+:root[data-player-theme=claro] #seaGlow stop:last-child{stop-color:#a6c1b5}
+:root[data-player-theme=claro] .sea text{fill:#406355}
+:root[data-player-theme=claro] :is(#cover-map,#map .land){filter:saturate(.66) sepia(.18)}
+:root[data-player-theme=claro] #phase-track li[aria-current=step]{background:#d9e3d6!important;color:#1f4233!important;border-color:#739683}
+:root[data-player-theme=claro] #phase-track li[aria-current=step] b{color:#1f4233}
