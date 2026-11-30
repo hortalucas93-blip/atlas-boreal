@@ -132,7 +132,24 @@ function pathBetween(a,b){
  }
  return 'M'+x+' '+y+'Q'+((x+u)/2)+' '+((y+v)/2-Math.min(30,Math.abs(x-u)*.12))+' '+u+' '+v;
 }
-function getBackground(){return regionalMap?'<rect width="1200" height="525" fill="#10253c"/><path d="'+selectedMap.context+'" fill="#20374a" fill-rule="evenodd" pointer-events="none"/>':'<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/><rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>'}
+function printedOcean(){
+ return `<g class="printed-ocean" pointer-events="none" aria-hidden="true">
+   <defs>
+     <linearGradient id="ocean-ink" x2=".35" y2="1">
+       <stop stop-color="#8bc5d9"/><stop offset=".52" stop-color="#68aeca"/><stop offset="1" stop-color="#4b91b4"/>
+     </linearGradient>
+     <pattern id="ocean-ripples" patternUnits="userSpaceOnUse" width="98" height="59">
+       <g fill="none" stroke="#e4f3ec" stroke-width="1" stroke-linecap="round">
+         <path d="M8 14q5 -3 10 0t10 0" opacity=".55"/><path d="M15 18q4 -2 8 0" opacity=".32"/>
+         <path d="M63 42q4 -2 8 0t8 0" opacity=".4"/>
+       </g>
+     </pattern>
+   </defs>
+   <rect width="1200" height="525" fill="url(#ocean-ink)"/>
+   <rect width="1200" height="525" fill="url(#ocean-ripples)"/>
+ </g>`;
+}
+function getBackground(){return regionalMap?'<rect width="1200" height="525" fill="#10253c"/>'+printedOcean()+'<path d="'+selectedMap.context+'" fill="#20374a" fill-rule="evenodd" pointer-events="none"/>':'<defs><radialGradient id="seaGlow" cx=".5" cy=".42" r=".75"><stop offset="0" stop-color="#16345a"/><stop offset=".6" stop-color="#0c1d36"/><stop offset="1" stop-color="#070f1d"/></radialGradient><pattern id="grid" width="200" height="120" patternUnits="userSpaceOnUse"><path d="M0 28 C40 8 80 48 120 28 S180 8 200 28" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 64 C50 44 90 84 130 64 S185 44 200 64" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/><path d="M0 100 C45 80 85 120 125 100 S180 82 200 100" fill="none" stroke="#5f86b8" stroke-opacity=".16" stroke-width="1"/></pattern><pattern id="graticule" width="100" height="87.5" patternUnits="userSpaceOnUse"><path d="M100 0H0V87.5" fill="none" stroke="#e6bb68" stroke-opacity=".09" stroke-width=".8"/></pattern></defs><rect width="1200" height="525" fill="url(#seaGlow)"/>'+printedOcean()+'<rect width="1200" height="525" fill="url(#grid)"/><rect width="1200" height="525" fill="url(#graticule)"/><rect x="3" y="3" width="1194" height="519" rx="6" fill="none" stroke="#e6bb68" stroke-opacity=".35" stroke-width="1.2"/><g class="sea" text-anchor="middle"><text x="115" y="339">Pacífico</text><text x="434" y="325">Atlântico</text><text x="746" y="415">Índico</text><text x="1123" y="278">Pacífico</text></g><g transform="translate(67 434)" fill="none" stroke="#e6bb68" stroke-opacity=".8"><circle r="22" stroke-opacity=".35"/><path d="M0 -26L5 0L0 -4L-5 0Z" fill="#e6bb68"/><path d="M0 26L-4 0L0 4L4 0Z" fill="#e6bb6855" stroke="none"/><text x="0" y="-32" text-anchor="middle" font-size="11" fill="#e6bb68" stroke="none" font-family="Fraunces,Georgia,serif">N</text></g>'}
 let background=getBackground();
 function getRoutes(){return passages.map(([a,b])=>'<path d="'+pathBetween(a,b)+'" fill="none" stroke="#f0cf8a" stroke-opacity=".6" stroke-width="1.5" stroke-dasharray="2 6" stroke-linecap="round"/>').join('')}
 let routes=getRoutes();
