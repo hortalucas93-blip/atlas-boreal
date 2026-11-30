@@ -680,3 +680,22 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 :root[data-player-theme=claro] #advance-phase:hover:enabled{background:#163f31!important}
 :root[data-player-theme=claro] #advance-phase:focus-visible{outline:3px solid #254a67!important;outline-offset:3px}
 :root[data-player-theme=claro] #advance-phase:disabled{background:#e2e3d7!important;color:#4b584e!important;border-color:#899487!important;box-shadow:none}
+.observatory-ocean{display:none}
+:root[data-player-theme=observatorio] .observatory-ocean{display:inline}
+:root[data-player-theme=observatorio] #map path[fill="#20374a"]{fill:#564962}
+:root[data-player-theme=observatorio] .sea text{fill:#e7d4e9}
+:root[data-player-theme=observatorio] #setup .atlas-cover{
+ background-color:#261d38;
+ background-image:radial-gradient(ellipse at center,transparent 47%,#dcc39349 47.3%,transparent 47.7%,transparent 63%,#dcc39340 63.3%,transparent 63.7%),radial-gradient(circle at 9px 16px,#ebd1a5 1px,transparent 1.5px),radial-gradient(circle at 30px 41px,#d6c5e3a6 .8px,transparent 1.3px),linear-gradient(135deg,#322343,#191629);
+ background-size:auto,93px 67px,67px 73px,auto;
+}
+:root[data-player-theme=observatorio] #setup .menu-navigation button>span{border:1px solid #aa8952;background:#332738;color:#f0ce91;border-radius:50%}
+:root[data-player-theme=observatorio] #advance-phase{background:#edd098!important;color:#291f2f!important}
+/* Tintas dos exércitos sobre o papel marfim. */
+:root[data-player-theme=claro] #turn-panel #status-turn{color:color-mix(in srgb,var(--army) 48%,#16221d)!important;text-shadow:none}
+:root[data-player-theme=claro] #status-turn::before{content:"";display:inline-block;width:.7em;height:.7em;margin-right:.36em;border-radius:50%;background:var(--army);border:1px solid #394137}
+:root[data-player-theme=claro] #map .land{filter:none}
+:root[data-player-theme=claro] #map .zone[opacity="0.18"]{opacity:.47}
+:root[data-player-theme=claro] #map .zone[opacity="0.46"]{opacity:.63}
+:root[data-player-theme=claro] #map .land[fill="#f7c400"]{fill:#cc9b00}
+:root[data-player-theme=claro] #map .land[fill="#00b4d8"]{fill:#0787aa}

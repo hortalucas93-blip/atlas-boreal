@@ -1,7 +1,7 @@
 // Apply personal palettes to the original stylesheet declarations. Keep team colors in game state.
 (()=>{
  const key='atlas-player-theme';
- const themes=['azul','verde','claro'];
+ const themes=['azul','verde','claro','observatorio'];
  const declarations=[];
 
  function recolor(hex,theme){
@@ -12,7 +12,11 @@
    let light=(high+low)/2;
    let hue=range?((high===r?(g-b)/range:high===g?(b-r)/range+2:(r-g)/range+4)*60+360)%360:0;
    let sat=range?range/(1-Math.abs(2*light-1)):0;
-   if(theme==='verde'){
+   if(theme==='observatorio'){
+     if(light>.83){hue=275;sat=.25}
+     else if(hue>=165&&hue<=265||sat<.18){hue=270+light*16;sat=.32;light=.04+light*.95}
+     else if(hue>=25&&hue<=65){hue=39;sat=.65;light=Math.min(.89,light+.05)}
+   }else if(theme==='verde'){
      if(hue>=193&&hue<=255){hue=169;sat=Math.min(sat,.39);light=Math.min(.91,light*1.13+.012)}
      else if(hue>=32&&hue<=60){hue=22;sat=Math.min(sat,.69);light=Math.min(.95,light+.02)}
      else sat*=.73;
