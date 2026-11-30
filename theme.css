@@ -616,13 +616,9 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
   min-height:84px;border-radius:7px;overflow:hidden;background:
   radial-gradient(ellipse,var(--m-raise),var(--m-bg));
 }
-#hand .card-terrain{position:absolute;inset:0;width:100%;height:100%;fill:var(--card-accent);opacity:.16;stroke:var(--card-accent);stroke-width:1.2}
-#hand .joker-art{position:absolute;inset:0;text-align:center;font-size:85px;line-height:.78;color:var(--card-accent);opacity:.12}
 #hand .sigil{
-  position:relative;display:grid;place-items:center;
-  width:54px;height:54px;border-radius:50%;background:var(--m-bg);color:var(--card-accent);
-  border:1px solid currentColor;font:700 36px/1 system-ui,sans-serif;
-  box-shadow:0 3px 10px #0008;
+  position:relative;color:var(--card-accent);
+  font:700 36px/1 system-ui,sans-serif;
 }
 #hand .card-caption{display:grid;gap:3px;padding:7px 4px 5px}
 #hand .card-caption b{font:600 13px/1.2 var(--f-display);overflow-wrap:anywhere}

@@ -58,11 +58,8 @@ function paintHand(){
  el('hand').innerHTML=hand.map(id=>{
   const joker=isJoker(id),[icon,label]=joker?['★','Coringa']:symbols[id%3],selected=selectedCards.includes(id);
   const region=joker?null:regions[id];
-  const [x,y]=region?.center||[0,0];
-  const artwork=joker?'<span class="joker-art" aria-hidden="true">✦</span>':
-    `<svg class="card-terrain" viewBox="${x-78} ${y-56} 156 112" aria-hidden="true"><path d="${outlines[id]}" fill-rule="evenodd"/></svg>`;
   return `<button type="button" class="card" data-card="${id}" data-symbol="${joker?'joker':id%3}" aria-pressed="${selected}" ${!canTrade||pending||selectedCards.length===3&&!selected?'disabled':''}>
-    <span class="card-art">${artwork}<span class="sigil" aria-hidden="true">${icon}</span></span>
+    <span class="card-art"><span class="sigil" aria-hidden="true">${icon}</span></span>
     <span class="card-caption"><b>${region?.name||'Coringa'}</b>${joker?'':`<small>${label}</small>`}</span>
   </button>`;
  }).join('');
