@@ -132,6 +132,7 @@ function initial(count=Math.min(5,maxPlayers),chosenColors,options={}){
   const order=shuffle([...players]);
   const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,airTarget:null,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
   s.airAttack=options.airAttack!==false;
+  s.wheelEnabled=options.wheelEnabled===true;
   s.jokers=Number.isInteger(options.jokers)?options.jokers:3;s.hands=players.map(()=>[]);s.deck=shuffle([...territories.map((_,i)=>i),...Array.from({length:s.jokers},(_,k)=>firstJoker+k)]);s.discard=[];s.trades=0;s.conquered=false;
   s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;s.difficulty=['facil','medio','dificil'].includes(options.difficulty)?options.difficulty:'medio';s.stats={conquests:[],sixes:[],biggest:null};s.matchId=options.matchId||0;
   s.occupation=null;s.turnEndsAt=Date.now()+turnLength(s);s.history=[];s.historyCount=0;s.logSeen=null;recordHistory(s,null);refreshReserve(s);return s;
@@ -204,6 +205,7 @@ function borderingArmies(s,player){
   return [...rivals];
 }
 function nextTurn(s){
+  s.wheelOffers=[];
   const finished=turnReport(s);
   finished.borders=borderingArmies(s,s.turn);
   finished.surrendered=Boolean(s.surrendered?.[s.turn]);
@@ -233,7 +235,7 @@ function expireTurn(s){
   if(s.winner!==null||Date.now()<s.turnEndsAt)return false;
   const p=s.turn,round=s.round;
   while(s.winner===null&&s.turn===p&&s.round===round){
-    const action=s.phase==='reforço'||mustTrade(s,p)?computerMove(s,0,true):['fim'];
+    const action=s.wheelOffers?.length?['recusar_roleta']:s.phase==='reforço'||mustTrade(s,p)?computerMove(s,0,true):['fim'];
     move(s,p,...action);
   }
   if(s.winner===null)s.log='Tempo de '+armyName(s,p)+' esgotado. Vez de '+armyName(s,s.turn)+'.';
@@ -249,11 +251,58 @@ function recordHistory(s,p){
 function makeMove(s,p,m,a,b,count){
   const previousOffer=s.occupation;
   applyMove(s,p,m,a,b,count);
-  if(m!=='trocar'&&s.occupation===previousOffer)s.occupation=null;
+  if(!['trocar','girar_roleta','recusar_roleta'].includes(m)&&s.occupation===previousOffer)s.occupation=null;
   if(s.round===1)return;
   const active=s.turn,objective=missionStatus(s,active,s.missions[active]);
   if(objective.done)s.victoryReason='Objetivo cumprido: '+objective.text;
   if(s.victoryReason&&s.winner===null){s.winner=active;s.occupation=null;s.log=armyName(s,active)+' venceu! '+s.victoryReason}
+}
+function settleWheel(s,p,offer){
+  const outcome=Math.floor(Math.random()*4);
+  const owned=()=>s.owner.flatMap((owner,i)=>owner===p?[i]:[]);
+  let detail;
+  if(outcome===0){
+    const target=s.owner[offer.territory]===p?offer.territory:owned()[0];
+    s.troops[target]+=10;
+    detail='Ganhou 10 tropas em '+territories[target].name;
+  }else if(outcome===3){
+    let lost=0;
+    const sources=shuffle(owned());
+    for(const i of sources){
+      const n=Math.min(10-lost,s.troops[i]-1);
+      s.troops[i]-=n;lost+=n;
+      if(lost===10)break;
+    }
+    detail='Perdeu '+lost+' tropas';
+  }else{
+    const gain=outcome===2;
+    const candidates=gain?s.owner.flatMap((owner,i)=>owner!==p?[i]:[]):owned();
+    const selected=shuffle(candidates).slice(0,gain?2:Math.min(2,candidates.length-1));
+    for(const i of selected){
+      const previous=s.owner[i];
+      s.owner[i]=gain?p:s.armyColors.length;
+      s.troops[i]=1;
+      if(gain){
+        turnReport(s).conquests.push({territory:i,from:previous});
+        if(previous<s.armyColors.length&&!s.owner.includes(previous)){
+          s.eliminatedBy[previous]=p;receiveCards(s,p,s.hands[previous].splice(0));
+        }
+        queueWheel(s,i);
+      }
+    }
+    detail=(gain?'Ganhou ':'Perdeu ')+selected.length+' território(s)'+(selected.length?' · '+selected.map(i=>territories[i].name).join(', '):'');
+  }
+  const occ=s.occupation;
+  if(occ&&(s.owner[occ.from]!==p||s.owner[occ.to]!==p||s.troops[occ.from]<2||s.troops[occ.to]!==1))s.occupation=null;
+  s.lastWheel={id:(s.lastWheel?.id||0)+1,p,outcome,detail};
+  s.log=armyName(s,p)+' · Roleta: '+detail+'.';
+}
+function queueWheel(s,i){
+  if(!s.wheelEnabled)return;
+  const name=territories[i].continent;
+  if(territories.every((t,k)=>t.continent!==name||s.owner[k]===s.turn)){
+    (s.wheelOffers??=[]).push({name,territory:i});
+  }
 }
 function applyMove(s,p,m,a,b,count){
   if(m==='empate'||m==='aceitar_empate'||m==='recusar_empate')return vote(s,p,m);
@@ -261,6 +310,13 @@ function applyMove(s,p,m,a,b,count){
   if(m==='desistir'){
     if(s.round===1)throw Error('Desistir fica disponível depois da primeira rodada.');
     return surrender(s,p);
+  }
+  if(s.wheelOffers?.length){
+    if(m!=='girar_roleta'&&m!=='recusar_roleta')throw Error('Responda à roleta antes de continuar.');
+    const offer=s.wheelOffers.shift();
+    if(m==='girar_roleta')settleWheel(s,p,offer);
+    else s.log=armyName(s,p)+' recusou a roleta de '+offer.name+'.';
+    return;
   }
   if(mustTrade(s,p)&&m!=='trocar')throw Error('Com cinco cartas, a troca é obrigatória.');
   if(s.round===1&&m!=='trocar'&&m!=='reforçar')throw Error('Na primeira rodada, cada jogador posiciona sua reserva.');
@@ -348,6 +404,7 @@ function applyMove(s,p,m,a,b,count){
   if(s.troops[b]===0){
     turnReport(s).conquests.push({territory:b,from:defender});
     s.owner[b]=p;s.troops[b]=1;s.troops[a]--;s.conquered=true;result='Território conquistado';st.conquests[p]=(st.conquests[p]||0)+1;
+    queueWheel(s,b);
     if(s.troops[a]>=2)s.occupation={from:a,to:b};
     if(defender<s.armyColors.length&&!s.owner.includes(defender)){s.eliminatedBy[defender]=p;receiveCards(s,p,s.hands[defender].splice(0))}
   }
@@ -381,6 +438,7 @@ function attackOdds(A,D,air){
   if(oddsMemo.size>400)oddsMemo.clear();oddsMemo.set(mk,result);return result;
 }
 function computerMove(s,attacks=0,mandatoryTradesOnly=false){
+  if(s.wheelOffers?.length)return [Math.random()<.75?'girar_roleta':'recusar_roleta'];
   const player=s.turn,mission=s.missions[player],diff=s.difficulty||'medio';
   const owned=territories.map((_,i)=>i).filter(i=>s.owner[i]===player);
   const rivals=i=>[...neighbors[i]].filter(j=>s.owner[j]!==player);

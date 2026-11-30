@@ -698,7 +698,33 @@ function paintDiary(){
  }
  list.innerHTML=html||'<li class="diary-empty">A partida ainda não começou.</li>';
 }
+let wheelSeen=0,wheelShowing=false;
+function paintWheel(){
+ const dialog=el('wheel-dialog'),offer=state.wheelOffers?.[0],result=state.lastWheel;
+ if(result&&result.id>wheelSeen){
+   wheelSeen=result.id;wheelShowing=true;
+   el('wheel-message').textContent=commander(result.p)+' · '+result.detail;
+   el('wheel-disc').hidden=false;
+   const face=dialog.querySelector('.wheel-face');
+   face.style.setProperty('--angle',(360*3-45-result.outcome*90)+'deg');
+   face.getAnimations().forEach(a=>a.cancel());
+   if(!reduce.matches)face.animate([{transform:'rotate(0deg)'},{transform:'rotate(var(--angle))'}],{duration:1350,easing:'ease-out'});
+   el('wheel-close').hidden=false;
+   el('wheel-yes').hidden=el('wheel-no').hidden=true;
+ }else if(!wheelShowing&&offer&&state.winner===null&&mode){
+   el('wheel-disc').hidden=el('wheel-close').hidden=true;
+   el('wheel-yes').hidden=el('wheel-no').hidden=!mayPlay();
+   el('wheel-yes').disabled=el('wheel-no').disabled=pending;
+   el('wheel-message').textContent=mayPlay()?'Você dominou '+offer.name+'. Quer girar a roleta?':commander(state.turn)+' dominou '+offer.name+' e está decidindo se gira a roleta.';
+ }else if(!wheelShowing){dialog.close();return}
+ if(!dialog.open)dialog.showModal();
+}
+el('wheel-yes').onclick=()=>act('girar_roleta');
+el('wheel-no').onclick=()=>act('recusar_roleta');
+el('wheel-close').onclick=()=>{wheelShowing=false;el('wheel-dialog').close();paintWheel()};
+el('wheel-dialog').oncancel=e=>{e.preventDefault();if(wheelShowing)el('wheel-close').click()};
 function render(){
+ paintWheel();
  const p=state.turn,deploy=state.phase==='reforço',active=mayPlay();
  const occupation=state.occupation;
  if(active&&occupation){
@@ -895,7 +921,7 @@ el('rematch').onclick=async()=>{
    catch(e){notice=e.message;render()}
    return;
  }
- nextDifficulty=state.difficulty||'medio';startMatch(mode,null,state.order.length,state.armyColors,state.airAttack);
+ nextDifficulty=state.difficulty||'medio';startMatch(mode,null,state.order.length,state.armyColors,state.airAttack,state.wheelEnabled);
 };
 function inviteLink(spectator=false){
  const url=new URL(location.pathname,location.origin);
@@ -1185,13 +1211,14 @@ function resume(){
  setup.close();render();el('open-menu').focus();
  if(networkGame())sync();
 }
-function startMatch(choice,data,count,chosenColors,airAttack=true){
+function startMatch(choice,data,count,chosenColors,airAttack=true,wheelEnabled=false){
+ wheelSeen=data?.state?.lastWheel?.id||0;wheelShowing=false;el('wheel-dialog').close();
  pausedAt=null;
  mode=choice;matchNumber++;feedSeen=null;celebrationReset();if(el('victory').open)el('victory').close();
  clearTimeout(computerTimer);computerTimer=null;computerTurn='';attackCount=0;
  clearBattle();overlay.replaceChildren();closeDicePopup();
  document.querySelector('[data-pane="battle"]').innerHTML=battlePlaceholder;
- state=data?data.state:initial(count,chosenColors,{airAttack,difficulty:nextDifficulty||form.elements.difficulty?.value||'medio'});nextDifficulty='';
+ state=data?data.state:initial(count,chosenColors,{airAttack,wheelEnabled,difficulty:nextDifficulty||form.elements.difficulty?.value||'medio'});nextDifficulty='';
  el('air-rules').hidden=state.airAttack===false;
  el('ground-rules').hidden=state.airAttack!==false;
  victoryShown=false;
@@ -1319,7 +1346,7 @@ form.onsubmit=async e=>{
      const created=await api('create',{map:gameMode,
        name:el('room-name').value.trim(),welcome:el('room-welcome').value,password:pass,
        chatEnabled:el('room-chat-setting').value==='on',privateChat:el('room-private').value==='on',
-       turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value),airAttack:el('room-air').value==='on'
+       turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value),wheelEnabled:el('room-wheel').value==='on',airAttack:el('room-air').value==='on'
      });
      sessionStorage.setItem('atlasKey:'+created.code,created.token);
      localStorage.setItem('atlasKey:'+created.code,created.token);
@@ -1353,7 +1380,7 @@ function openColorLobby(choice,count){
  el('color-lobby').classList.toggle('online-lobby',online);
  el('lobby-pages').hidden=!online;
  selectLobbyPage(online&&lobby?.seat<0&&!watchOnly&&!lobby.started?'profile':'table');
- colorSetup={choice,count,colors:Array.from({length:count},(_,i)=>i),draft:null,airAttack:choice==='network'?lobby.airAttack!==false:el('offline-air').value==='on'};
+ colorSetup={choice,count,colors:Array.from({length:count},(_,i)=>i),draft:null,wheelEnabled:el('offline-wheel').value==='on',airAttack:choice==='network'?lobby.airAttack!==false:el('offline-air').value==='on'};
  colorSetup.playerNames=[];
  const fields=el('player-names');fields.replaceChildren();
  const total=choice==='local'?count:1;
@@ -1399,8 +1426,9 @@ function paintColorLobby(){
  el('lobby-kicker').textContent=currentGameMode.name+(network?' · Sala online':' · Escolha de exércitos');
  el('host-controls').hidden=!host;
  if(network){
+   el('host-wheel').value=room.wheelEnabled?'on':'off';el('host-wheel').disabled=pending;
    el('room-short').textContent=roomCode;
-   el('room-clock').textContent=(room.turnSeconds?room.turnSeconds/60+' min por turno':'Sem limite por turno')+' · '+(room.airAttack===false?'Sem ataque aéreo':'Com ataque aéreo');
+   el('room-clock').textContent=(room.turnSeconds?room.turnSeconds/60+' min por turno':'Sem limite por turno')+' · '+(room.airAttack===false?'Sem ataque aéreo':'Com ataque aéreo')+(room.wheelEnabled?' · Com roleta':' · Sem roleta');
    el('welcome-note').hidden=!room.welcome;el('welcome-note').textContent=room.welcome;
    const missing=room.minPlayers-room.players;
    let status='Aguardando o anfitrião começar a partida.';
@@ -1499,7 +1527,7 @@ async function pollColorLobby(){
 }
 async function confirmColors(){
  const draft=colorSetup;if(!draft||pending)return;
- if(draft.choice!=='network'){startMatch(draft.choice,null,draft.count,draft.colors,draft.airAttack);return}
+ if(draft.choice!=='network'){startMatch(draft.choice,null,draft.count,draft.colors,draft.airAttack,draft.wheelEnabled);return}
  const started=Boolean(lobby?.started);
  if(!started&&draft.draft===null)return;
  if(!token&&!started){
@@ -1529,6 +1557,7 @@ async function hostAction(path,options={}){
  }catch(err){lobbyError(err.message)}
  finally{pending=false;paintColorLobby()}
 }
+el('host-wheel').onchange=e=>hostAction('wheel-rule',{enabled:e.target.value==='on'});
 el('add-cpu').onclick=()=>hostAction('computers',{computers:lobby.computers+1});
 el('remove-cpu').onclick=()=>hostAction('computers',{computers:lobby.computers-1});
 el('lobby-difficulty').onchange=e=>hostAction('computers',{difficulty:e.target.value});
@@ -1606,6 +1635,7 @@ for(const [id,option] of Object.entries(gameModes)){
 }
 const defaultBoardText=Object.fromEntries(['starting-share','mission-deal-rule','cartography-source'].map(id=>[id,el(id).textContent]));
 function paintBoardSetup(){
+ for(const input of boardOptions.querySelectorAll('input'))input.checked=input.value===gameMode;
  const box=regionalMap?'185 0 830 525':'0 0 1200 525';
  for(const id of ['map','overlay','cover-map'])el(id).setAttribute('viewBox',box);
  el('sheet').classList.toggle('regional-sheet',regionalMap);

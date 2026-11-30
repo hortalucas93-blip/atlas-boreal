@@ -123,6 +123,7 @@ tr[aria-current=step] .score-status{color:#ffdc91}
             <label for="room-air" class="field-label">Ataque aéreo</label>
             <select id="room-air"><option value="on">Com ataque aéreo</option><option value="off">Sem ataque aéreo</option></select>
           </div>
+<label class="wheel-rule">Roleta de conquista <select id="room-wheel"><option value="off">Desativada</option><option value="on">Ativada</option></select></label>
         </fieldset>
         <details class="creation-card room-communication">
           <summary>Opções de comunicação</summary>
@@ -153,6 +154,7 @@ tr[aria-current=step] .score-status{color:#ffdc91}
         <label for="offline-air" class="field-label">Ataque aéreo</label>
         <select id="offline-air"><option value="on">Com ataque aéreo</option><option value="off">Sem ataque aéreo</option></select>
       </div>
+<label class="wheel-rule">Roleta de conquista <select id="offline-wheel"><option value="off">Desativada</option><option value="on">Ativada</option></select></label>
     <fieldset id="size-field"><legend>Quantos jogadores?</legend><div class="size-list">
       <label class="chip"><input type="radio" name="size" value="3" checked><span>3</span></label>
       <label class="chip"><input type="radio" name="size" value="4"><span>4</span></label>
@@ -198,6 +200,7 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <p id="lobby-summary" aria-live="polite"></p>
     <div id="lobby-roster"></div>
     <section id="host-controls" aria-label="Controles do anfitrião" hidden>
+<label class="wheel-rule">Roleta de conquista <select id="host-wheel"><option value="off">Desativada</option><option value="on">Ativada</option></select></label>
       <div class="cpu-actions"><button type="button" id="table-invite">Copiar convite</button>
         <button id="add-cpu" type="button">Adicionar computador</button>
         <button id="remove-cpu" type="button">Remover computador</button>
@@ -220,6 +223,9 @@ tr[aria-current=step] .score-status{color:#ffdc91}
     <button id="leave-lobby" type="button">Voltar</button>
   </section>
 </div></dialog>
+<dialog id="wheel-dialog" aria-labelledby="wheel-heading"><h2 id="wheel-heading">Roleta de conquista</h2><p id="wheel-message" role="status"></p>
+<div id="wheel-disc" hidden><div class="wheel-face"><span>+10 tropas</span><span>−2 territórios</span><span>+2 territórios</span><span>−10 tropas</span></div></div>
+<div class="wheel-buttons"><button id="wheel-no">Agora não</button><button id="wheel-yes" class="primary">Sim, girar</button><button id="wheel-close" hidden>Continuar</button></div></dialog>
 <dialog id="new-armies" aria-labelledby="armies-title" aria-describedby="armies-player armies-total">
   <form method="dialog">
     <button class="armies-close" aria-label="Fechar aviso de turno">×</button>
