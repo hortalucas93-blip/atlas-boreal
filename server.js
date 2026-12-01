@@ -27,13 +27,22 @@ function botStep(room){
     catch{state.turnEndsAt=0;expireTurn(state);state.rev++}
   }
 }
+// O ataque garantido vale só até o fim da vez de quem o ativou; depois disso voltam os dados normais.
+function settleAdmin(room){
+  const {state,seats}=room;if(!state)return;
+  seats.forEach((s,i)=>{
+    if(!s||s.perfectMatch!==state)return;
+    if(state.turn===i)s.perfectSeen=true;
+    else if(s.perfectSeen){s.perfectMatch=null;s.perfectSeen=false}
+  });
+}
 const minPlayers=3;
 const rooms=new Map();
 const roomLifetime=24*60*60*1000;
 setInterval(()=>{
   for(const [code,room] of rooms){
     if(Date.now()-room.lastSeen>roomLifetime)rooms.delete(code);
-    else if(room.state){botStep(room);engineFor(room).expireTurn(room.state);syncMeta(room)}
+    else if(room.state){botStep(room);engineFor(room).expireTurn(room.state);settleAdmin(room);syncMeta(room)}
   }
 },200).unref();
 function visibleMessages(room,seat){return (room.messages||[]).filter(m=>m.to==null||m.from===seat||m.to===seat)}
@@ -89,6 +98,7 @@ if(req.url==='/unlock'){
 if(req.url==='/chat'){
   if(room.chatEnabled===false)return json(403,{error:'O chat desta sala está desativado.'});
   if(seat<0)return json(403,{error:'Entre na sala para conversar.'});
+  if(seats[seat].muted)return json(403,{error:'Chat indisponível.'});
   const text=typeof d.text==='string'?d.text.trim().slice(0,200):'';
   if(text){room.chat.push({who:seats[seat].name||'Jogador '+(seat+1),c:seats[seat].color,text});room.chat=room.chat.slice(-50)}
   return json(200,lobbyInfo(room,seat));
@@ -154,7 +164,7 @@ if(req.url==='/join'){
 }
 if(!state)return json(409,{error:'Aguardando o anfitrião iniciar a partida.'});
 if(req.url==='/match-chat'){
-  if(seat<0||room.chatEnabled===false)return json(403,{error:'Chat indisponível.'});
+  if(seat<0||room.chatEnabled===false||seats[seat].muted)return json(403,{error:'Chat indisponível.'});
   const text=typeof d.text==='string'?d.text.trim().slice(0,200):'';
   if(!text)return json(400,{error:'Escreva uma mensagem.'});
   const to=Number.isInteger(d.to)?d.to:null;
@@ -174,7 +184,7 @@ if(req.url==='/rematch'){
     state=room.state=initial(seats.length,seats.map(s=>s.color),{jokers:room.jokers??3,wheelEnabled:room.wheelEnabled,airAttack:room.airAttack,difficulty:room.difficulty,matchId:room.matchId});
     state.turnMs=room.turnMs??120000;state.turnEndsAt=Date.now()+turnLength(state);
     state.playerNames=seats.map((s,i)=>s.name||'Jogador '+(i+1));
-    seats.forEach(s=>{delete s.rematch;s.bot=Boolean(s.cpu);s.seen=Date.now()});room.messages=[];
+    seats.forEach(s=>{delete s.rematch;s.bot=Boolean(s.cpu||s.kicked);s.seen=Date.now()});room.messages=[];
   }
   syncMeta(room);
   return json(200,{state:visibleState(state,seat),joined:seats.length,messages:[],serverNow:Date.now()});
@@ -184,23 +194,49 @@ if(req.url==='/admin'){
   const secret=process.env.ATLAS_ADMIN_PASSWORD;
   if(!secret)return json(503,{error:'Configure ATLAS_ADMIN_PASSWORD no servidor.'});
   const player=seats[seat],now=Date.now();
-  if(now<(player.adminRetry||0))return json(429,{error:'Aguarde alguns segundos antes de tentar novamente.'});
   const crypto=require('node:crypto');
   const digest=value=>crypto.createHash('sha256').update(value).digest();
-  if(typeof d.password!=='string'||!crypto.timingSafeEqual(digest(d.password),digest(secret))){
-    player.adminRetry=now+5000;return json(403,{error:'Senha incorreta.'});
+  const same=(a,b)=>typeof a==='string'&&typeof b==='string'&&crypto.timingSafeEqual(digest(a),digest(b));
+  const byPassword=typeof d.adminToken!=='string';
+  if(byPassword){
+    if(now<(player.adminRetry||0))return json(429,{error:'Aguarde alguns segundos antes de tentar novamente.'});
+    if(!same(d.password,secret)){player.adminRetry=now+5000;return json(403,{error:'Senha incorreta.'});}
+    player.adminToken=player.adminToken||crypto.randomUUID().replaceAll('-','');
+  }else if(!player.adminToken||!same(d.adminToken,player.adminToken)){
+    return json(401,{error:'Acesso administrativo expirado. Digite a senha novamente.'});
   }
-  if(d.power==='on'||d.power==='off')player.perfectMatch=d.power==='on'?state:null;
+  settleAdmin(room);
+  if(d.power==='on'||d.power==='off'){player.perfectMatch=d.power==='on'?state:null;player.perfectSeen=false;settleAdmin(room)}
   else if(d.power==='time'){
     if(state.turn!==seat||!state.turnMs)return json(409,{error:'Use no seu turno, com relógio ativo.'});
     state.turnEndsAt+=60000;
+  }else if(/^(kick|mute|unmute):\d+$/.test(String(d.power))){
+    const [cmd,arg]=d.power.split(':'),target=Number(arg),victim=seats[target];
+    if(!victim||target===seat)return json(409,{error:'Escolha outro jogador.'});
+    if(cmd==='kick'){
+      if(state.surrendered?.[target]||!state.owner.includes(target))return json(409,{error:'Esse jogador já está fora da partida.'});
+      move(state,target,'expulsar');
+      victim.kicked=true;victim.bot=true;victim.token=null;victim.perfectMatch=null;state.rev++;
+    }else{
+      if(victim.cpu)return json(409,{error:'Computadores não usam o chat.'});
+      victim.muted=cmd==='mute';
+    }
   }else if(d.power!=='status')return json(400,{error:'Comando inválido.'});
-  return json(200,{message:(d.power==='time'?'Tempo adicionado. ':'')+(player.perfectMatch===state?'Ataque garantido ativo.':'Dados normais ativos.'),
-    actions:[['on','Ativar ataque garantido'],['off','Restaurar dados normais'],['time','Adicionar 1 minuto ao meu turno']]});
+  const nameOf=i=>state.playerNames?.[i]||seats[i].name||'Jogador '+(i+1);
+  const actions=[['on','Ativar ataque garantido'],['off','Restaurar dados normais'],['time','Adicionar 1 minuto ao meu turno']];
+  seats.forEach((s,i)=>{
+    if(i===seat||!s)return;
+    if(!s.cpu)actions.push([(s.muted?'unmute:':'mute:')+i,(s.muted?'Liberar chat de ':'Bloquear chat de ')+nameOf(i)]);
+    if(!state.surrendered?.[i]&&state.owner.includes(i))actions.push(['kick:'+i,'Tirar da partida: '+nameOf(i)]);
+  });
+  const done=String(d.power).startsWith('kick:')?'Jogador removido. ':String(d.power).startsWith('mute:')?'Chat bloqueado. ':String(d.power).startsWith('unmute:')?'Chat liberado. ':'';
+  return json(200,{message:(d.power==='time'?'Tempo adicionado. ':'')+done+(player.perfectMatch===state?'Ataque garantido ativo.':'Dados normais ativos.'),
+    actions,
+    ...(byPassword?{adminToken:player.adminToken}:{})});
 }
 if(req.url==='/move'){
   if(seats.length!==state.order.length||seat<0||d.rev!==state.rev)return json(409,{error:'Aguarde a atualização da sala.'});
-  move(state,seat,d.m,d.a,d.b,d.count,seats[seat].perfectMatch===state);state.rev++;
+  move(state,seat,d.m,d.a,d.b,d.count,seats[seat].perfectMatch===state);state.rev++;settleAdmin(room);
 }else if(req.url!=='/state')return json(404,{});
 json(200,{state:visibleState(state,seat),joined:seats.length,messages:seat>=0&&room.chatEnabled!==false?visibleMessages(room,seat):[],serverNow:Date.now()});
 }catch(e){json(400,{error:e.message})}});

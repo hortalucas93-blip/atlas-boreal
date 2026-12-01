@@ -732,3 +732,12 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 #admin-panel{padding:10px;margin:8px 0}#admin-panel button{margin:4px}
 
 .admin-screen{margin:auto;width:min(390px,92vw);padding:24px;color:#f6ecd7;background:#141d29;border:1px solid #80704d;border-radius:18px}.admin-screen::backdrop{background:#070d18df}.admin-screen h2{margin-bottom:18px}.admin-screen label,.admin-screen input{display:block;width:100%;margin-bottom:8px}.admin-screen input{padding:10px}.admin-screen p{margin:12px 0}.admin-screen #admin-actions{display:grid;gap:8px}
+
+/* atalho invisível do painel de administração: extremo inferior esquerdo, só durante a partida online */
+#admin-hotspot{position:fixed;left:0;bottom:0;z-index:60;width:28px;height:28px;min-width:0;min-height:0;margin:0;padding:0;border:0;border-radius:0;background:transparent;opacity:0;cursor:default;-webkit-tap-highlight-color:transparent;outline:none}
+#admin-hotspot[hidden]{display:none!important}
+@media(max-width:760px){#admin-hotspot{width:16px;height:16px}}
+
+/* Botão de ataque automático: sempre um círculo perfeito, qualquer texto/estado/tema */
+#turn-panel #turbo{border-radius:50%!important;aspect-ratio:1/1;box-sizing:border-box;padding:0!important;min-width:0;flex:none}
+#turn-panel #turbo b{white-space:nowrap}

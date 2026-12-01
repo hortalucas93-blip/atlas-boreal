@@ -743,7 +743,9 @@ function paintDiary(){
  }
  list.innerHTML=html||'<li class="diary-empty">A partida ainda não começou.</li>';
 }
-let wheelSeen=0,wheelShowing=false;
+let wheelSeen=0,wheelShowing=false,wheelTimer=0;
+// O resultado da roleta some sozinho depois da animação e de um tempo para ler.
+function closeWheelResult(){clearTimeout(wheelTimer);wheelTimer=0;wheelShowing=false;el('wheel-dialog').close();paintWheel()}
 function paintWheel(){
  const dialog=el('wheel-dialog'),offer=state.wheelOffers?.[0],result=state.lastWheel;
  if(result&&result.id>wheelSeen){
@@ -754,10 +756,10 @@ function paintWheel(){
    face.style.setProperty('--angle',(360*3-45-result.outcome*90)+'deg');
    face.getAnimations().forEach(a=>a.cancel());
    if(!reduce.matches)face.animate([{transform:'rotate(0deg)'},{transform:'rotate(var(--angle))'}],{duration:1350,easing:'ease-out'});
-   el('wheel-close').hidden=false;
+   clearTimeout(wheelTimer);wheelTimer=setTimeout(closeWheelResult,reduce.matches?2200:3500);
    el('wheel-yes').hidden=el('wheel-no').hidden=true;
  }else if(!wheelShowing&&offer&&state.winner===null&&mode){
-   el('wheel-disc').hidden=el('wheel-close').hidden=true;
+   el('wheel-disc').hidden=true;
    el('wheel-yes').hidden=el('wheel-no').hidden=!mayPlay();
    el('wheel-yes').disabled=el('wheel-no').disabled=pending;
    el('wheel-message').textContent=mayPlay()?'Você dominou '+offer.name+'. Quer girar a roleta?':commander(state.turn)+' dominou '+offer.name+' e está decidindo se gira a roleta.';
@@ -766,10 +768,10 @@ function paintWheel(){
 }
 el('wheel-yes').onclick=()=>act('girar_roleta');
 el('wheel-no').onclick=()=>act('recusar_roleta');
-el('wheel-close').onclick=()=>{wheelShowing=false;el('wheel-dialog').close();paintWheel()};
-el('wheel-dialog').oncancel=e=>{e.preventDefault();if(wheelShowing)el('wheel-close').click()};
+el('wheel-dialog').oncancel=e=>{e.preventDefault();if(wheelShowing)closeWheelResult()};
 function render(){
  paintWheel();
+ el('admin-hotspot').hidden=!networkGame()||seat<0;
  const p=state.turn,deploy=state.phase==='reforço',active=mayPlay();
  const occupation=state.occupation;
  if(active&&occupation){
@@ -829,11 +831,11 @@ function render(){
  const turbo=el('turbo');
  turbo.disabled=!active||state.phase!=='ataque'||tradeRequired();
  turbo.setAttribute('aria-pressed',String(turboArmed||!!turboRun));
- el('turbo-label').textContent=turboRun?'Parar':turboArmed?'Ligado':'Turbo';
- turbo.title=turbo.disabled?'Disponível na sua fase de ataque':turboRun?'Parar ataque turbo':'Alternar ataque turbo';
+ el('turbo-label').textContent=turboRun?'Parar':turboArmed?'Ligado':'Auto';
+ turbo.title=turbo.disabled?'Disponível na sua fase de ataque':turboRun?'Parar ataque automático':'Alternar ataque automático';
  turbo.setAttribute('aria-label',turbo.title);
  if(active&&state.phase==='ataque'&&(turboRun||turboArmed)){
-   el('phase-help').textContent=turboRun?'Ataque em andamento. Clique em Parar turbo para interromper.':origin===null?'Turbo ligado. Escolha a origem e depois um alvo vizinho.':'Turbo ligado. Clique no alvo vizinho para repetir o ataque.';
+   el('phase-help').textContent=turboRun?'Ataque automático em andamento. Clique em Parar para interromper.':origin===null?'Ataque automático ligado. Escolha a origem e depois um alvo vizinho.':'Ataque automático ligado. Clique no alvo vizinho para repetir o ataque.';
    if(turboRun)for(const button of el('actions').querySelectorAll('button:not(#turbo)'))button.disabled=true;
  }
  drawMap();paintPicker();showDeployment();showMove();updateBattles();paintFeed();paintDiary();paintRecipients();el('surrender').hidden=!mode||state.winner!==null||!mayPlay()||state.round===1;paintDraw();scheduleComputer();announceTurn();queueEliminations();celebrateVictory();paintClock();notifyTurn();hideOdds();paintRematch();paintCoach();
@@ -882,7 +884,7 @@ async function repeatAttack(a,b){
  try{
    while(turboRun===run&&mayPlay()&&state.phase==='ataque'&&state.owner[b]!==state.turn&&state.troops[a]>1){
      if(!await act('terra',a,b)||state.owner[b]===state.turn||state.troops[a]<2||state.winner!==null)break;
-     await new Promise(done=>setTimeout(done,310));
+     await new Promise(done=>setTimeout(done,60));
    }
  }finally{if(turboRun===run){stopTurbo();render()}}
 }
@@ -1202,7 +1204,7 @@ function paintSetup(){
  el('start-game').disabled=pending||network&&(!hosted||loadingLobby||(roomCode&&!locked));
  el('start-game').classList.toggle('busy',pending||loadingLobby&&network);
  el('resume-game').hidden=!mode;
- el('exit-game').hidden=!mode;el('admin-panel').hidden=!networkGame()||seat<0;
+ el('exit-game').hidden=!mode;el('admin-panel').hidden=!networkGame()||seat<0;el('admin-hotspot').hidden=!networkGame()||seat<0;
  el('return-room').hidden=!!mode||!!roomCode||!hosted||!localStorage.getItem(lastRoomKey);
  let label='Escolher cores';
  let description=choice==='solo'?'Você enfrenta '+(count-1)+' computadores.':count+' pessoas se revezam neste computador.';
@@ -1258,7 +1260,7 @@ function resume(){
  if(networkGame())sync();
 }
 function startMatch(choice,data,count,chosenColors,airAttack=true,wheelEnabled=false){
- wheelSeen=data?.state?.lastWheel?.id||0;wheelShowing=false;el('wheel-dialog').close();
+ wheelSeen=data?.state?.lastWheel?.id||0;wheelShowing=false;clearTimeout(wheelTimer);el('wheel-dialog').close();
  pausedAt=null;
  mode=choice;matchNumber++;feedSeen=null;celebrationReset();if(el('victory').open)el('victory').close();
  clearTimeout(computerTimer);computerTimer=null;computerTurn='';attackCount=0;
@@ -1296,26 +1298,56 @@ function startMatch(choice,data,count,chosenColors,airAttack=true,wheelEnabled=f
 el('open-menu').onclick=openSetup;el('resume-game').onclick=resume;
 {
  const login=el('admin-login'),tools=el('admin-tools'),field=el('admin-password');
- let credential='',generation=0;
- el('admin-panel').onclick=()=>{generation++;field.value='';el('admin-error').textContent='';login.showModal();field.focus()};
+ // A senha é digitada uma única vez: o servidor devolve uma chave de acesso e só ela fica guardada neste navegador.
+ const adminKey='atlasAdmin:'+roomCode;
+ let generation=0;
+ const savedKey=()=>{try{return localStorage.getItem(adminKey)||''}catch{return ''}};
+ const keepKey=value=>{try{if(value)localStorage.setItem(adminKey,value);else localStorage.removeItem(adminKey)}catch{}};
+ const askPassword=()=>{generation++;field.value='';el('admin-error').textContent='';if(!login.open)login.showModal();field.focus()};
+ const showTools=(result,attempt)=>{
+   el('admin-actions').replaceChildren(...(result.actions||[]).map(([power,label])=>{
+     const button=document.createElement('button');button.textContent=label;
+     button.onclick=async()=>{button.disabled=true;try{
+       if(power.startsWith('kick:')&&!confirm(label+'?'))return;
+       const result=await api('admin',{power,adminToken:savedKey()});
+       // Remover/bloquear jogadores mantém o painel aberto, já atualizado, para continuar usando.
+       if(/^(kick|mute|unmute):/.test(power)){if(tools.open&&generation===attempt)showTools(result,attempt)}
+       else if(tools.open&&generation===attempt)tools.close();
+     }catch(err){
+       if(err.status===401){keepKey('');if(tools.open){tools.close();askPassword()}return}
+       if(tools.open&&generation===attempt)el('admin-result').textContent=err.message;
+     }finally{button.disabled=false}};
+     return button;
+   }));
+   el('admin-result').textContent=result.message||'';
+   if(!tools.open)tools.showModal();
+ };
+ const openAdmin=async()=>{
+   if(login.open||tools.open||!networkGame()||seat<0)return;
+   const key=savedKey();
+   if(!key){askPassword();return}
+   const attempt=++generation;
+   try{
+     const result=await api('admin',{power:'status',adminToken:key});
+     if(attempt===generation&&!login.open&&!tools.open)showTools(result,attempt);
+   }catch(err){
+     if(attempt!==generation||login.open||tools.open)return;
+     if(err.status===401){keepKey('');askPassword()}
+     else showTools({actions:[],message:err.message},attempt);
+   }
+ };
+ el('admin-panel').onclick=openAdmin;
+ el('admin-hotspot').onclick=openAdmin;
  for(const dialog of [login,tools])dialog.querySelector('[data-dismiss]').onclick=()=>dialog.close();
  login.onclose=()=>{field.value=''};
- tools.onclose=()=>{credential='';generation++;el('admin-actions').replaceChildren();el('admin-result').textContent=''};
+ tools.onclose=()=>{generation++;el('admin-actions').replaceChildren();el('admin-result').textContent=''};
  el('admin-auth').onsubmit=async event=>{
    event.preventDefault();const password=field.value,attempt=++generation;
    try{
      const result=await api('admin',{power:'status',password});
      if(!login.open||attempt!==generation)return;
-     credential=password;login.close();
-     el('admin-actions').replaceChildren(...result.actions.map(([power,label])=>{
-       const button=document.createElement('button');button.textContent=label;
-       button.onclick=async()=>{button.disabled=true;try{
-         const reply=await api('admin',{power,password:credential});
-         if(tools.open&&generation===attempt)el('admin-result').textContent=reply.message;
-       }catch(err){if(tools.open&&generation===attempt)el('admin-result').textContent=err.message}finally{button.disabled=false}};
-       return button;
-     }));
-     el('admin-result').textContent=result.message;tools.showModal();
+     keepKey(result.adminToken||'');login.close();
+     showTools(result,attempt);
    }catch(err){if(login.open&&attempt===generation){el('admin-error').textContent=err.message;field.select()}}
  };
 }
