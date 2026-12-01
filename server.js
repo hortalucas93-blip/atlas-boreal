@@ -1,4 +1,6 @@
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path'),os=require('node:os'),{randomUUID,randomInt}=require('node:crypto');
+const localConfig=path.join(__dirname,'.env.local');
+if(fs.existsSync(localConfig))process.loadEnvFile(localConfig);
 const worldEngine=require('./engine');
 const {gameModes,normalizeGameMode,setGameModeParam}=require('./game-modes');
 const engines={
@@ -177,9 +179,28 @@ if(req.url==='/rematch'){
   syncMeta(room);
   return json(200,{state:visibleState(state,seat),joined:seats.length,messages:[],serverNow:Date.now()});
 }
+if(req.url==='/admin'){
+  if(seat<0||state.winner!==null)return json(403,{error:'Entre em uma partida em andamento.'});
+  const secret=process.env.ATLAS_ADMIN_PASSWORD;
+  if(!secret)return json(503,{error:'Configure ATLAS_ADMIN_PASSWORD no servidor.'});
+  const player=seats[seat],now=Date.now();
+  if(now<(player.adminRetry||0))return json(429,{error:'Aguarde alguns segundos antes de tentar novamente.'});
+  const crypto=require('node:crypto');
+  const digest=value=>crypto.createHash('sha256').update(value).digest();
+  if(typeof d.password!=='string'||!crypto.timingSafeEqual(digest(d.password),digest(secret))){
+    player.adminRetry=now+5000;return json(403,{error:'Senha incorreta.'});
+  }
+  if(d.power==='on'||d.power==='off')player.perfectMatch=d.power==='on'?state:null;
+  else if(d.power==='time'){
+    if(state.turn!==seat||!state.turnMs)return json(409,{error:'Use no seu turno, com relógio ativo.'});
+    state.turnEndsAt+=60000;
+  }else if(d.power!=='status')return json(400,{error:'Comando inválido.'});
+  return json(200,{message:(d.power==='time'?'Tempo adicionado. ':'')+(player.perfectMatch===state?'Ataque garantido ativo.':'Dados normais ativos.'),
+    actions:[['on','Ativar ataque garantido'],['off','Restaurar dados normais'],['time','Adicionar 1 minuto ao meu turno']]});
+}
 if(req.url==='/move'){
   if(seats.length!==state.order.length||seat<0||d.rev!==state.rev)return json(409,{error:'Aguarde a atualização da sala.'});
-  move(state,seat,d.m,d.a,d.b,d.count);state.rev++;
+  move(state,seat,d.m,d.a,d.b,d.count,seats[seat].perfectMatch===state);state.rev++;
 }else if(req.url!=='/state')return json(404,{});
 json(200,{state:visibleState(state,seat),joined:seats.length,messages:seat>=0&&room.chatEnabled!==false?visibleMessages(room,seat):[],serverNow:Date.now()});
 }catch(e){json(400,{error:e.message})}});

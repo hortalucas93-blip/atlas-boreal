@@ -727,3 +727,8 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 :root[data-player-theme=azul] #advance-phase{background:linear-gradient(#d5ebf4,#9cbfd2)!important;color:#112938!important}
 :root[data-player-theme=azul] #map path[fill="#20374a"]{fill:#435b68}
 :root[data-player-theme=azul] .sea text{fill:#d4e5ed}
+
+#setup.menu2 #admin-password{position:static;opacity:1;width:100%;height:40px;color:var(--m-ink);background:var(--m-bg);border:1px solid var(--m-line)}
+#admin-panel{padding:10px;margin:8px 0}#admin-panel button{margin:4px}
+
+.admin-screen{margin:auto;width:min(390px,92vw);padding:24px;color:#f6ecd7;background:#141d29;border:1px solid #80704d;border-radius:18px}.admin-screen::backdrop{background:#070d18df}.admin-screen h2{margin-bottom:18px}.admin-screen label,.admin-screen input{display:block;width:100%;margin-bottom:8px}.admin-screen input{padding:10px}.admin-screen p{margin:12px 0}.admin-screen #admin-actions{display:grid;gap:8px}

@@ -241,16 +241,16 @@ function expireTurn(s){
   if(s.winner===null)s.log='Tempo de '+armyName(s,p)+' esgotado. Vez de '+armyName(s,s.turn)+'.';
   s.rev++;return true;
 }
-function move(s,p,m,a,b,count){makeMove(s,p,m,a,b,count);recordHistory(s,p)}
+function move(s,p,m,a,b,count,perfectAttack=false){makeMove(s,p,m,a,b,count,perfectAttack);recordHistory(s,p)}
 // Every change to the log becomes an entry in the match diary (newest last, capped).
 function recordHistory(s,p){
   if(!s.log||s.log===s.logSeen)return;
   s.logSeen=s.log;s.historyCount=(s.historyCount||0)+1;
   s.history=(s.history||[]).concat({n:s.historyCount,round:s.round,who:p??null,text:s.log}).slice(-160);
 }
-function makeMove(s,p,m,a,b,count){
+function makeMove(s,p,m,a,b,count,perfectAttack=false){
   const previousOffer=s.occupation;
-  applyMove(s,p,m,a,b,count);
+  applyMove(s,p,m,a,b,count,perfectAttack);
   if(!['trocar','girar_roleta','recusar_roleta'].includes(m)&&s.occupation===previousOffer)s.occupation=null;
   if(s.round===1)return;
   const active=s.turn,objective=missionStatus(s,active,s.missions[active]);
@@ -305,7 +305,7 @@ function queueWheel(s,i){
     (s.wheelOffers??=[]).push({name,territory:i});
   }
 }
-function applyMove(s,p,m,a,b,count){
+function applyMove(s,p,m,a,b,count,perfectAttack=false){
   if(m==='empate'||m==='aceitar_empate'||m==='recusar_empate')return vote(s,p,m);
   if(!Number.isInteger(p)||s.turn!==p||s.winner!==null)throw Error('Aguarde seu turno.');
   if(m==='desistir'){
@@ -396,6 +396,7 @@ function applyMove(s,p,m,a,b,count){
   const rollArmy=(dice,faces)=>Array.from({length:dice},()=>roll(faces)).sort((a,b)=>b-a);
   const attackDice=rollArmy(Math.min(s.troops[a]-1,3),sides);
   const defenseDice=rollArmy(Math.min(s.troops[b],3),6);
+  if(perfectAttack){attackDice.fill(sides);defenseDice.fill(1)}
   const st=s.stats??={conquests:[],sixes:[],biggest:null};
   attackDice.forEach(v=>{if(v===6)st.sixes[p]=(st.sixes[p]||0)+1});defenseDice.forEach(v=>{if(v===6)st.sixes[s.owner[b]]=(st.sixes[s.owner[b]]||0)+1});
   if(!st.biggest||s.troops[a]>st.biggest.troops)st.biggest={p,a,b,troops:s.troops[a]};

@@ -1130,6 +1130,7 @@ async function sync(){
    if(match!==matchNumber||pending)return;
    if(d.state.matchId!==state.matchId){startMatch('network',{state:d.state,seat,joined:d.joined,chatEnabled:lobby?.chatEnabled},d.state.order.length);return}
    if(d.state.rev<state.rev)return;
+   if(d.state.rev===state.rev)state.turnEndsAt=d.state.turnEndsAt;
    paintMessages(d.messages);
    if(d.state.rev!==state.rev||joined!==d.joined){
      if(d.state.rev!==state.rev){origin=null;destination=null;quantity=1}
@@ -1201,7 +1202,7 @@ function paintSetup(){
  el('start-game').disabled=pending||network&&(!hosted||loadingLobby||(roomCode&&!locked));
  el('start-game').classList.toggle('busy',pending||loadingLobby&&network);
  el('resume-game').hidden=!mode;
- el('exit-game').hidden=!mode;
+ el('exit-game').hidden=!mode;el('admin-panel').hidden=!networkGame()||seat<0;
  el('return-room').hidden=!!mode||!!roomCode||!hosted||!localStorage.getItem(lastRoomKey);
  let label='Escolher cores';
  let description=choice==='solo'?'Você enfrenta '+(count-1)+' computadores.':count+' pessoas se revezam neste computador.';
@@ -1293,6 +1294,31 @@ function startMatch(choice,data,count,chosenColors,airAttack=true,wheelEnabled=f
  magnify(1);mapViewport.scrollTo(0,0);setup.close();render();el('open-menu').focus();
 }
 el('open-menu').onclick=openSetup;el('resume-game').onclick=resume;
+{
+ const login=el('admin-login'),tools=el('admin-tools'),field=el('admin-password');
+ let credential='',generation=0;
+ el('admin-panel').onclick=()=>{generation++;field.value='';el('admin-error').textContent='';login.showModal();field.focus()};
+ for(const dialog of [login,tools])dialog.querySelector('[data-dismiss]').onclick=()=>dialog.close();
+ login.onclose=()=>{field.value=''};
+ tools.onclose=()=>{credential='';generation++;el('admin-actions').replaceChildren();el('admin-result').textContent=''};
+ el('admin-auth').onsubmit=async event=>{
+   event.preventDefault();const password=field.value,attempt=++generation;
+   try{
+     const result=await api('admin',{power:'status',password});
+     if(!login.open||attempt!==generation)return;
+     credential=password;login.close();
+     el('admin-actions').replaceChildren(...result.actions.map(([power,label])=>{
+       const button=document.createElement('button');button.textContent=label;
+       button.onclick=async()=>{button.disabled=true;try{
+         const reply=await api('admin',{power,password:credential});
+         if(tools.open&&generation===attempt)el('admin-result').textContent=reply.message;
+       }catch(err){if(tools.open&&generation===attempt)el('admin-result').textContent=err.message}finally{button.disabled=false}};
+       return button;
+     }));
+     el('admin-result').textContent=result.message;tools.showModal();
+   }catch(err){if(login.open&&attempt===generation){el('admin-error').textContent=err.message;field.select()}}
+ };
+}
 el('exit-game').onclick=()=>{
  if(!mode||pending)return;
  if(!networkGame()&&!window.confirm('Sair e encerrar esta partida neste computador?'))return;
