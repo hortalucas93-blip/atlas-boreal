@@ -95,3 +95,35 @@ test('convites no celular abrem o lobby e preservam o papel de espectador', asyn
   expect(await watcher.evaluate(() => seat)).toBe(-1);
   expect(await page.evaluate(() => seat)).toBe(0);
 });
+
+test('sala com Rei do mapa e duplas exige quatro vagas e identifica as equipes',async({page})=>{
+  await page.goto('/');
+  await page.locator('[data-menu=create]').click();
+  await page.locator('#setup-next').click();
+  await page.locator('#room-king').selectOption('on');
+  await page.locator('#room-duos').selectOption('on');
+  await page.locator('#start-game').click();
+  await expect(page.locator('#lobby-summary')).toContainText('1 de 4');
+  await expect(page.locator('#room-clock')).toContainText('Rei do mapa');
+  for(let i=0;i<2;i++)await page.locator('#add-cpu').click();
+  await expect(page.locator('#start-room')).toBeDisabled();
+  await page.locator('#add-cpu').click();
+  await expect(page.locator('#lobby-roster').getByText(/Equipe 2/)).toHaveCount(2);
+  await page.locator('#start-room').click();
+  await expect(page.locator('#setup')).toBeHidden();
+  await expect(page.locator('#map').getByText('♛',{exact:true})).toHaveCount(1);
+});
+
+test('as duas regras também podem ser ativadas na mesa offline',async({page})=>{
+  await page.goto('/');
+  await page.locator('[data-menu=offline]').click();
+  await page.locator('#setup-next').click();
+  await page.locator('#offline-king').selectOption('on');
+  await page.locator('#offline-duos').selectOption('on');
+  await expect(page.locator('#size-field input[value="4"]')).toBeChecked();
+  await page.locator('#start-game').click();
+  await page.locator('#confirm-colors').click();
+  await expect(page.locator('#setup')).toBeHidden();
+  expect(await page.evaluate(()=>state.teams)).toEqual([0,1,0,1]);
+  await expect(page.locator('#map').getByText('♛',{exact:true})).toHaveCount(1);
+});

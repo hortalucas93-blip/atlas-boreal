@@ -50,7 +50,7 @@ function lobbyInfo(room,seat){
   const {state,seats}=room;
   const hostSeat=seats.findIndex(s=>s.id===room.hostId);
   return {map:room.map,hostSeat,memberIds:seats.map(s=>s.id??null),isHost:seat>=0&&seat===hostSeat,
-    wheelEnabled:room.wheelEnabled===true,airAttack:room.airAttack!==false,needsPassword:Boolean(room.password),privateChat:room.privateChat!==false,players:seats.length,joined:seats.length,minPlayers,maxPlayers:gameModes[room.map].maxPlayers,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),computers:seats.filter(s=>s.cpu).length,cpu:seats.map(s=>Boolean(s?.cpu)),difficulty:room.difficulty||'medio',started:Boolean(state),name:room.name||'',welcome:room.welcome||'',chatEnabled:room.chatEnabled!==false,turnSeconds:(room.turnMs??120000)/1000,chat:room.chat||[]};
+    wheelEnabled:room.wheelEnabled===true,airAttack:room.airAttack!==false,needsPassword:Boolean(room.password),privateChat:room.privateChat!==false,players:seats.length,joined:seats.length,minPlayers:room.duos?4:minPlayers,maxPlayers:room.duos?4:gameModes[room.map].maxPlayers,king:room.king,duos:room.duos,seat,slots:seats.map(s=>s?.color??null),names:seats.map(s=>s?.name||null),computers:seats.filter(s=>s.cpu).length,cpu:seats.map(s=>Boolean(s?.cpu)),difficulty:room.difficulty||'medio',started:Boolean(state),name:room.name||'',welcome:room.welcome||'',chatEnabled:room.chatEnabled!==false,turnSeconds:(room.turnMs??120000)/1000,chat:room.chat||[]};
 }
 const server=http.createServer(async(req,res)=>{function json(code,o){res.writeHead(code,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify(o))}
 try{if(req.method==='GET'){
@@ -76,12 +76,12 @@ if(req.url==='/create'){
   const token=randomUUID().replaceAll('-','');
   const hostId=randomUUID();
   const seats=[{id:hostId,token,color:0,seen:Date.now()}];
-  rooms.set(code,{map:normalizeGameMode(d.map),hostId,jokers,wheelEnabled:d.wheelEnabled===true,airAttack:d.airAttack!==false,difficulty:'medio',password,privateChat:d.privateChat!==false,state:null,seats,lastSeen:Date.now(),welcome:typeof d.welcome==='string'?d.welcome.trim().slice(0,100):'',chatEnabled:d.chatEnabled!==false,name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([0,60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
+  rooms.set(code,{map:normalizeGameMode(d.map),hostId,jokers,king:d.king===true,duos:d.duos===true,wheelEnabled:d.wheelEnabled===true,airAttack:d.airAttack!==false,difficulty:'medio',password,privateChat:d.privateChat!==false,state:null,seats,lastSeen:Date.now(),welcome:typeof d.welcome==='string'?d.welcome.trim().slice(0,100):'',chatEnabled:d.chatEnabled!==false,name:typeof d.name==='string'?d.name.trim().slice(0,40):'',turnMs:([0,60,120,180].includes(d.turnSeconds)?d.turnSeconds:120)*1000,chat:[]});
   return json(201,{code,token});
 }
 const room=rooms.get(d.room);
 if(!room)return json(404,{error:'Sala não encontrada. Confira o código do convite.'});
-const {maxPlayers}=gameModes[room.map];
+const maxPlayers=room.duos?4:gameModes[room.map].maxPlayers;
 const {initial,move,visibleState,armyNames,expireTurn,turnLength}=engineFor(room);
 const {seats}=room;
 let {state}=room;
@@ -135,10 +135,11 @@ if(req.url==='/wheel-rule'||req.url==='/computers'||req.url==='/start'||req.url=
     for(let i=current;i>count;i--)seats.splice(seats.findLastIndex(s=>s.cpu),1);
     return json(200,lobbyInfo(room,seat));
   }
+  if(room.duos&&seats.length!==4)return json(409,{error:'Duplas exigem quatro participantes.'});
   if(seats.length<minPlayers)return json(409,{error:'São necessários ao menos três participantes.'});
   const free=armyNames.map((_,c)=>c).filter(c=>!seats.some(s=>s.color===c));
   for(const s of seats)if(s.cpu)s.color=free.splice(randomInt(free.length),1)[0];
-  state=room.state=initial(seats.length,seats.map(s=>s.color),{jokers:room.jokers,wheelEnabled:room.wheelEnabled,airAttack:room.airAttack,difficulty:room.difficulty});
+  state=room.state=initial(seats.length,seats.map(s=>s.color),{jokers:room.jokers,king:room.king,duos:room.duos,wheelEnabled:room.wheelEnabled,airAttack:room.airAttack,difficulty:room.difficulty});
   state.turnMs=room.turnMs;state.turnEndsAt=Date.now()+turnLength(state);
   state.playerNames=seats.map((s,i)=>s.name||'Jogador '+(i+1));
   seats.forEach(s=>{s.seen=Date.now()});
@@ -181,7 +182,7 @@ if(req.url==='/rematch'){
   seats[seat].rematch=true;state.rev++;
   if(seats.every(s=>s.rematch||s.bot)){
     room.matchId=(room.matchId||0)+1;
-    state=room.state=initial(seats.length,seats.map(s=>s.color),{jokers:room.jokers??3,wheelEnabled:room.wheelEnabled,airAttack:room.airAttack,difficulty:room.difficulty,matchId:room.matchId});
+    state=room.state=initial(seats.length,seats.map(s=>s.color),{jokers:room.jokers??3,king:room.king,duos:room.duos,wheelEnabled:room.wheelEnabled,airAttack:room.airAttack,difficulty:room.difficulty,matchId:room.matchId});
     state.turnMs=room.turnMs??120000;state.turnEndsAt=Date.now()+turnLength(state);
     state.playerNames=seats.map((s,i)=>s.name||'Jogador '+(i+1));
     seats.forEach(s=>{delete s.rematch;s.bot=Boolean(s.cpu||s.kicked);s.seen=Date.now()});room.messages=[];

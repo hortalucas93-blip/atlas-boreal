@@ -25,4 +25,20 @@ const s=E.initial(3,[0,1,2],{difficulty:'dificil'});s.round=2;s.phase='ataque';c
 let pair=null;for(let a=0;a<s.owner.length&&!pair;a++){if(s.owner[a]!==p)continue;for(let b=0;b<s.owner.length;b++)if(s.owner[b]!==p&&E.reachable(a,b,'terra')){pair=[a,b];break}}
 s.owner.forEach((o,i)=>{s.troops[i]=o===p?1:3});s.troops[pair[0]]=3;
 t('IA difícil não ataca em desvantagem (3 contra 3 → ~15%)',E.computerMove(s,0)[0]==='manobrar');
+
+for(const map of [require('../world'),require('../europe'),require('../brazil')]){
+  const {createEngine}=require('../engine');
+  const engine=createEngine(map);
+  const state=engine.initial(4,undefined,{king:true,duos:true});
+  t('Duplas alternam turnos e exigem quatro participantes',state.order.every((p,i)=>i===0||!engine.allies(state,p,state.order[i-1])));
+  const last=state.order.at(-1),first=state.order[0],target=state.king.territory;
+  state.round=2;state.turn=last;state.phase='manobra';state.owner[target]=first;
+  engine.move(state,last,'fim');
+  t('Rei do mapa dá seis tropas livres no próximo turno',state.turn===first&&state.king.bonus===6&&engine.freeReserve(state)===engine.baseAllowance(state)+6&&state.king.territory!==target);
+  const a=state.owner.indexOf(first),b=[...engine.neighbors[a]][0];
+  state.owner[b]=state.teams.findIndex((team,i)=>i!==first&&team===state.teams[first]);
+  state.troops[a]=3;state.phase='ataque';
+  let blocked=false;try{engine.move(state,first,'terra',a,b)}catch{blocked=true}
+  t('Duplas bloqueiam ataques entre aliados',blocked);
+}
 console.log('\n'+ok+' ok, '+fail+' falhas');process.exit(fail?1:0);

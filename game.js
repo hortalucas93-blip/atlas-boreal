@@ -9,7 +9,7 @@ const roomTokenKey='atlasKey:'+roomCode,lastRoomKey='atlasLastRoom';
 let mode=null;
 function networkGame(){return mode==='network'}
 function viewer(){return networkGame()?seat:mode==='solo'?0:state.turn}
-function commander(i){return (state.playerNames?.[i]||'Jogador '+(i+1))+' · '+names[i]}
+function commander(i){return (state.playerNames?.[i]||'Jogador '+(i+1))+' · '+names[i]+(state.teams?.[i]!==undefined?' · Equipe '+(state.teams[i]+1):'')}
 function escapedName(i){
  const span=document.createElement('span');
  span.textContent=commander(i);
@@ -26,7 +26,9 @@ function paintMission(){
  const player=viewer();
  const m=networkGame()?state.mission:state.missions[player];
  const show=openedPane==='mission'&&m;
- el('mission-owner').textContent=m?'Missão de '+names[player]:'Espectador';
+ el('king-status').hidden=!state.king;
+ if(state.king)el('king-status').textContent='♛ Rei do mapa · '+regions[state.king.territory].name+' · +6 tropas para quem controlar o território no fim da rodada.';
+ el('mission-owner').textContent=m?(state.teams?'Equipe '+(state.teams[player]+1)+' · missão compartilhada':'Missão de '+names[player]):'Espectador';
  const info=show?missionStatus(state,player,m):null;
  el('mission-text').textContent=info?.text||'';
  el('mission-progress').textContent=info?.progress||'';
@@ -272,13 +274,14 @@ function drawMap(){
  const placingBonus=state.phase==='reforço'&&state.winner===null&&Object.values(state.continentReserve||{}).some(n=>n>0);
  const lands=regions.map((region,i)=>{
    const [x,y]=region.center,[dx,dy]=labelOffsets[i]||[0,23],owner=state.owner[i];
-   const target=origin!==null&&(state.phase==='ataque'&&owner!==state.turn&&reachable(origin,i,weapon)&&(weapon!=='ar'||canTargetByAir(state,i))||state.phase==='manobra'&&owner===state.turn&&neighbors[origin].has(i));
+   const target=origin!==null&&(state.phase==='ataque'&&!allies(state,state.turn,owner)&&reachable(origin,i,weapon)&&(weapon!=='ar'||canTargetByAir(state,i))||state.phase==='manobra'&&owner===state.turn&&neighbors[origin].has(i));
    const attackable=aiming&&target,destino=moving&&target;
    if(attackable||destino){
      targets.push('<g class="target-mark" data-target="'+i+'"><path d="'+outlines[i]+'" fill="none" stroke="#182933" stroke-width="5.2"/><path d="'+outlines[i]+'" fill="none" stroke="#fff6ce" stroke-width="2.2" stroke-dasharray="7 3"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#15242c" stroke-width="5"/><path transform="translate('+x+' '+y+')" d="M-17 -6v-7h7m20 0h7v7m0 10v7h-7m-20 0h-7V4" fill="none" stroke="#fff5bd" stroke-width="2.3"/></g>');
    }
    const borderColor=colors[owner]===armyPalette[1]?'#505764':'#070b14';
    const stroke=origin===i||(state.phase!=='reforço'&&destination===i)?'#122e34':target?'#ffdf88':borderColor;
+   if(state.king?.territory===i)labels.push('<text x="'+x+'" y="'+(y-14)+'" text-anchor="middle" fill="#ffe39a" stroke="#0b1020" stroke-width="2" paint-order="stroke" font-size="17" pointer-events="none">♛</text>');
    const aria=region.name+', '+names[owner]+', '+state.troops[i]+' tropas'+(attackable?', disponível para ataque':'')+(destino?', pode receber tropas':'');
    const outsideBonus=placingBonus&&!(state.continentReserve[region.continent]>0),outsideMove=moving&&i!==origin&&!target;
    const badgeOffset=selectedMap.badgeOffsets?.[region.name];
@@ -626,7 +629,9 @@ function announceTurn(){
  for(const [continent,bonus] of Object.entries(state.continentReserve||{})){
    if(bonus>0)lines.push(bonus+' por dominar '+continent);
  }
- const free=freeReserve(state);
+ const kingBonus=state.king?.bonus||0;
+ if(kingBonus)lines.push(kingBonus+' por controlar o território do Rei do mapa');
+ const free=freeReserve(state)-kingBonus;
  lines.push(free===baseAllowance(state)?free+' por ter '+owned+' territórios':free+' de reforço livre disponível');
  el('armies-breakdown').replaceChildren(...lines.map(line=>{
    const row=document.createElement('p');row.textContent=line;return row;
@@ -680,7 +685,7 @@ function showNextCelebration(){
  dialog.style.setProperty('--winner-color',draw?'#c9b26b':colors[p]);
  el('victory-label').textContent=elimination?'Eliminado':draw?'Empate':'Vitória';
  el('victory-seal').textContent=elimination?'✕':draw?'≡':'✦';
- el('victory-name').textContent=draw?'Empate':(state.playerNames?.[p]||'Jogador '+(p+1));
+ el('victory-name').textContent=draw?'Empate':state.teams?'Equipe '+(state.teams[p]+1):(state.playerNames?.[p]||'Jogador '+(p+1));
  el('victory-army').textContent=draw?'Todos os exércitos aceitaram':'Exército '+names[p];
  el('victory-goal').textContent=elimination?'Sem territórios. Eliminado por '+(state.playerNames?.[next.by]||'Jogador '+(next.by+1))+' ('+names[next.by]+').':state.victoryReason;
  el('dismiss-victory').textContent=elimination?'Continuar':'Ver tabuleiro';
@@ -690,7 +695,10 @@ function showNextCelebration(){
 function celebrateVictory(){
  if(state.winner===null||victoryShown||setup.open||!mode)return;
  victoryShown=true;
- celebrationQueue.push({kind:'victory',p:state.winner});if(state.winner>=0)recordWin(state.winner);
+ celebrationQueue.push({kind:'victory',p:state.winner});if(state.winner>=0){
+  if(state.teams)state.teams.forEach((team,i)=>{if(team===state.teams[state.winner])recordWin(i)});
+  else recordWin(state.winner);
+ }
  showNextCelebration();
 }
 // Chat recipients: "Todos da sala" or one player of the match (not yourself).
@@ -912,6 +920,7 @@ function pick(i){
  if(state.owner[i]===state.turn){
    if(i===origin){origin=null;notice='';render();return}
    origin=state.troops[i]>1?i:null;notice=origin===null?'Esse território precisa manter sua última tropa.':'';render();
+ }else if(allies(state,state.turn,state.owner[i])){notice='Esse território pertence à sua dupla.';render()
  }else if(origin!==null){if(turboArmed)repeatAttack(origin,i);else act(weapon,origin,i)}
 }
 el('continent-list').onclick=e=>{const button=e.target.closest('[data-continent]');if(button)toggleContinent(button.dataset.continent)};
@@ -919,7 +928,7 @@ el('continent-list').onclick=e=>{const button=e.target.closest('[data-continent]
 function hideOdds(){const c=el('odds-chip');if(c)c.hidden=true}
 function showOdds(i){
   const chip=el('odds-chip');
-  if(!chip||state.winner!==null||state.phase!=='ataque'||!mayPlay()||origin===null||state.owner[i]===state.turn||state.troops[origin]<2||!reachable(origin,i,weapon)||(weapon==='ar'&&!canTargetByAir(state,i))){hideOdds();return}
+  if(!chip||state.winner!==null||state.phase!=='ataque'||!mayPlay()||origin===null||allies(state,state.turn,state.owner[i])||state.troops[origin]<2||!reachable(origin,i,weapon)||(weapon==='ar'&&!canTargetByAir(state,i))){hideOdds();return}
   const A=state.troops[origin],D=state.troops[i],air=weapon==='ar',o=attackOdds(A,D,air),pct=Math.round(o.conquer*100);
   chip.dataset.tone=pct>=60?'good':pct>=35?'mid':'bad';
   chip.innerHTML='<strong>'+pct+'%</strong><span>chance de conquistar '+(air?'neste ataque aéreo':'com ataque contínuo')+'</span><small>'+regions[origin].name+' '+A+' → '+regions[i].name+' '+D+(air?' · baixas esperadas: você '+o.expAtt.toFixed(1)+', defesa '+o.expDef.toFixed(1):'')+'</small>';
@@ -1195,12 +1204,14 @@ function paintSetup(){
  }
  el('join-room').disabled=!hosted||pending;
  el('board-mode').disabled=Boolean(roomCode)||Boolean(mode)||pending;
+ const fixedSize=!network&&el('offline-duos').value==='on';
+ if(fixedSize)form.elements.size.value='4';
  el('size-field').hidden=network;
  el('difficulty-field').hidden=choice!=='solo';
  el('start-game').hidden=joinTab||guided&&setupStep===1;
  el('lineup').hidden=joinTab||inRoom||guided&&setupStep===1;
  const count=Number(form.elements.size.value);
- el('size-field').disabled=network;
+ el('size-field').disabled=network||fixedSize;
  el('start-game').disabled=pending||network&&(!hosted||loadingLobby||(roomCode&&!locked));
  el('start-game').classList.toggle('busy',pending||loadingLobby&&network);
  el('resume-game').hidden=!mode;
@@ -1266,7 +1277,7 @@ function startMatch(choice,data,count,chosenColors,airAttack=true,wheelEnabled=f
  clearTimeout(computerTimer);computerTimer=null;computerTurn='';attackCount=0;
  clearBattle();overlay.replaceChildren();closeDicePopup();
  document.querySelector('[data-pane="battle"]').innerHTML=battlePlaceholder;
- state=data?data.state:initial(count,chosenColors,{airAttack,wheelEnabled,difficulty:nextDifficulty||form.elements.difficulty?.value||'medio'});nextDifficulty='';
+ state=data?data.state:initial(count,chosenColors,{airAttack,wheelEnabled,king:el('offline-king').value==='on',duos:el('offline-duos').value==='on',difficulty:nextDifficulty||form.elements.difficulty?.value||'medio'});nextDifficulty='';
  el('air-rules').hidden=state.airAttack===false;
  el('ground-rules').hidden=state.airAttack!==false;
  victoryShown=false;
@@ -1449,7 +1460,7 @@ form.onsubmit=async e=>{
      const created=await api('create',{map:gameMode,
        name:el('room-name').value.trim(),welcome:el('room-welcome').value,password:pass,
        chatEnabled:el('room-chat-setting').value==='on',privateChat:el('room-private').value==='on',
-       turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value),wheelEnabled:el('room-wheel').value==='on',airAttack:el('room-air').value==='on'
+       turnSeconds:Number(form.elements['turn-time'].value),jokers:Number(el('room-jokers').value),wheelEnabled:el('room-wheel').value==='on',airAttack:el('room-air').value==='on',king:el('room-king').value==='on',duos:el('room-duos').value==='on'
      });
      sessionStorage.setItem('atlasKey:'+created.code,created.token);
      localStorage.setItem('atlasKey:'+created.code,created.token);
@@ -1531,7 +1542,7 @@ function paintColorLobby(){
  if(network){
    el('host-wheel').value=room.wheelEnabled?'on':'off';el('host-wheel').disabled=pending;
    el('room-short').textContent=roomCode;
-   el('room-clock').textContent=(room.turnSeconds?room.turnSeconds/60+' min por turno':'Sem limite por turno')+' · '+(room.airAttack===false?'Sem ataque aéreo':'Com ataque aéreo')+(room.wheelEnabled?' · Com roleta':' · Sem roleta');
+   el('room-clock').textContent=(room.turnSeconds?room.turnSeconds/60+' min por turno':'Sem limite por turno')+' · '+(room.airAttack===false?'Sem ataque aéreo':'Com ataque aéreo')+(room.wheelEnabled?' · Com roleta':' · Sem roleta')+(room.king?' · Rei do mapa':'')+(room.duos?' · Duplas':'');
    el('welcome-note').hidden=!room.welcome;el('welcome-note').textContent=room.welcome;
    const missing=room.minPlayers-room.players;
    let status='Aguardando o anfitrião começar a partida.';
@@ -1566,7 +1577,7 @@ function paintColorLobby(){
      field=swatch(color)+'<select data-slot="'+i+'" aria-label="Cor de '+person+'">'+armyNames.map((name,c)=>'<option value="'+c+'"'+(c===color?' selected':'')+'>'+name+'</option>').join('')+'</select>';
    }
    const state=cpu?'cpu':color===null?'free':(network&&i!==mine?'ready':'me'),tag=!network?'':cpu?'🤖 Computador':color===null?'Vaga livre':i===room.hostSeat?(i===mine?'Você · anfitrião':'Anfitrião'):i===mine?'Você':'Pronto';
-   return '<div class="lobby-row" data-state="'+state+'"><i class="seat-shield"'+(color!==null?' style="--c:'+armyPalette[color]+'"':'')+'>'+(i+1)+'</i><span class="seat-who"><strong>'+person+'</strong><span class="lobby-army">'+field+'</span></span>'+(tag?'<em class="seat-tag">'+tag+'</em>':'')+'</div>';
+   return '<div class="lobby-row" data-state="'+state+'"><i class="seat-shield"'+(color!==null?' style="--c:'+armyPalette[color]+'"':'')+'>'+(i+1)+'</i><span class="seat-who"><strong>'+person+(network&&room.duos?' · Equipe '+(i%2+1):'')+'</strong><span class="lobby-army">'+field+'</span></span>'+(tag?'<em class="seat-tag">'+tag+'</em>':'')+'</div>';
  }).join('');
  el('lobby-roster').style.setProperty('--filled',network?room.players/room.maxPlayers:1);
  el('lobby-title').textContent=network?(room.name||'Lobby da sala'):'Lobby de cores';

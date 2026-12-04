@@ -3,6 +3,7 @@ const territories = geography.regions;
 const handLimit=5;
 const armyNames=['Vermelho','Grafite','Ciano','Roxo','Amarelo','Laranja'];
 function armyName(s,player){return armyNames[s.armyColors?.[player]??player]}
+function allies(s,a,b){return a===b||s.teams?.[a]!==undefined&&s.teams[a]===s.teams[b]}
 const neighbors = territories.map(()=>new Set());
 for(const [a,b] of geography.links){neighbors[a].add(b); neighbors[b].add(a)}
 function canTargetByAir(s,b){
@@ -85,7 +86,7 @@ function missionText(m,targetName){
   return 'Domine por completo '+m.pair.join(' e ')+(m.extra?', além de '+extra+' à sua escolha.':'.');
 }
 function missionStatus(s,p,m){
-  const held=territories.map((r,i)=>({...r,ours:s.owner[i]===p,troops:s.troops[i]})).filter(r=>r.ours);
+  const held=territories.map((r,i)=>({...r,ours:allies(s,p,s.owner[i]),troops:s.troops[i]})).filter(r=>r.ours);
   if(m.type==='eliminate'){
     const replacementGoal=m.replacementCount??24;
     const target=armyName(s,m.target),remaining=s.owner.filter(owner=>owner===m.target).length;
@@ -131,10 +132,16 @@ function initial(count=Math.min(5,maxPlayers),chosenColors,options={}){
   const owner=shuffle(territories.map((_,i)=>allocation[i%allocation.length]));
   const order=shuffle([...players]);
   const s={owner,troops:owner.map(()=>1),armyColors:[...armyColors],order,turn:order[0],round:1,rev:0,airTarget:null,phase:'reforço',winner:null,battles:[],battleNumber:0,movable:null,log:'Ordem sorteada. Cada cor posiciona sua reserva inicial.'};
+  if(options.duos&&count!==4)throw Error('Duplas exigem quatro participantes.');
+  if(options.duos){
+    s.teams=[0,1,0,1];
+    order.splice(0,4,...order.filter(p=>s.teams[p]===0).flatMap((p,i)=>[p,order.filter(q=>s.teams[q]===1)[i]]));
+  }
+  if(options.king)s.king={territory:Math.floor(Math.random()*territories.length),pending:players.map(()=>0)};
   s.airAttack=options.airAttack!==false;
   s.wheelEnabled=options.wheelEnabled===true;
   s.jokers=Number.isInteger(options.jokers)?options.jokers:3;s.hands=players.map(()=>[]);s.deck=shuffle([...territories.map((_,i)=>i),...Array.from({length:s.jokers},(_,k)=>firstJoker+k)]);s.discard=[];s.trades=0;s.conquered=false;
-  s.missions=dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;s.difficulty=['facil','medio','dificil'].includes(options.difficulty)?options.difficulty:'medio';s.stats={conquests:[],sixes:[],biggest:null};s.matchId=options.matchId||0;
+  s.missions=s.teams?players.map(()=>({type:'territories',count:Math.ceil(territories.length*2/3)})):dealMissions(players);s.eliminatedBy=players.map(()=>null);s.victoryReason=null;s.difficulty=['facil','medio','dificil'].includes(options.difficulty)?options.difficulty:'medio';s.stats={conquests:[],sixes:[],biggest:null};s.matchId=options.matchId||0;
   s.occupation=null;s.turnEndsAt=Date.now()+turnLength(s);s.history=[];s.historyCount=0;s.logSeen=null;recordHistory(s,null);refreshReserve(s);return s;
 }
 function visibleState(s,seat){
@@ -183,7 +190,7 @@ function surrender(s,p,advance=true,removed=false){
   if(advance){s.movable=null;s.airTarget=null;s.occupation=null}
   const alive=s.order.filter(q=>!s.surrendered[q]&&s.owner.includes(q));
   s.log=armyName(s,p)+(removed?' foi removido da partida.':' desistiu.')+' Os territórios viraram neutros com 1 tropa cada.';
-  if(alive.length<=1){
+  if(alive.length<=1||s.teams&&alive.every(q=>allies(s,alive[0],q))){
     s.winner=alive[0]??p;s.victoryReason='Os outros exércitos desistiram.';
     s.log=armyName(s,s.winner)+' venceu! Os outros exércitos desistiram.';
     return;
@@ -199,7 +206,7 @@ function borderingArmies(s,player){
     if(owner!==player)return;
     for(const n of neighbors[i]){
       const rival=s.owner[n];
-      if(rival!==player&&rival<s.armyColors.length)rivals.add(rival);
+      if(!allies(s,player,rival)&&rival<s.armyColors.length)rivals.add(rival);
     }
   });
   return [...rivals];
@@ -216,7 +223,18 @@ function nextTurn(s){
   let index=s.order.indexOf(s.turn);
   do{
     index=(index+1)%s.order.length;
-    if(index===0)s.round++;
+    if(index===0){
+      if(s.king){
+        const previous=s.king.territory,holder=s.owner[previous];
+        if(holder<s.armyColors.length){
+          s.king.pending[holder]+=6;
+          s.log=armyName(s,holder)+' garantiu 6 tropas extras por controlar '+territories[previous].name+'.';
+          recordHistory(s,holder);
+        }
+        s.king.territory=(previous+1+Math.floor(Math.random()*(territories.length-1)))%territories.length;
+      }
+      s.round++;
+    }
     s.turn=s.order[index];
   }while(!s.owner.includes(s.turn));
   const previous=recent.findLastIndex(report=>report.player===s.turn);
@@ -229,6 +247,7 @@ function nextTurn(s){
     newBorders:oldBorders?borderingArmies(s,s.turn).filter(p=>!oldBorders.includes(p)):[]
   };
   s.phase='reforço';s.movable=null;s.airTarget=null;s.turnEndsAt=Date.now()+turnLength(s);refreshReserve(s);
+  if(s.king){s.king.bonus=s.king.pending[s.turn];s.reserve+=s.king.bonus;s.king.pending[s.turn]=0}
   if(s.savedCardBonus){s.reserve+=s.savedCardBonus[s.turn]||0;s.savedCardBonus[s.turn]=0}
 }
 function expireTurn(s){
@@ -254,7 +273,9 @@ function makeMove(s,p,m,a,b,count,perfectAttack=false){
   if(!['trocar','girar_roleta','recusar_roleta','expulsar'].includes(m)&&s.occupation===previousOffer)s.occupation=null;
   if(s.round===1)return;
   const active=s.turn,objective=missionStatus(s,active,s.missions[active]);
-  if(objective.done)s.victoryReason='Objetivo cumprido: '+objective.text;
+  const lastTeam=s.teams&&s.owner.every(owner=>owner>=s.armyColors.length||allies(s,active,owner));
+  if(lastTeam)s.victoryReason='A equipe adversária ficou sem territórios.';
+  else if(objective.done)s.victoryReason='Objetivo cumprido: '+objective.text;
   if(s.victoryReason&&s.winner===null){s.winner=active;s.occupation=null;s.log=armyName(s,active)+' venceu! '+s.victoryReason}
 }
 function settleWheel(s,p,offer){
@@ -412,7 +433,7 @@ function applyMove(s,p,m,a,b,count,perfectAttack=false){
     return;
   }
   if(s.phase!=='ataque')throw Error('Distribua a reserva antes de atacar.');
-  if(!['terra','ar'].includes(m)||!Number.isInteger(b)||!territories[b]||s.owner[b]===p||s.troops[a]<2)throw Error('Escolha uma origem com duas tropas e um alvo rival.');
+  if(!['terra','ar'].includes(m)||!Number.isInteger(b)||!territories[b]||allies(s,p,s.owner[b])||s.troops[a]<2)throw Error('Escolha uma origem com duas tropas e um alvo rival.');
   if(m==='ar'&&s.airAttack===false)throw Error('O ataque aéreo está desativado nesta partida.');
   if(m==='ar'&&!canTargetByAir(s,b))throw Error('O ataque aéreo só pode ser usado uma vez por turno.');
   if(!reachable(a,b,m))throw Error('Este alvo está fora do alcance.');
@@ -473,7 +494,7 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
   if(s.wheelOffers?.length)return [Math.random()<.75?'girar_roleta':'recusar_roleta'];
   const player=s.turn,mission=s.missions[player],diff=s.difficulty||'medio';
   const owned=territories.map((_,i)=>i).filter(i=>s.owner[i]===player);
-  const rivals=i=>[...neighbors[i]].filter(j=>s.owner[j]!==player);
+  const rivals=i=>[...neighbors[i]].filter(j=>!allies(s,player,s.owner[j]));
   const third=mission.extra?missionStatus(s,player,mission).third:null;
   const targetValue=i=>{
     if(mission.type==='eliminate'&&s.owner[i]===mission.target)return 2;
@@ -516,7 +537,7 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
     for(const a of owned){
       if(s.troops[a]<2)continue;
       for(let b=0;b<territories.length;b++){
-        if(s.owner[b]===player)continue;
+        if(allies(s,player,s.owner[b]))continue;
         const land=neighbors[a].has(b);
         const air=canTargetByAir(s,b)&&reachable(a,b,'ar');
         if(!land&&!air)continue;
@@ -529,14 +550,14 @@ function computerMove(s,attacks=0,mandatoryTradesOnly=false){
   }
   return best||['manobrar'];
 }
-return {missionText,territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,findTradeSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove};
+return {allies,missionText,territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,findTradeSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove};
 }
 let activeEngine=typeof module==="undefined"
   ?createEngine(selectedMap,gameModes[gameMode].maxPlayers)
   :createEngine(require("./world"));
-let {territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,findTradeSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine;
+let {allies,territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,findTradeSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine;
 function selectBrowserEngine(){
   activeEngine=createEngine(selectedMap,gameModes[gameMode].maxPlayers);
-  ({territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,findTradeSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine);
+  ({allies,territories,handLimit,armyNames,neighbors,canTargetByAir,reachable,continentBonuses,continentalControl,baseAllowance,allowance,freeReserve,availableAt,tradeValue,isJoker,validSet,findTradeSet,missionStatus,turnDuration,turnLength,initial,visibleState,surrender,expireTurn,move,attackOdds,computerMove}=activeEngine);
 }
 if(typeof module!=="undefined")module.exports={...activeEngine,createEngine};
