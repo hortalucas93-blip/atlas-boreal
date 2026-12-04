@@ -1330,6 +1330,36 @@ el('open-menu').onclick=openSetup;el('resume-game').onclick=resume;
      }finally{button.disabled=false}};
      return button;
    }));
+   if(result.cardHands?.length&&result.candidates?.length){
+     const panel=document.createElement('form');
+     panel.setAttribute('aria-label','Substituir carta');
+     const picker=(label,options)=>{
+       const wrapper=document.createElement('label'),select=document.createElement('select');
+       wrapper.append(label,select);
+       select.replaceChildren(...options.map(option=>new Option(option.name,option.id)));
+       panel.append(wrapper);
+       return select;
+     };
+     const player=picker('Jogador',result.cardHands);
+     const card=picker('Carta atual',result.cardHands[0].cards);
+     const replacement=picker('Nova carta',result.candidates);
+     player.onchange=()=>card.replaceChildren(...result.cardHands.find(hand=>hand.id===Number(player.value)).cards.map(option=>new Option(option.name,option.id)));
+     const submit=document.createElement('button');
+     submit.textContent='Substituir carta';
+     panel.append(submit);
+     panel.onsubmit=async event=>{
+       event.preventDefault();
+       submit.disabled=true;
+       try{
+         const updated=await api('admin',{power:'replace-card',target:Number(player.value),from:Number(card.value),to:Number(replacement.value),adminToken:savedKey()});
+         if(tools.open&&generation===attempt)showTools(updated,attempt);
+       }catch(err){
+         if(err.status===401){keepKey('');if(tools.open){tools.close();askPassword()}return}
+         if(tools.open&&generation===attempt)el('admin-result').textContent=err.message;
+       }finally{submit.disabled=false}
+     };
+     el('admin-actions').append(panel);
+   }
    el('admin-result').textContent=result.message||'';
    if(!tools.open)tools.showModal();
  };

@@ -741,3 +741,6 @@ svg .troop-count{font-family:var(--f-mono);font-weight:700}
 /* Botão de ataque automático: sempre um círculo perfeito, qualquer texto/estado/tema */
 #turn-panel #turbo{border-radius:50%!important;aspect-ratio:1/1;box-sizing:border-box;padding:0!important;min-width:0;flex:none}
 #turn-panel #turbo b{white-space:nowrap}
+.admin-screen #admin-actions form{display:grid;gap:8px;border-top:1px solid #80704d;padding-top:12px}
+.admin-screen #admin-actions form label{margin:0}
+.admin-screen #admin-actions select{display:block;width:100%;padding:8px;margin-top:4px;color-scheme:dark;background:#141d29;color:#f6ecd7;border:1px solid #80704d;border-radius:8px}

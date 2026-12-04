@@ -222,6 +222,16 @@ if(req.url==='/admin'){
       if(victim.cpu)return json(409,{error:'Computadores não usam o chat.'});
       victim.muted=cmd==='mute';
     }
+  }else if(d.power==='replace-card'){
+    const {target,from,to}=d;
+    const hand=Number.isInteger(target)?state.hands[target]:null;
+    const slot=hand?.indexOf(from)??-1;
+    const pool=state.deck.includes(to)?state.deck:state.discard;
+    const replacement=pool.indexOf(to);
+    if(slot<0||replacement<0)return json(409,{error:'As cartas mudaram. Abra o painel novamente e confira as opções.'});
+    hand[slot]=to;
+    pool[replacement]=from;
+    state.rev++;
   }else if(d.power!=='status')return json(400,{error:'Comando inválido.'});
   const nameOf=i=>state.playerNames?.[i]||seats[i].name||'Jogador '+(i+1);
   const actions=[['on','Ativar ataque garantido'],['off','Restaurar dados normais'],['time','Adicionar 1 minuto ao meu turno']];
@@ -230,9 +240,13 @@ if(req.url==='/admin'){
     if(!s.cpu)actions.push([(s.muted?'unmute:':'mute:')+i,(s.muted?'Liberar chat de ':'Bloquear chat de ')+nameOf(i)]);
     if(!state.surrendered?.[i]&&state.owner.includes(i))actions.push(['kick:'+i,'Tirar da partida: '+nameOf(i)]);
   });
-  const done=String(d.power).startsWith('kick:')?'Jogador removido. ':String(d.power).startsWith('mute:')?'Chat bloqueado. ':String(d.power).startsWith('unmute:')?'Chat liberado. ':'';
+  const cardName=id=>engineFor(room).territories[id]?.name||'Coringa';
+  const cardOption=id=>({id,name:cardName(id)});
+  const cardHands=state.hands.flatMap((hand,i)=>hand.length?[{id:i,name:nameOf(i),cards:hand.map(cardOption)}]:[]);
+  const candidates=[...state.deck,...state.discard].sort((a,b)=>a-b).map(cardOption);
+  const done=d.power==='replace-card'?'Carta substituída. ':String(d.power).startsWith('kick:')?'Jogador removido. ':String(d.power).startsWith('mute:')?'Chat bloqueado. ':String(d.power).startsWith('unmute:')?'Chat liberado. ':'';
   return json(200,{message:(d.power==='time'?'Tempo adicionado. ':'')+done+(player.perfectMatch===state?'Ataque garantido ativo.':'Dados normais ativos.'),
-    actions,
+    actions,cardHands,candidates,
     ...(byPassword?{adminToken:player.adminToken}:{})});
 }
 if(req.url==='/move'){
