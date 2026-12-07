@@ -1322,7 +1322,7 @@ el('open-menu').onclick=openSetup;el('resume-game').onclick=resume;
        if(power.startsWith('kick:')&&!confirm(label+'?'))return;
        const result=await api('admin',{power,adminToken:savedKey()});
        // Remover/bloquear jogadores mantém o painel aberto, já atualizado, para continuar usando.
-       if(/^(kick|mute|unmute):/.test(power)){if(tools.open&&generation===attempt)showTools(result,attempt)}
+       if(/^(kick|mute|unmute):/.test(power)||power.startsWith('defense-')){if(tools.open&&generation===attempt)showTools(result,attempt)}
        else if(tools.open&&generation===attempt)tools.close();
      }catch(err){
        if(err.status===401){keepKey('');if(tools.open){tools.close();askPassword()}return}

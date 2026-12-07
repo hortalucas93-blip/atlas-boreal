@@ -260,16 +260,16 @@ function expireTurn(s){
   if(s.winner===null)s.log='Tempo de '+armyName(s,p)+' esgotado. Vez de '+armyName(s,s.turn)+'.';
   s.rev++;return true;
 }
-function move(s,p,m,a,b,count,perfectAttack=false){makeMove(s,p,m,a,b,count,perfectAttack);recordHistory(s,p)}
+function move(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){makeMove(s,p,m,a,b,count,perfectAttack,strongDefense);recordHistory(s,p)}
 // Every change to the log becomes an entry in the match diary (newest last, capped).
 function recordHistory(s,p){
   if(!s.log||s.log===s.logSeen)return;
   s.logSeen=s.log;s.historyCount=(s.historyCount||0)+1;
   s.history=(s.history||[]).concat({n:s.historyCount,round:s.round,who:p??null,text:s.log}).slice(-160);
 }
-function makeMove(s,p,m,a,b,count,perfectAttack=false){
+function makeMove(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){
   const previousOffer=s.occupation;
-  applyMove(s,p,m,a,b,count,perfectAttack);
+  applyMove(s,p,m,a,b,count,perfectAttack,strongDefense);
   if(!['trocar','girar_roleta','recusar_roleta','expulsar'].includes(m)&&s.occupation===previousOffer)s.occupation=null;
   if(s.round===1)return;
   const active=s.turn,objective=missionStatus(s,active,s.missions[active]);
@@ -347,7 +347,7 @@ function rigDice(attackers,sides,n,m,air){
   }
   return {att:Array(n).fill(sides),def:Array(m).fill(1)};
 }
-function applyMove(s,p,m,a,b,count,perfectAttack=false){
+function applyMove(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){
   if(m==='empate'||m==='aceitar_empate'||m==='recusar_empate')return vote(s,p,m);
   // Remoção feita pelo administrador: vale a qualquer momento, mesmo fora da vez do jogador removido.
   if(m==='expulsar'){
@@ -443,7 +443,21 @@ function applyMove(s,p,m,a,b,count,perfectAttack=false){
   const rollArmy=(dice,faces)=>Array.from({length:dice},()=>roll(faces)).sort((a,b)=>b-a);
   const attackDice=rollArmy(Math.min(s.troops[a]-1,3),sides);
   const defenseDice=rollArmy(Math.min(s.troops[b],3),6);
-  if(perfectAttack){const r=rigDice(s.troops[a],sides,attackDice.length,defenseDice.length,m==='ar');attackDice.splice(0,attackDice.length,...r.att);defenseDice.splice(0,defenseDice.length,...r.def)}
+  if(strongDefense){
+    const pairs=Math.min(attackDice.length,defenseDice.length);
+    let losses=0;
+    for(let i=0;i<pairs;i++)if(Math.random()>=.70)losses++;
+    // Display sorted dice that match the sampled number of defensive losses.
+    const matches=()=>attackDice.slice(0,pairs).filter((die,i)=>die>defenseDice[i]).length===losses;
+    for(let attempt=0;attempt<128&&!matches();attempt++){
+      attackDice.splice(0,attackDice.length,...rollArmy(attackDice.length,sides));
+      defenseDice.splice(0,defenseDice.length,...rollArmy(defenseDice.length,6));
+    }
+    if(!matches()){
+      defenseDice.fill(3);
+      for(let i=0;i<attackDice.length;i++)attackDice[i]=i<losses?4:3;
+    }
+  }else if(perfectAttack){const r=rigDice(s.troops[a],sides,attackDice.length,defenseDice.length,m==='ar');attackDice.splice(0,attackDice.length,...r.att);defenseDice.splice(0,defenseDice.length,...r.def)}
   const st=s.stats??={conquests:[],sixes:[],biggest:null};
   attackDice.forEach(v=>{if(v===6)st.sixes[p]=(st.sixes[p]||0)+1});defenseDice.forEach(v=>{if(v===6)st.sixes[s.owner[b]]=(st.sixes[s.owner[b]]||0)+1});
   if(!st.biggest||s.troops[a]>st.biggest.troops)st.biggest={p,a,b,troops:s.troops[a]};
