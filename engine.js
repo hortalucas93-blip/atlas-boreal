@@ -443,10 +443,16 @@ function applyMove(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){
   const rollArmy=(dice,faces)=>Array.from({length:dice},()=>roll(faces)).sort((a,b)=>b-a);
   const attackDice=rollArmy(Math.min(s.troops[a]-1,3),sides);
   const defenseDice=rollArmy(Math.min(s.troops[b],3),6);
-  if(strongDefense){
+  const weights=sides===6&&!perfectAttack&&landWinPercent[attackDice.length]?.[defenseDice.length];
+  if(strongDefense||weights){
     const pairs=Math.min(attackDice.length,defenseDice.length);
     let losses=0;
-    for(let i=0;i<pairs;i++)if(Math.random()>=.70)losses++;
+    if(strongDefense){
+      for(let i=0;i<pairs;i++)if(Math.random()>=.70)losses++;
+    }else{
+      let ticket=Math.floor(Math.random()*100);
+      while(ticket>=weights[losses])ticket-=weights[losses++];
+    }
     // Display sorted dice that match the sampled number of defensive losses.
     const matches=()=>attackDice.slice(0,pairs).filter((die,i)=>die>defenseDice[i]).length===losses;
     for(let attempt=0;attempt<128&&!matches();attempt++){
@@ -481,9 +487,16 @@ function applyMove(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){
 }
 
 /* Probabilidade de combate: mesma regra de dados de move() */
+// Index within each distribution is the number of comparisons won by the attacker.
+const landWinPercent={
+  2:{1:[42,58],2:[45,32,23],3:[62,25,13]},
+  3:{1:[34,66],2:[29,34,37],3:[38,27,21,14]}
+};
 const oddsTables={},oddsMemo=new Map();
 function rollTable(n,m,sides){
   const key=n+'-'+m+'-'+sides;if(oddsTables[key])return oddsTables[key];
+  const weights=sides===6&&landWinPercent[n]?.[m];
+  if(weights)return oddsTables[key]=weights.map(percent=>percent/100);
   const faces=(count,f)=>{let all=[[]];for(let i=0;i<count;i++){const next=[];for(const r of all)for(let v=1;v<=f;v++)next.push([...r,v]);all=next}return all.map(r=>r.sort((a,b)=>b-a))};
   const pairs=Math.min(n,m),out=Array(pairs+1).fill(0),total=Math.pow(sides,n)*Math.pow(6,m);
   for(const x of faces(n,sides))for(const y of faces(m,6)){let w=0;for(let i=0;i<pairs;i++)if(x[i]>y[i])w++;out[w]++}
