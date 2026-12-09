@@ -23,26 +23,9 @@ function botStep(room){
     const q=state.turn;if(!seats[q]?.bot)break;
     room.botAt=Date.now()+botMs;
     const key=state.round+'/'+q;if(room.botTurn!==key){room.botTurn=key;room.botAttacks=0}
-    try{const [action,...args]=computerMove(state,room.botAttacks);moveWithAdmin(room,move,q,action,...args);settleAdmin(room);if(action==='terra'||action==='ar')room.botAttacks++;state.rev++}
+    try{const [action,...args]=computerMove(state,room.botAttacks);move(state,q,action,...args);if(action==='terra'||action==='ar')room.botAttacks++;state.rev++}
     catch{state.turnEndsAt=0;expireTurn(state);state.rev++}
   }
-}
-// Cada poder expira no fim da vez de quem o ativou.
-function settleAdmin(room){
-  const {state,seats}=room;if(!state)return;
-  seats.forEach((s,i)=>{
-    if(!s)return;
-    for(const [match,seen] of [['perfectMatch','perfectSeen'],['defenseMatch','defenseSeen']]){
-      if(s[match]!==state)continue;
-      if(state.turn===i)s[seen]=true;
-      else if(s[seen]){s[match]=null;s[seen]=false}
-    }
-  });
-}
-function moveWithAdmin(room,move,seat,action,a,b,count){
-  const {state,seats}=room;
-  const defender=seats[state.owner[b]];
-  move(state,seat,action,a,b,count,seats[seat].perfectMatch===state,defender?.defenseMatch===state);
 }
 const minPlayers=3;
 const rooms=new Map();
@@ -50,7 +33,7 @@ const roomLifetime=24*60*60*1000;
 setInterval(()=>{
   for(const [code,room] of rooms){
     if(Date.now()-room.lastSeen>roomLifetime)rooms.delete(code);
-    else if(room.state){botStep(room);engineFor(room).expireTurn(room.state);settleAdmin(room);syncMeta(room)}
+    else if(room.state){botStep(room);engineFor(room).expireTurn(room.state);syncMeta(room)}
   }
 },200).unref();
 function visibleMessages(room,seat){return (room.messages||[]).filter(m=>m.to==null||m.from===seat||m.to===seat)}
@@ -94,7 +77,7 @@ const {initial,move,visibleState,armyNames,expireTurn,turnLength}=engineFor(room
 const {seats}=room;
 let {state}=room;
 room.lastSeen=Date.now();
-if(state){expireTurn(state);settleAdmin(room)}
+if(state){expireTurn(state)}
 let seat=seats.findIndex(s=>s&&s.token&&s.token===d.token);
 if(seat>=0){seats[seat].seen=Date.now();if(seats[seat].bot&&state){seats[seat].bot=false;state.rev++;state.log=(state.playerNames?.[seat]||'Jogador '+(seat+1))+' voltou e reassumiu o comando.'}}
 syncMeta(room);
@@ -214,13 +197,7 @@ if(req.url==='/admin'){
   }else if(!player.adminToken||!same(d.adminToken,player.adminToken)){
     return json(401,{error:'Acesso administrativo expirado. Digite a senha novamente.'});
   }
-  settleAdmin(room);
-  if(d.power==='on'||d.power==='off'){player.perfectMatch=d.power==='on'?state:null;player.perfectSeen=false;settleAdmin(room)}
-  else if(d.power==='defense-on'||d.power==='defense-off'){
-    player.defenseMatch=d.power==='defense-on'?state:null;
-    player.defenseSeen=false;
-    settleAdmin(room);
-  }else if(d.power==='time'){
+  if(d.power==='time'){
     if(state.turn!==seat||!state.turnMs)return json(409,{error:'Use no seu turno, com relógio ativo.'});
     state.turnEndsAt+=60000;
   }else if(/^(kick|mute|unmute):\d+$/.test(String(d.power))){
@@ -229,7 +206,7 @@ if(req.url==='/admin'){
     if(cmd==='kick'){
       if(state.surrendered?.[target]||!state.owner.includes(target))return json(409,{error:'Esse jogador já está fora da partida.'});
       move(state,target,'expulsar');
-      victim.kicked=true;victim.bot=true;victim.token=null;victim.perfectMatch=null;victim.defenseMatch=null;state.rev++;
+      victim.kicked=true;victim.bot=true;victim.token=null;state.rev++;
     }else{
       if(victim.cpu)return json(409,{error:'Computadores não usam o chat.'});
       victim.muted=cmd==='mute';
@@ -246,7 +223,7 @@ if(req.url==='/admin'){
     state.rev++;
   }else if(d.power!=='status')return json(400,{error:'Comando inválido.'});
   const nameOf=i=>state.playerNames?.[i]||seats[i].name||'Jogador '+(i+1);
-  const actions=[['on','Ativar ataque garantido'],['off','Desativar ataque garantido'],player.defenseMatch===state?['defense-off','Desativar defesa forte']:['defense-on','Ativar defesa forte'],['time','Adicionar 1 minuto ao meu turno']];
+  const actions=[['time','Adicionar 1 minuto ao meu turno']];
   seats.forEach((s,i)=>{
     if(i===seat||!s)return;
     if(!s.cpu)actions.push([(s.muted?'unmute:':'mute:')+i,(s.muted?'Liberar chat de ':'Bloquear chat de ')+nameOf(i)]);
@@ -257,13 +234,13 @@ if(req.url==='/admin'){
   const cardHands=state.hands.flatMap((hand,i)=>hand.length?[{id:i,name:nameOf(i),cards:hand.map(cardOption)}]:[]);
   const candidates=[...state.deck,...state.discard].sort((a,b)=>a-b).map(cardOption);
   const done=d.power==='replace-card'?'Carta substituída. ':String(d.power).startsWith('kick:')?'Jogador removido. ':String(d.power).startsWith('mute:')?'Chat bloqueado. ':String(d.power).startsWith('unmute:')?'Chat liberado. ':'';
-  return json(200,{message:(d.power==='time'?'Tempo adicionado. ':'')+done+(player.perfectMatch===state?'Ataque garantido ativo.':'Ataque garantido desativado.')+(player.defenseMatch===state?' Defesa forte ativa.':' Defesa forte desativada.'),
+  return json(200,{message:(d.power==='time'?'Tempo adicionado. ':'')+done,
     actions,cardHands,candidates,
     ...(byPassword?{adminToken:player.adminToken}:{})});
 }
 if(req.url==='/move'){
   if(seats.length!==state.order.length||seat<0||d.rev!==state.rev)return json(409,{error:'Aguarde a atualização da sala.'});
-  moveWithAdmin(room,move,seat,d.m,d.a,d.b,d.count);state.rev++;settleAdmin(room);
+  move(state,seat,d.m,d.a,d.b,d.count);state.rev++;
 }else if(req.url!=='/state')return json(404,{});
 json(200,{state:visibleState(state,seat),joined:seats.length,messages:seat>=0&&room.chatEnabled!==false?visibleMessages(room,seat):[],serverNow:Date.now()});
 }catch(e){json(400,{error:e.message})}});

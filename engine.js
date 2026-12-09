@@ -260,16 +260,16 @@ function expireTurn(s){
   if(s.winner===null)s.log='Tempo de '+armyName(s,p)+' esgotado. Vez de '+armyName(s,s.turn)+'.';
   s.rev++;return true;
 }
-function move(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){makeMove(s,p,m,a,b,count,perfectAttack,strongDefense);recordHistory(s,p)}
+function move(s,p,m,a,b,count){makeMove(s,p,m,a,b,count);recordHistory(s,p)}
 // Every change to the log becomes an entry in the match diary (newest last, capped).
 function recordHistory(s,p){
   if(!s.log||s.log===s.logSeen)return;
   s.logSeen=s.log;s.historyCount=(s.historyCount||0)+1;
   s.history=(s.history||[]).concat({n:s.historyCount,round:s.round,who:p??null,text:s.log}).slice(-160);
 }
-function makeMove(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){
+function makeMove(s,p,m,a,b,count){
   const previousOffer=s.occupation;
-  applyMove(s,p,m,a,b,count,perfectAttack,strongDefense);
+  applyMove(s,p,m,a,b,count);
   if(!['trocar','girar_roleta','recusar_roleta','expulsar'].includes(m)&&s.occupation===previousOffer)s.occupation=null;
   if(s.round===1)return;
   const active=s.turn,objective=missionStatus(s,active,s.missions[active]);
@@ -326,28 +326,7 @@ function queueWheel(s,i){
     (s.wheelOffers??=[]).push({name,territory:i});
   }
 }
-/* Ataque garantido (admin): dados com aparência natural, sem sempre dar 6 contra 1.
-   - Às vezes (~35%) o atacante perde 1 ou 2 tropas na rodada de dados.
-   - Nunca perde tropas a ponto de impedir a conquista nem de ficar com menos de 3 tropas
-     na origem depois de conquistar (para poder ocupar com 3). Só perde quando sobra folga:
-     perdas permitidas = tropas na origem - 4.
-   - Ataque aéreo é um tiro só, então nunca perde tropas (senão poderia falhar a conquista). */
-function rigDice(attackers,sides,n,m,air){
-  const pairs=Math.min(n,m);
-  const budget=air?0:Math.max(0,attackers-4);
-  const maxLoss=Math.min(2,pairs,budget);
-  const loss=maxLoss>0&&Math.random()<.35?1+Math.floor(Math.random()*maxLoss):0;
-  const wins=pairs-loss;
-  const roll=f=>1+Math.floor(Math.random()*f);
-  const rollArmy=(count,f)=>Array.from({length:count},()=>roll(f)).sort((x,y)=>y-x);
-  for(let i=0;i<5000;i++){
-    const att=rollArmy(n,sides),def=rollArmy(m,6);
-    let w=0;for(let j=0;j<pairs;j++)if(att[j]>def[j])w++;
-    if(w===wins)return {att,def};
-  }
-  return {att:Array(n).fill(sides),def:Array(m).fill(1)};
-}
-function applyMove(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){
+function applyMove(s,p,m,a,b,count){
   if(m==='empate'||m==='aceitar_empate'||m==='recusar_empate')return vote(s,p,m);
   // Remoção feita pelo administrador: vale a qualquer momento, mesmo fora da vez do jogador removido.
   if(m==='expulsar'){
@@ -443,16 +422,12 @@ function applyMove(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){
   const rollArmy=(dice,faces)=>Array.from({length:dice},()=>roll(faces)).sort((a,b)=>b-a);
   const attackDice=rollArmy(Math.min(s.troops[a]-1,3),sides);
   const defenseDice=rollArmy(Math.min(s.troops[b],3),6);
-  const weights=sides===6&&!perfectAttack&&landWinPercent[attackDice.length]?.[defenseDice.length];
-  if(strongDefense||weights){
+  const weights=sides===6&&landWinPercent[attackDice.length]?.[defenseDice.length];
+  if(weights){
     const pairs=Math.min(attackDice.length,defenseDice.length);
     let losses=0;
-    if(strongDefense){
-      for(let i=0;i<pairs;i++)if(Math.random()>=.70)losses++;
-    }else{
-      let ticket=Math.floor(Math.random()*100);
-      while(ticket>=weights[losses])ticket-=weights[losses++];
-    }
+    let ticket=Math.floor(Math.random()*100);
+    while(ticket>=weights[losses])ticket-=weights[losses++];
     // Display sorted dice that match the sampled number of defensive losses.
     const matches=()=>attackDice.slice(0,pairs).filter((die,i)=>die>defenseDice[i]).length===losses;
     for(let attempt=0;attempt<128&&!matches();attempt++){
@@ -463,7 +438,7 @@ function applyMove(s,p,m,a,b,count,perfectAttack=false,strongDefense=false){
       defenseDice.fill(3);
       for(let i=0;i<attackDice.length;i++)attackDice[i]=i<losses?4:3;
     }
-  }else if(perfectAttack){const r=rigDice(s.troops[a],sides,attackDice.length,defenseDice.length,m==='ar');attackDice.splice(0,attackDice.length,...r.att);defenseDice.splice(0,defenseDice.length,...r.def)}
+  }
   const st=s.stats??={conquests:[],sixes:[],biggest:null};
   attackDice.forEach(v=>{if(v===6)st.sixes[p]=(st.sixes[p]||0)+1});defenseDice.forEach(v=>{if(v===6)st.sixes[s.owner[b]]=(st.sixes[s.owner[b]]||0)+1});
   if(!st.biggest||s.troops[a]>st.biggest.troops)st.biggest={p,a,b,troops:s.troops[a]};
